@@ -19,6 +19,7 @@ use App\Domain\Audit\AuditKey;
 use App\Domain\Enum\BookingStatus;
 use App\Domain\Enum\HoldClass;
 use App\Domain\Lifetime;
+use App\Health\Heartbeats;
 use App\Http\AdminStrings;
 use App\Http\BookingPage;
 use App\Http\ConsoleSession;
@@ -646,6 +647,15 @@ function configOf(DOMDocument $document): array
     assert(is_array($config));
 
     return $config;
+}
+
+/**
+ * The scheduler and the queue's worker seen at work this minute, as a deployment's are.
+ */
+function beatOfHealth(): void
+{
+    app(Heartbeats::class)->beat(Heartbeats::SCHEDULER);
+    app(Heartbeats::class)->beat(Heartbeats::QUEUE);
 }
 
 /**
