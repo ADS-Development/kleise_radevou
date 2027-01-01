@@ -1,9 +1,16 @@
 name: CI
 
+# The gates run on every pull request, on every push to main, and by hand from the Actions tab.
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+# A newer push to a pull request stops the run it replaces; a run on main always finishes.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -151,6 +158,10 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # Off unless the repository variable DEPLOY_ENABLED is the word true, so a green main deploys
+  # nothing until the owner says so. It runs in the production environment: give that environment
+  # a required reviewer before setting the variable, and every deploy then waits for a press.
+  #
   # The deploy, after every gate and only for a push to main: one call to the server's deploy
   # hook, whose address is a repository secret. The hook reads a push as the code host sends
   # one, so the body is this push event's own, cut down to what the hook reads: the branch, the
@@ -159,8 +170,9 @@ jobs:
   deploy:
     name: Deploy
     needs: gates
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
+    environment: production
     permissions: {}
 
     # One deploy at a time; a second push waits for the first one's call rather than racing it.
