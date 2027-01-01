@@ -288,6 +288,48 @@ function moveDrag(AwaitableWebpage|Webpage $page, string $uuid, string $from, st
 }
 
 /**
+ * Carries the booking's block with the mouse through the places given and lets it go at the last,
+ * each place a member's column and how many pixels below the press, an hour being sixty.
+ *
+ * @param  list<array{string, int}>  $steps
+ */
+function moveCarry(AwaitableWebpage|Webpage $page, string $uuid, string $day, array $steps): void
+{
+    $block = '.fc-event[data-block-id="'.$uuid.':0"]';
+    $script = fn (string $column, int $down): string => <<<JS
+        () => {
+            const block = document.querySelector('{$block}');
+            const at = (x, y, type, target) => target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, view: window }));
+            const from = block.getBoundingClientRect();
+            const to = document.querySelector('{$column}').getBoundingClientRect();
+            const y = from.top + 6;
+
+            if (window.carried === undefined) {
+                window.carried = { x: from.left + from.width / 2, y };
+                block.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: window.carried.x, clientY: y }));
+                at(window.carried.x, y, 'mousedown', block);
+            }
+
+            const x = to.left + to.width / 2;
+
+            for (let step = 1; step <= 10; step++) {
+                at(window.carried.x + ((x - window.carried.x) * step) / 10, window.carried.y + {$down}, 'mousemove', document);
+            }
+
+            window.last = { x, y: window.carried.y + {$down} };
+        }
+        JS;
+
+    $page->script('() => { delete window.carried; }');
+
+    foreach ($steps as [$staff, $down]) {
+        $page->script($script(moveColumn($staff, $day), $down));
+    }
+
+    $page->script('() => document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, clientX: window.last.x, clientY: window.last.y, button: 0, view: window }))');
+}
+
+/**
  * Waits until the booking's block is drawn once, on the column given, at the Athens time given.
  *
  * @return Webpage
@@ -395,6 +437,74 @@ it('gives the booking to another member by dragging its block onto their column 
 
     expect(moveStartOf($uuid))->toBe('11:00')
         ->and(moveStaffOf($uuid))->toBe('Nikos Georgiou');
+});
+
+it('gives the booking to another member at the same hour by dragging its block straight across, to the right and back to the left', function () {
+    $day = moveWednesday();
+    $uuid = moveBooking('Cora Cut', $day, '10:00');
+    $when = (new DateTimeImmutable($day, new DateTimeZone('Europe/Athens')))->format('d/m/Y').' 10:00';
+
+    $page = moveDay($this, $day);
+
+    foreach ([['Elena Papadaki', 'Nikos Georgiou'], ['Nikos Georgiou', 'Elena Papadaki']] as [$from, $to]) {
+        moveDrag($page, $uuid, '10:00', moveColumn($to, $day), '10:00');
+        $page->waitForText(adminLine('admin/bookings.move.confirm.title'))
+            ->assertSeeIn('.admin-move-confirm__from-to', adminLine('admin/bookings.move.confirm.same_time', ['start' => $when]))
+            ->assertSeeIn('.admin-move-confirm__change', adminLine('admin/bookings.move.confirm.member', ['service' => 'Haircut', 'from' => $from, 'to' => $to]))
+            ->click('.admin-move-confirm__confirm')
+            ->assertNotPresent('.admin-move-confirm');
+        moveDrawn($page, $uuid, moveColumn($to, $day), '10:00')
+            ->assertCount(moveColumn($from, $day).' .fc-event[data-block-id="'.$uuid.':0"]', 0)
+            ->assertNoJavaScriptErrors();
+
+        expect(moveStartOf($uuid))->toBe('10:00')
+            ->and(moveStaffOf($uuid))->toBe($to);
+    }
+});
+
+it('says the server\'s sentence and puts the block back when it is dragged straight across onto a colleague who is busy then', function () {
+    $day = moveWednesday();
+    $uuid = moveBooking('Cora Cut', $day, '10:00');
+    moveBooking('Olly Over', $day, '10:00', 'Nikos Georgiou');
+
+    $page = moveDay($this, $day);
+    moveDrag($page, $uuid, '10:00', moveColumn('Nikos Georgiou', $day), '10:00');
+    $page->waitForText(siteSentence('api.envelope.overlap', SiteLanguage::English))
+        ->assertNotPresent('.admin-move-confirm');
+    moveDrawn($page, $uuid, moveColumn('Elena Papadaki', $day), '10:00')->assertNoJavaScriptErrors();
+
+    expect(moveStaffOf($uuid))->toBe('Elena Papadaki');
+});
+
+it('lands a block in the column it is let go over whatever way it was carried there, and does nothing where it ends where it began', function () {
+    $day = moveWednesday();
+    $uuid = moveBooking('Cora Cut', $day, '10:00');
+
+    $page = moveDay($this, $day);
+
+    // Down an hour in Elena's column, then straight across: Nikos's, an hour later.
+    moveCarry($page, $uuid, $day, [['Elena Papadaki', 60], ['Nikos Georgiou', 60]]);
+    $page->waitForText(adminLine('admin/bookings.move.confirm.title'))
+        ->assertSeeIn('.admin-move-confirm__from-to', '11:00')
+        ->assertSeeIn('.admin-move-confirm__change', 'Nikos Georgiou')
+        ->click('.admin-move-confirm__keep')
+        ->assertNotPresent('.admin-move-confirm');
+
+    // Across and down, then straight back: Elena's own, an hour later.
+    moveCarry($page, $uuid, $day, [['Nikos Georgiou', 60], ['Elena Papadaki', 60]]);
+    $page->waitForText(adminLine('admin/bookings.move.confirm.title'))
+        ->assertSeeIn('.admin-move-confirm__from-to', '11:00')
+        ->assertNotPresent('.admin-move-confirm__change')
+        ->click('.admin-move-confirm__keep')
+        ->assertNotPresent('.admin-move-confirm');
+
+    // Across and straight back at the hour it had: nothing.
+    moveCarry($page, $uuid, $day, [['Nikos Georgiou', 0], ['Elena Papadaki', 0]]);
+    $page->wait(0.5)->assertNotPresent('.admin-move-confirm')->assertNotPresent('.admin-toast');
+    moveDrawn($page, $uuid, moveColumn('Elena Papadaki', $day), '10:00')->assertNoJavaScriptErrors();
+
+    expect(moveStartOf($uuid))->toBe('10:00')
+        ->and(moveStaffOf($uuid))->toBe('Elena Papadaki');
 });
 
 it('refuses a drag onto another booking of the same member before any confirmation, says the server\'s sentence and puts the block back', function () {
