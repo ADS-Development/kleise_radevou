@@ -30,8 +30,10 @@ use App\Infrastructure\ExpireHoldsFactory;
 use App\Infrastructure\SystemClock;
 use App\Jobs\MessageNotSent;
 use App\Jobs\SendAcknowledgement;
+use App\Jobs\SendAgain;
 use App\Jobs\SendBookingsLink;
 use App\Jobs\SendConfirmation;
+use App\Jobs\SendPlatformAgain;
 use App\Notifications\AcknowledgeApprovalHold;
 use App\Notifications\AnnounceAutoApproval;
 use App\Notifications\AnnounceCancellation;
@@ -1278,7 +1280,7 @@ it('hands, in every listener, the send to one queued job through QueuedMessages,
     ]);
 });
 
-it('queues every job, encrypts exactly the three that carry a plaintext token, the two manage tokens and the bookings link\'s, and fails every one through MessageNotSent so that no frame below the job reaches failed_jobs', function () {
+it('queues every job, encrypts exactly the five that carry a plaintext token, the two manage tokens, the bookings link\'s and the two written messages that are sent again, and fails every one through MessageNotSent so that no frame below the job reaches failed_jobs', function () {
     $encrypted = [];
 
     foreach (notifyJobs() as $job) {
@@ -1286,13 +1288,19 @@ it('queues every job, encrypts exactly the three that carry a plaintext token, t
             fn (ReflectionParameter $parameter): string => $parameter->getName(),
             (new ReflectionClass($job))->getConstructor()?->getParameters() ?? [],
         );
-        $carriesTheToken = array_intersect(['manageToken', 'linkToken'], $parameters) !== [];
+        $carriesTheToken = array_intersect(['manageToken', 'linkToken', 'message'], $parameters) !== [];
 
         expect(in_array(ShouldQueue::class, class_implements($job) ?: [], true))->toBeTrue()
             // What every job carries: the tenant it was queued for and the booking it is about,
             // except SendBookingsLink, which is about the link it mails and no booking, and carries
-            // the link's id in the booking's place.
-            ->and(array_slice($parameters, 0, 2))->toBe($job === SendBookingsLink::class ? ['tenantId', 'linkId'] : ['tenantId', 'uuid'])
+            // the link's id in the booking's place, and the two that try a refused message again,
+            // which carry the message as it was written, its booking and its links inside it.
+            ->and(array_slice($parameters, 0, 2))->toBe(match ($job) {
+                SendBookingsLink::class => ['tenantId', 'linkId'],
+                SendAgain::class => ['tenantId', 'message'],
+                SendPlatformAgain::class => ['message'],
+                default => ['tenantId', 'uuid'],
+            })
             // Encrypted where, and only where, a credential rides in the payload; the jobs
             // that mint their links inside themselves are queued in the clear.
             ->and(in_array(ShouldBeEncrypted::class, class_implements($job) ?: [], true))->toBe($carriesTheToken)
@@ -1304,8 +1312,8 @@ it('queues every job, encrypts exactly the three that carry a plaintext token, t
         }
     }
 
-    expect(notifyJobs())->toHaveCount(17)
-        ->and($encrypted)->toBe([SendAcknowledgement::class, SendBookingsLink::class, SendConfirmation::class]);
+    expect(notifyJobs())->toHaveCount(19)
+        ->and($encrypted)->toBe([SendAcknowledgement::class, SendAgain::class, SendBookingsLink::class, SendConfirmation::class, SendPlatformAgain::class]);
 });
 
 /**

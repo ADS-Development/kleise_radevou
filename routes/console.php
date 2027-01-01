@@ -7,6 +7,7 @@ use App\Console\Commands\RetentionSweepCommand;
 use App\Console\Commands\SweepHoldsCommand;
 use App\Console\Commands\SweepSignupsCommand;
 use Illuminate\Foundation\Inspiring;
+use Illuminate\Queue\Console\PruneFailedJobsCommand;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -68,3 +69,10 @@ Schedule::command(ResetDemoCommand::class)->dailyAt('04:00')->timezone('Europe/A
  * stand down rather than run beside it; the mutex is the scheduler's, as the reset's is.
  */
 Schedule::command(RetentionSweepCommand::class)->dailyAt('04:30')->timezone('Europe/Athens')->withoutOverlapping();
+
+/*
+ * The failed jobs, kept a fortnight: long enough to send a lost message once more with queue:retry,
+ * short enough that a customer's address does not stay in a row nobody reads. Nothing but a person
+ * ever emptied that table before.
+ */
+Schedule::command(PruneFailedJobsCommand::class, ['--hours=336'])->dailyAt('04:45')->timezone('Europe/Athens');
