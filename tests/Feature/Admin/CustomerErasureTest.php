@@ -580,7 +580,7 @@ it('runs the primitive, the deletes of the links, the sessions, the profile and 
 
     customerErasurePost($this, CUSTOMER_ERASURE_EMAIL)->assertRedirect(tenantUrl('luna', '/admin/customers'));
 
-    $probed = customerErasureTexts("select tbl || ' ' || op as statement, txid::text as txid from tenant_luna.erasure_probe order by tbl, op");
+    $probed = customerErasureTexts("select tbl || ' ' || op as statement, txid::text as txid from tenant_luna.erasure_probe order by tbl collate \"C\", op");
 
     expect(array_column($probed, 'statement'))->toBe(['audit_log INSERT', 'booking_meta DELETE', 'bookings UPDATE', 'customer_links DELETE', 'customer_notes DELETE', 'customer_profiles DELETE', 'customer_sessions DELETE', 'customers DELETE'])
         ->and(array_unique(array_column($probed, 'txid')))->toHaveCount(1);
