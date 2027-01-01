@@ -247,12 +247,18 @@ export function shouldRetry(failureCount: number, error: unknown): boolean {
 /**
  * One client per mount: the retry predicate as the default for every query, no retry for any
  * mutation, and the delay between attempts the client's own exponential backoff.
+ *
+ * Every request is sent whatever the browser says of its connection. The client's own default
+ * holds a request back while the browser reports none, without a word: a customer pressing
+ * Confirm on a phone that lost its signal watched the button wait for ever. Sent, it fails at
+ * once and the transport sentence says to check the connection. The lists are still read again
+ * when the connection returns, which the client would otherwise stop doing in this mode.
  */
 export function createQueryClient(): QueryClient {
     return new QueryClient({
         defaultOptions: {
-            queries: { retry: shouldRetry },
-            mutations: { retry: false },
+            queries: { retry: shouldRetry, networkMode: 'always', refetchOnReconnect: true },
+            mutations: { retry: false, networkMode: 'always' },
         },
     });
 }
