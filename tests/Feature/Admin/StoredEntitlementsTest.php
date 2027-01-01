@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\FixtureDay;
 use Tests\Support\LunaFixture;
 use Tests\Support\WeeklyHours;
 use Tests\TestCase;
@@ -23,10 +24,12 @@ pest()->use(RefreshDatabase::class);
  * record reaches every signed-in page for the shell's banner. Without the staff feature the
  * staff writes, the per-member links and the per-member closures answer not-found as the
  * create route does, while the tenant-wide closures and every read answer on. No test here
- * binds a resolver: each answer is the row's, through the real binding.
+ * binds a resolver: each answer is the row's, through the real binding. The clock is pinned, since
+ * the closures here are spelled as dates and the screens leave out the ones already past.
  */
 
 beforeEach(function () {
+    FixtureDay::pinClock();
     $this->withoutVite();
     provisionTenant('luna', ['name' => 'Luna Hair Studio', 'ownerEmail' => 'owner@luna.example']);
 });

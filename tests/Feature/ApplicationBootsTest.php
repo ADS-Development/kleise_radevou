@@ -7,6 +7,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 pest()->use(RefreshDatabase::class);
 
 it('answers the health check on the central host', function () {
+    beatOfHealth();
+
     $this->get(centralUrl('/up'))->assertOk()->assertExactJson(['status' => 'up']);
 });
 

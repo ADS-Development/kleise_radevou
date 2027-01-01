@@ -30,6 +30,7 @@ use App\Billing\EntitlementResolver;
 use App\Billing\SignupCompletion;
 use App\Billing\StoredEntitlementResolver;
 use App\Billing\StripeBillingProvider;
+use App\Health\Heartbeats;
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Central\SignupController;
 use App\Http\Controllers\Console\LoginController as ConsoleLoginController;
@@ -76,6 +77,7 @@ use App\Tenancy\Tenant;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Database\ConcurrencyErrorDetector as ConcurrencyErrorDetectorContract;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -333,6 +335,9 @@ class AppServiceProvider extends ServiceProvider
         // expiry where a hold ended and a payment's flag where a settled booking was
         // cancelled.
         Event::listen(TransitionEvent::class, [TellTheProvider::class, 'handle']);
+
+        // What /up looks at: the database, the scheduler and the queue's worker.
+        Event::listen(DiagnosingHealth::class, [Heartbeats::class, 'check']);
 
         // The admin's bundle is linked root-relative, so it loads from the tenant's own origin
         // whatever root URL the application is configured or forced to: a module script from

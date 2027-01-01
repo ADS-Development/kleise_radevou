@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\BeatCommand;
 use App\Console\Commands\LapseGraceCommand;
 use App\Console\Commands\NotifyTrialsCommand;
 use App\Console\Commands\ResetDemoCommand;
@@ -13,6 +14,12 @@ use Illuminate\Support\Facades\Schedule;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+/*
+ * The health check's sign of life. Every minute, so a stopped scheduler or a stopped worker shows
+ * on /up within minutes of stopping. Two schedulers overlapping write the same minute twice.
+ */
+Schedule::command(BeatCommand::class)->everyMinute();
 
 /*
  * The expired-hold sweeper. Every minute, one queued job per tenant with a schema.
