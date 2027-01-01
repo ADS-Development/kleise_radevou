@@ -4,6 +4,7 @@ import type { Api, Notice } from './api';
 import { windowOf } from './availability';
 import { CLOSE_LABEL, moveAvailabilityQuery, MOVING_SENTENCE, PICK_SENTENCE } from './move';
 import { NoticeRegion } from './NoticeRegion';
+import { RetryRead } from './RetryRead';
 import { SlotList, useListNotices } from './WhenStep';
 import { useWords } from './words';
 
@@ -85,6 +86,7 @@ export function RescheduleDialog({ api, uuid, token, timezone, today, moving, re
             </h3>
             <NoticeRegion notice={primary} />
             <NoticeRegion notice={stale} />
+            {!moving && <RetryRead data={availability.data} error={availability.error} />}
             {!moving && (
                 <SlotList
                     timezone={timezone}

@@ -34,6 +34,7 @@ return [
     'wire' => [
         'transport' => 'Something went wrong. Please check your connection and try again.',
         'unworded' => 'That was not done. Please try again in a moment.',
+        'unread' => 'Something did not load. Please try again in a moment.',
     ],
 
     // The frame's title on each step before done, whose title is its heading below.
