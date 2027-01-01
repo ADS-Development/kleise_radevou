@@ -72,7 +72,7 @@ return [
         'physiotherapy' => 'Physiotherapy',
         'other' => 'Other',
     ],
-    'too_many' => 'Too many signup attempts from this connection. Please wait a minute and try again.',
+    'too_many' => 'Too many tries at once. Please wait a minute and try again.',
     'expired' => 'This link is no longer valid. Please sign up again.',
     'resent' => 'If that signup is still waiting, a new link is on its way.',
     'errors' => [
@@ -85,7 +85,7 @@ return [
             'too_long' => 'The address can be at most :max characters long.',
             'reserved' => 'That address is reserved. Please choose another.',
             'taken' => 'That address is already taken. Please choose another.',
-            'held_by_signup' => 'That address is held by a signup in progress. If that signup is not confirmed, the address becomes free again after a day.',
+            'held_by_signup' => 'Someone else is signing up with that address. Choose another, or try again tomorrow.',
         ],
         'name' => 'Enter the name of your business.',
         'category' => 'Choose the kind of business from the list.',
@@ -96,6 +96,6 @@ return [
         'password_short' => 'Choose a password of at least :floor characters.',
         'password_long' => 'Choose a shorter password: at most :ceiling characters, fewer if it uses letters outside the Latin alphabet.',
         'terms' => 'Accept the terms of service and the privacy policy to sign up.',
-        'check' => 'The anti-spam check did not pass. Please try again.',
+        'check' => 'We could not check that you are not a robot. Please try again.',
     ],
 ];

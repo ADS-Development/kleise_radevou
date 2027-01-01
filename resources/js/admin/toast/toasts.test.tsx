@@ -70,6 +70,15 @@ describe('toasts', () => {
         expect(messages()).toEqual([]);
     });
 
+    it('shows the first sentence of a longer message as a title, the whole read as it was written', () => {
+        const message = 'The role was not changed. Check your connection and try again.';
+
+        renderFlash({ kind: 'error', message });
+
+        expect(host.querySelector('.admin-toast__title')?.textContent).toBe('The role was not changed.');
+        expect(messages()).toEqual([message]);
+    });
+
     it('draws a toast as an ink message rounded to hold two lines, its dismiss an icon button named Dismiss', () => {
         renderFlash({ kind: 'success', message: 'Saved.' });
 

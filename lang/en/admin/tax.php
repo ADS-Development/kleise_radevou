@@ -18,5 +18,5 @@ return [
     'vat' => 'Prices are shown without VAT, and each invoice adds any VAT that is due.',
     'number' => 'Your VAT number on file is :tax_id.',
     'none' => 'No VAT number is on file; you can add one on the billing provider\'s pages, which the button below opens.',
-    'unreadable' => 'Your VAT number could not be read just now.',
+    'unreadable' => 'Your VAT number did not load. Refresh the page in a moment.',
 ];

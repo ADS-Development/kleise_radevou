@@ -66,7 +66,7 @@ return [
         'load_error' => 'The calendar could not be loaded. Check your connection and change the view or the date to try again.',
         'colour_by_not_saved' => 'The colours could not be saved. Check your connection and try again.',
         'footnote' => 'Week shows a row per member and a column per day, each day listing its bookings, the first six and how many more; with one member shown it is their time grid. Month lists the bookings of each day, the first two and how many more. The hours drawn come from the Shifts screen, for the day shown.',
-        'unlinked' => 'Your sign-in is not linked to a staff member, so there is nothing to show here. The owner links it from the Staff screen.',
+        'unlinked' => 'Your sign-in is not linked to a staff member, so the calendar is empty. Ask the owner to link it from the Staff screen.',
     ],
     'toolbar' => [
         'view' => 'View',
@@ -166,6 +166,6 @@ return [
         'not_added' => 'The closure could not be added. Check your connection and try again.',
     ],
     'validation' => [
-        'colour_by' => 'Choose how to colour the calendar from the choices offered.',
+        'colour_by' => 'Choose a colouring from the list.',
     ],
 ];

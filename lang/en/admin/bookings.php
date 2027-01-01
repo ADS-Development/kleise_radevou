@@ -89,7 +89,7 @@ return [
     ],
     'customer_erased' => 'Customer erased',
     'acting' => [
-        'error' => 'The action could not be completed. Check your connection, then close the dialog and open the booking again to see where it stands.',
+        'error' => 'We do not know if the change was made. Check your connection, then close the dialog and open the booking again to see.',
         'forbidden' => 'You may not do that to this booking. Close the dialog and open it again to see what you can do now.',
     ],
     'actions' => [
@@ -139,7 +139,7 @@ return [
         'save' => 'Save',
         'save_why' => 'Choose a time to save.',
         'back' => 'Back',
-        'not_moved' => 'The booking was not moved. Check your connection, then try again.',
+        'not_moved' => 'We do not know if the booking was moved. Check your connection, then open the booking again to see its time.',
         'confirm' => [
             'title' => 'Move this booking',
             'from_to' => 'From :from to :to.',
@@ -274,7 +274,7 @@ return [
         ],
     ],
     'validation' => [
-        'reason_text' => 'A rejection\'s reason is a note in words.',
+        'reason_text' => 'Write the reason in words.',
     ],
     'flashes' => [
         'approved' => 'Booking approved.',

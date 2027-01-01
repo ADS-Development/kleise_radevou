@@ -68,7 +68,7 @@ return [
             'signed_out' => 'You have signed out.',
         ],
         'refusals' => [
-            'too_many' => 'Too many requests for this address. Please wait a minute and try again.',
+            'too_many' => 'Too many tries at once. Please wait a minute and try again.',
         ],
     ],
 
@@ -89,7 +89,7 @@ return [
         'nothing_more' => 'Nothing more is needed from you here.',
         'closed' => [
             'title' => 'This booking can no longer be paid online',
-            'held' => 'Too little time is left on its hold to open a payment page, and the hold cannot be made longer. Nothing has been charged.',
+            'held' => 'Too little time was left to make the payment. Nothing has been charged.',
             'given_back' => 'The time is given back when the hold ends. Contact the business directly if you still want it.',
         ],
         'ended' => [
@@ -99,7 +99,7 @@ return [
         ],
         'refused' => [
             'title' => 'This link does not work',
-            'sentence' => 'It may have been changed on its way here, or the booking it was for has ended.',
+            'sentence' => 'It may not have been copied in full, or the booking it was for has ended.',
         ],
         'unopened' => [
             'title' => 'The payment page could not be opened',
