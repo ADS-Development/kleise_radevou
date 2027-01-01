@@ -235,6 +235,9 @@ afterEach(function () {
 it('adds a member with two windows and a photo, title and bio, sees them on the booking page, then closes a Monday for everyone and sees it empty there', function () {
     $monday = firstWindowDay(1);
     $mondayButton = sprintf('.kr-booking__day[value="%s"]', $monday->format('Y-m-d'));
+    // The demo's own closure, moved to a day still ahead: the card leaves out the ones past.
+    $closure = $monday->modify('+60 days');
+    DB::table('tenant_luna.blackouts')->where('reason', 'Christmas Day')->update(['date' => $closure->format('Y-m-d')]);
 
     $page = Admin::signedIn($this, 'luna', Admin::owner('luna'));
     $page->click(navLabel('staff'))
@@ -242,7 +245,7 @@ it('adds a member with two windows and a photo, title and bio, sees them on the 
         ->assertPathIs('/admin/staff')
         ->assertSeeIn('.admin-staff', 'Luna Hair Studio')
         ->assertSeeIn('.admin-staff', 'Elena Papadaki')
-        ->assertSeeIn('.admin-blackouts', '25/12/2026')
+        ->assertSeeIn('.admin-blackouts', $closure->format('d/m/Y'))
         ->click('.admin-staff-new')
         ->waitForText(adminLine('admin/staff.form.needs_name'))
         ->assertPathIs('/admin/staff/new')
