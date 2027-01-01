@@ -26,7 +26,7 @@ return [
         'unavailable' => 'That time is not available. Please pick another.',
         'service_gone' => 'A service is no longer offered. Please start again and choose another.',
         'staff_not_eligible' => 'That staff member does not perform this service. Please choose another person or service.',
-        'busy' => 'We are very busy right now. Nothing was booked, please try again in a moment.',
+        'busy' => 'We are very busy right now. Nothing was changed, please try again in a moment.',
         'missing_token' => 'The link is not complete. Please open it again from your email.',
         'hold_expired' => 'Your time was not kept. The time to finish the booking ran out, please pick a time again.',
         'not_confirmable' => 'The booking is not waiting to be confirmed. Refresh the page to see where it stands.',
