@@ -30,10 +30,12 @@ use App\Billing\EntitlementResolver;
 use App\Billing\SignupCompletion;
 use App\Billing\StoredEntitlementResolver;
 use App\Billing\StripeBillingProvider;
+use App\Http\ConsoleSession;
 use App\Http\Controllers\Admin\ForgotPasswordController;
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Central\SignupController;
 use App\Http\Controllers\Console\LoginController as ConsoleLoginController;
+use App\Http\Controllers\Console\SecondStepController;
 use App\Http\Controllers\MyBookingsController;
 use App\Http\Controllers\Site\ContactController;
 use App\Http\ErrorEnvelope;
@@ -130,6 +132,9 @@ class AppServiceProvider extends ServiceProvider
      * below (routes/tenant.php).
      */
     public const int LOGIN_REQUESTS_PER_MINUTE = 10;
+
+    /** The codes tried at the console for one operator in a quarter of an hour, whatever address they come from. */
+    private const int CONSOLE_CODES_PER_QUARTER = 10;
 
     /**
      * The sign-in POST's second limit, on the admin's door and the console's: thirty in fifteen
@@ -374,6 +379,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('console-login', fn (Request $request): array => [
             Limit::perMinute(self::LOGIN_REQUESTS_PER_MINUTE)->by((string) $request->ip())->response(ConsoleLoginController::tooMany(...)),
             self::perAccount($request)->response(ConsoleLoginController::tooMany(...)),
+        ]);
+        // The console's code: counted for the address and, across addresses, for the operator whose
+        // password was just taken.
+        RateLimiter::for('console-code', fn (Request $request): array => [
+            Limit::perMinute(self::LOGIN_REQUESTS_PER_MINUTE)->by((string) $request->ip())->response(SecondStepController::tooMany(...)),
+            Limit::perMinutes(15, self::CONSOLE_CODES_PER_QUARTER)->by('operator|'.(app(ConsoleSession::class)->awaiting($request)->id ?? 'none|'.$request->ip()))->response(SecondStepController::tooMany(...)),
         ]);
         RateLimiter::for('signup', fn (Request $request): Limit => Limit::perMinute(self::LOGIN_REQUESTS_PER_MINUTE)
             ->by((string) $request->ip())

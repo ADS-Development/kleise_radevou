@@ -353,6 +353,9 @@ it('types operators.{column} as {type}', function (string $column, string $type)
     ['password', 'text not null'],
     ['created_at', 'timestamp with time zone not null'],
     ['updated_at', 'timestamp with time zone not null'],
+    ['totp_secret', 'text'],
+    ['totp_step', 'bigint'],
+    ['recovery_codes', 'jsonb'],
 ]);
 
 it('keeps an operator to the platform: no tenant, no role and no remember token', function () {
@@ -363,7 +366,7 @@ it('keeps an operator to the platform: no tenant, no role and no remember token'
         ->pluck('column_name')
         ->all();
 
-    expect($columns)->toBe(['id', 'name', 'email', 'password', 'created_at', 'updated_at']);
+    expect($columns)->toBe(['id', 'name', 'email', 'password', 'created_at', 'updated_at', 'totp_secret', 'totp_step', 'recovery_codes']);
 });
 
 it('refuses a second operator on the same email, whatever its case', function () {

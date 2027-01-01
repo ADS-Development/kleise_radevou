@@ -45,7 +45,7 @@ function consoleDoorSignIn(TestCase $test): void
 {
     addOperator();
 
-    $test->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])
+    signInAtConsole($test, 'pat@inbox.example', 'operator password')
         ->assertRedirect(consoleUrl('/'));
 }
 
@@ -206,7 +206,7 @@ it('brings a lapsed session back to the page it asked for once the operator sign
     consoleRefuses($this, RequiresOperator::IDLE, '/audit?tenant=luna');
     $this->get(consoleUrl('/login'))->assertOk();
 
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')
         ->assertRedirect(consoleUrl('/audit?tenant=luna'));
 });
 
@@ -218,7 +218,7 @@ it('lands the sign-in after a write a lapsed session posted on the home, a write
         ->assertRedirect(consoleUrl('/login'))
         ->assertSessionHas('flash', ['kind' => 'error', 'message' => RequiresOperator::IDLE]);
 
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')
         ->assertRedirect(consoleUrl('/'));
 });
 

@@ -8,6 +8,7 @@ use App\Http\Controllers\Console\MessagesController;
 use App\Http\Controllers\Console\NewTenantController;
 use App\Http\Controllers\Console\NotFoundController;
 use App\Http\Controllers\Console\PasswordLinkController;
+use App\Http\Controllers\Console\SecondStepController;
 use App\Http\Controllers\Console\SupportController;
 use App\Http\Controllers\Console\SupportEndController;
 use App\Http\Controllers\Console\SuspensionController;
@@ -32,7 +33,7 @@ use Illuminate\Support\Facades\Route;
  * through the host's own adapter, which hands the flash, the operator and the validation errors
  * and nothing a tenant page shares. There is no JSON endpoint here.
  *
- * Each route declares its one access, never the group: public on the door's three, operator, the
+ * Each route declares its one access, never the group: public on the door's five, operator, the
  * console guard's operator or the door, with the session's two timeouts and its password
  * fingerprint, on every screen and action behind it. Nothing here is gated by the subscription.
  * ConsoleSurfaceTest pins the surface verb by path, and a route added here is added there.
@@ -40,6 +41,8 @@ use Illuminate\Support\Facades\Route;
 Route::name('console.')->middleware(HandleConsoleInertiaRequests::class)->group(function (): void {
     Route::get('/login', [LoginController::class, 'show'])->middleware(PublicRoute::NAME)->name('login');
     Route::post('/login', [LoginController::class, 'store'])->middleware(['throttle:console-login', PublicRoute::NAME])->name('login.attempt');
+    Route::get('/login/code', [SecondStepController::class, 'show'])->middleware(PublicRoute::NAME)->name('login.code');
+    Route::post('/login/code', [SecondStepController::class, 'store'])->middleware(['throttle:console-code', PublicRoute::NAME])->name('login.code.attempt');
     Route::post('/logout', LogoutController::class)->middleware(PublicRoute::NAME)->name('logout');
     Route::get('/', TenantsController::class)->middleware(RequiresOperator::NAME)->name('tenants');
     // The free tenant's form before a tenant's detail, so /tenants/new is never read as a slug;

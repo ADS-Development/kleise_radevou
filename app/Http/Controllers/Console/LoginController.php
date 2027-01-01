@@ -4,25 +4,20 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Console;
 
-use App\Application\Clock;
 use App\Http\AdminSession;
 use App\Http\AdminStrings;
 use App\Http\ConsoleSession;
 use App\Http\Middleware\HandleConsoleInertiaRequests;
 use App\Http\Requests\LoginRequest;
-use App\Notifications\OperatorSignedIn;
-use App\Platform\PlatformAudit;
-use App\Platform\PlatformAuditAction;
-use App\Platform\PlatformAuditEntry;
+use App\Platform\Operator;
 use App\Site\Brand;
-use Illuminate\Database\DatabaseManager;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
-use LogicException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -31,17 +26,9 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * The pair is looked for among the operators alone, on the console guard, so a tenant user's email
  * and password open nothing here. Every refusal is the same one sentence on the email field,
- * whichever half was wrong, and opens no session. A success regenerates the session, records
- * sign_in in the platform audit log naming the operator, starts the session's two timeouts at the
- * clock's now beside the fingerprint of the password it signed in with, mails the operator the
- * sign-in notice naming that instant and the request's address, and lands on the page the door
- * turned the visitor away from, the one ConsoleSession::toDoor remembered, or on the console's
- * home where there was none. A refusal, and an attempt the limiter answered, records nothing and
- * mails nothing. No remember-me control and no password reset.
- *
- * The row is written once the session is regenerated and before the timeouts start: a write that
- * failed leaves a session carrying no instant, which the operator check reads as run out, so no
- * console session is usable that the log does not show opening.
+ * whichever half was wrong, and opens no session. A pair that matches opens none either: the
+ * session is regenerated, keeps whose password was taken, and the visitor is sent on to the code,
+ * SecondStepController, which opens it. No remember-me control and no password reset.
  */
 final readonly class LoginController
 {
@@ -55,13 +42,8 @@ final readonly class LoginController
 
     public const string SIGNED_OUT = 'You have signed out.';
 
-    private const string NOBODY = 'A sign-in the console guard let through names an operator.';
-
     public function __construct(
         private ConsoleSession $session,
-        private Clock $clock,
-        private OperatorSignedIn $notice,
-        private DatabaseManager $db,
     ) {}
 
     public function show(Request $request): InertiaResponse|RedirectResponse
@@ -73,20 +55,23 @@ final readonly class LoginController
         return Inertia::render('console/Login', ['refusal' => null]);
     }
 
+    /**
+     * Takes the password's half of the sign-in: no session is opened by it, and the code is asked
+     * for next.
+     */
     public function store(LoginRequest $request): RedirectResponse
     {
-        if (! Auth::guard(ConsoleSession::GUARD)->attempt(['email' => $request->email(), 'password' => $request->password()])) {
+        $guard = Auth::guard(ConsoleSession::GUARD);
+        assert($guard instanceof SessionGuard);
+        $operator = $guard->validate(['email' => $request->email(), 'password' => $request->password()]) ? $guard->getLastAttempted() : null;
+
+        if (! $operator instanceof Operator) {
             throw ValidationException::withMessages(['email' => self::REFUSED]);
         }
 
-        $request->session()->regenerate();
-        $operator = $this->session->operator($request) ?? throw new LogicException(self::NOBODY);
-        PlatformAudit::record($this->db->connection(), $operator->id, new PlatformAuditEntry(PlatformAuditAction::SignIn), null);
-        $now = $this->clock->now();
-        $this->session->open($request, $now, $operator);
-        $this->notice->send($operator, $now, (string) $request->ip());
+        $this->session->await($request, $operator);
 
-        return redirect()->intended(AdminSession::at($request, ConsoleSession::HOME));
+        return redirect(AdminSession::at($request, ConsoleSession::SECOND_STEP));
     }
 
     /**

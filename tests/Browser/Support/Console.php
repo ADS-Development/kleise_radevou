@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Browser\Support;
 
 use App\Tenancy\TenantUrls;
+use Illuminate\Support\Facades\DB;
 use Pest\Browser\Api\Webpage;
 use Tests\Browser\BrowserTestCase;
+use Tests\Support\ConsoleCode;
 
 /**
  * The platform console as a browser reaches it: a URL on the console's host, console. under the
@@ -25,7 +27,7 @@ final class Console
     }
 
     /**
-     * Opens the console's door and submits the form, and answers the page the browser is left on.
+     * Opens the console's door and submits the form and then the code, and answers the page the browser is left on.
      * Waiting for what should follow is the caller's, since a refusal is a journey too. The page
      * comes back as the plugin's awaitable wrapper, which stands in for the webpage it wraps, so
      * the type is said in the docblock alone.
@@ -33,6 +35,22 @@ final class Console
      * @return Webpage
      */
     public static function signIn(BrowserTestCase $test, string $email, string $password)
+    {
+        // A code is taken once, and a test may sign in twice within the half minute one lasts.
+        DB::table('operators')->update(['totp_step' => null]);
+
+        return self::typePassword($test, $email, $password)
+            ->waitForText('Enter your code')
+            ->fill('code', ConsoleCode::now())
+            ->click('.admin-console-code-submit');
+    }
+
+    /**
+     * The first step alone: the door's form filled and submitted.
+     *
+     * @return Webpage
+     */
+    public static function typePassword(BrowserTestCase $test, string $email, string $password)
     {
         return $test->visit(self::url('/login'))
             ->fill('email', $email)

@@ -92,7 +92,7 @@ it('signs in an operator the command added, lands on the home inside the shell n
 it('answers a wrong password with the one sentence on the email field and stays on the door', function () {
     consoleShellOperator();
 
-    Console::signIn($this, 'pat@inbox.example', 'not the password')
+    Console::typePassword($this, 'pat@inbox.example', 'not the password')
         ->waitForText(LoginController::REFUSED)
         ->assertPathIs('/login')
         ->assertSeeIn('#login-email-error', LoginController::REFUSED)
