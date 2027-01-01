@@ -1693,7 +1693,8 @@ const CALENDAR_NO_BAND = "(() => { const slots = document.querySelector('.admin-
 /**
  * A script answering an empty string where the grid's heads stay at the top of its box as the
  * slots scroll under them, by up to 120 pixels and at least 40: Day's row of columns scrolled
- * down, each column's head still at the row's top and the one under its own middle, or the one
+ * down, each column's head still at the row's top and the one under the middle of what the row
+ * shows of it, a column past the row's edge being reached by scrolling sideways, or the one
  * grid's slots scrolled under its day header, the header still at the box's top. Otherwise what
  * was found.
  */
@@ -1726,7 +1727,13 @@ const CALENDAR_HEAD_STAYS = <<<'JS'
             if (Math.abs(at.top - top) > 1.5) {
                 found.push('a head ' + (at.top - top).toFixed(1) + 'px from the top');
             }
-            const under = document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2);
+            const shown = box.getBoundingClientRect();
+            const left = Math.max(at.left, shown.left);
+            const right = Math.min(at.right, shown.right);
+            if (right - left < 8) {
+                continue;
+            }
+            const under = document.elementFromPoint((left + right) / 2, at.top + at.height / 2);
             if (under === null || !head.contains(under)) {
                 found.push('a head covered by ' + (under?.className ?? 'nothing'));
             }
