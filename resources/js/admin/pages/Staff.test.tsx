@@ -1049,6 +1049,7 @@ describe('the detail page', () => {
     it('closes the dialog on Back with nothing saved, and keeps the page for the bookings to hand over after Deactivate them instead', () => {
         render(propsWith({ kind: 'detail', id: 2 }));
         press(document.querySelector('.admin-staff-delete'));
+        press(document.querySelector('.admin-staff-delete-prompt__confirm'));
         const [, , remove] = lastVisit(inertia.delete);
         start(remove);
         fail(remove, { status: 409, data: { code: 'referenced', data: { detail: 'referenced-refusal-token' } } });
