@@ -109,6 +109,7 @@ return [
         'confirm' => [
             'title' => 'Μεταφορά αυτής της κράτησης',
             'from_to' => 'Από τις :from στις :to.',
+            'same_time' => 'Η ώρα μένει ίδια: :start.',
             'member' => ':service: από :from σε :to.',
             'member_unnamed' => ':service: από :from σε άλλο μέλος της ομάδας.',
             'hours' => 'Η υπηρεσία :service με :staff είναι εκτός ωραρίου εργασίας.',

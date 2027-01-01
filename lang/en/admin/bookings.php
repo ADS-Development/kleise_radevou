@@ -143,6 +143,7 @@ return [
         'confirm' => [
             'title' => 'Move this booking',
             'from_to' => 'From :from to :to.',
+            'same_time' => 'The time stays the same: :start.',
             'member' => ':service: :from to :to.',
             'member_unnamed' => ':service: :from to another staff member.',
             'hours' => ':service with :staff is outside working hours.',
