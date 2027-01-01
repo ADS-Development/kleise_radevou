@@ -265,7 +265,7 @@ it('reads every prop of every route in Greek for a user at el under lang el, and
     }
 
     // Nineteen rows and fifty-eight props: shell.php's 157 leaves on every row, its kit's nine
-    // counted lines among them; bookings.php's 181 on twelve (the two Home rows, the Shifts screen and Settings, whose saves of hours list bookings, the Bookings list, a
+    // counted lines among them; bookings.php's 182 on twelve (the two Home rows, the Shifts screen and Settings, whose saves of hours list bookings, the Bookings list, a
     // booking opened by its address, a customer's page, the Calendar and the four Staff rows, whose
     // closures card lists bookings and opens the Move form); home.php's 181 on the two Home rows;
     // setup.php's on Home with setup open, counted below by its parts; customers.php's 155 on
@@ -286,7 +286,7 @@ it('reads every prop of every route in Greek for a user at el under lang el, and
         + 8 // Opening hours
         + 2 // Online payments
         + 5; // Booking link
-    expect($walked)->toBe(['rows' => 19, 'props' => 58, 'leaves' => 19 * 157 + 12 * 181 + 2 * 181 + $setup + 2 * 155 + 4 * 117 + 47 + 5 * 176 + 2 * 144 + 2 * 97 + 45 + 88 + 2 * 82 + 2 * 88 + 21 + 118]);
+    expect($walked)->toBe(['rows' => 19, 'props' => 58, 'leaves' => 19 * 157 + 12 * 182 + 2 * 181 + $setup + 2 * 155 + 4 * 117 + 47 + 5 * 176 + 2 * 144 + 2 * 97 + 45 + 88 + 2 * 82 + 2 * 88 + 21 + 118]);
 });
 
 it('reads the Calendar in Greek for a user at el under view=day, view=week and view=month, and for a Greek viewer who holds viewOwnCalendar without viewBookings, pinned to her own row', function () {
