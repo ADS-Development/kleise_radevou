@@ -231,6 +231,20 @@ it('adds the minutes a counted booking holds inside a closure to the hours offer
         ->toMatchArray(['filled_minutes' => 180, 'offered_minutes' => 420 + 60 + 30]);
 });
 
+it('offers no minute of the business\'s own row beside a team, whatever week it holds, and its week alone once no member is active', function () {
+    $implicit = DB::table('tenant_luna.staff')->where('is_implicit', true)->value('id');
+    assert(is_int($implicit));
+    $before = data_get(tilesProps($this, '?range=today'), 'figures.tiles.occupancy.offered_minutes');
+    WeeklyHours::week('tenant_luna', $implicit, [[3, '06:00', '23:00']]);
+
+    expect($before)->toBe(480)
+        ->and(data_get(tilesProps($this, '?range=today'), 'figures.tiles.occupancy.offered_minutes'))->toBe(480);
+
+    DB::table('tenant_luna.staff')->where('is_implicit', false)->update(['status' => 'inactive']);
+
+    expect(data_get(tilesProps($this, '?range=today'), 'figures.tiles.occupancy.offered_minutes'))->toBe(17 * 60);
+});
+
 it('reads Occupancy by staff per member in the catalogue\'s order, the booked minutes over the available under the same rule, under the filters', function () {
     tilesWeek();
     // Nikos works no Thursday: half an hour on him then is booked and available both.

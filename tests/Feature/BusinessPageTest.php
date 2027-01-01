@@ -237,9 +237,9 @@ it('treats a country alone as no address, and writes no country line for a null 
     expect(textsAt(businessXPath($this), '//address[@class="hosted-address"]/span'))->toBe(['Athens']);
 });
 
-it('reads the hours off the implicit member on a floor tenant, in the tenant time format, Closed where no window', function () {
+it('reads the hours off the implicit member where no member is active, in the tenant time format, Closed where no window', function () {
     provisionTenant('acme');
-    addMember('acme', 'Ann', 'active', [[6, '10:00:00', '14:00:00']]);
+    addMember('acme', 'Ann', 'inactive', [[6, '10:00:00', '14:00:00']]);
     settingsOf('acme')->update(['time_format' => 'g:i A']);
 
     expect(hoursOf(businessXPath($this)))->toBe([
