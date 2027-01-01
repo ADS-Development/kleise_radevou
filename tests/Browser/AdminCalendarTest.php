@@ -2203,7 +2203,7 @@ it('opens Week narrowed to one member with the first hour label in sight whole u
 it('keeps each date of Week\'s title whole on the narrowest phone, the title breaking only between the two dates, with no filter set and with one counted on the filters\' button, and the page never scrolling sideways', function (SiteLanguage $language) {
     DB::table('users')->where('email', Admin::owner('luna'))->update(['locale' => $language->value]);
 
-    $page = Admin::signInOnPhone($this, 'luna', Admin::owner('luna'));
+    $page = Admin::signInOnPhone($this, 'luna', Admin::owner('luna'))->assertVisible(Admin::HOME);
     $size = calendarPlaywright($page)->viewportSize();
     $page->resize(320, $size['height'])
         ->navigate(Admin::url('luna', Admin::CALENDAR.'?view=week&date='.calendarDay(calendarElenaWorkday())))
