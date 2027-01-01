@@ -428,11 +428,11 @@ describe('the frame a page renders in, by its name', () => {
         mounted.render(<ToastProvider>{pageLayout(name)(<PageHeader title={name} />)}</ToastProvider>);
     }
 
-    it('renders the console\'s door alone, outside the console\'s shell', () => {
-        renderPage('console/Login', CONSOLE);
+    it.each(['console/Login', 'console/SecondStep', 'console/RecoveryCodes'])('renders %s alone, outside the console\'s shell', (name) => {
+        renderPage(name, CONSOLE);
 
         expect(document.querySelector('.admin-shell')).toBeNull();
-        expect(document.querySelector('h1')?.textContent).toBe('console/Login');
+        expect(document.querySelector('h1')?.textContent).toBe(name);
     });
 
     it('renders every other console page inside the console\'s shell', () => {

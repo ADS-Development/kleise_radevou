@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 const ADMIN = join(process.cwd(), 'resources/js/admin');
 
 /** The one part allowed to write the main heading, and the guest pages outside the shell. */
-const ALLOWED = [/^components\/ui\/page-header\.tsx$/, /^pages\/auth\//, /^pages\/signup\//, /^pages\/console\/Login\.tsx$/];
+const ALLOWED = [/^components\/ui\/page-header\.tsx$/, /^pages\/auth\//, /^pages\/signup\//, /^pages\/console\/(Login|RecoveryCodes|SecondStep)\.tsx$/];
 
 function sourcesUnder(directory: string): string[] {
     return readdirSync(directory).flatMap((name) => {
