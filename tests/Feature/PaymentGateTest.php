@@ -424,7 +424,7 @@ it('pins every payment route with its one access, its subscription gate and its 
         return [$name => [implode('|', array_filter($route->methods(), is_string(...))), array_values(array_diff($declared, $excluded))]];
     })->all();
 
-    $configures = ['permission:manageSettings', 'subscription'];
+    $configures = ['permission:manageBilling', 'subscription'];
     // Save and test and Test connection each ask the provider, so the two share a limit of their
     // own in the billing writes' shape, set ahead of the permission.
     $checks = ['throttle:payment-checks', ...$configures];

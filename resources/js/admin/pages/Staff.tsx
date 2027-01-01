@@ -534,7 +534,7 @@ function RowDanger({ row, onDeactivated, onHolding }: { row: StaffMember; onDeac
     const [deactivating, setDeactivating] = useState(false);
     const [conflict, setConflict] = useState<string | null>(null);
 
-    const remove = () => {
+    const remove = (done: () => void) => {
         const owned = owning((failure) => {
             if (failure.status === 409 && failure.code === REFERENCED) {
                 setConflict(failure.sentence ?? words.text(DELETE_ERROR));
@@ -554,6 +554,7 @@ function RowDanger({ row, onDeactivated, onHolding }: { row: StaffMember; onDeac
             },
             onFinish: () => {
                 setDeleting(false);
+                done();
                 owned.onFinish();
             },
         });

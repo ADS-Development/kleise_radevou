@@ -56,6 +56,8 @@
  */
 
 return [
+    // What a viewer who is not the owner reads over the section.
+    'owner_only' => 'Only an owner can change the payments connection.',
     'waits' => [
         'connect' => 'Please wait until the payment credentials have been saved and tested.',
         'platform' => 'Please wait until the provider\'s onboarding opens.',

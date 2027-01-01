@@ -247,7 +247,7 @@ export default function CustomerPage() {
                         {manage && (
                             <div className="admin-customer-side flex min-w-0 flex-col gap-4.5">
                                 <CustomerProfileCard key={profileKey(props.profile)} url={props.customer.url} profile={props.profile} earliest={props.earliest_birthday} clock={clock} weekStart={props.settings.week_start} />
-                                <CustomerBlockCard key={props.block.blocked_at ?? 'open'} url={props.customer.url} block={props.block} clock={clock} />
+                                <CustomerBlockCard key={props.block.blocked_at ?? 'open'} url={props.customer.url} block={props.block} upcoming={props.customer.upcoming} clock={clock} />
                             </div>
                         )}
                     </div>

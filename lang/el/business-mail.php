@@ -46,6 +46,8 @@ return [
 
     // The approval request, while it waits and once settled.
     'approval_request' => [
+        // For a reader who manages bookings, where the phone is a blocked customer's.
+        'blocked_phone' => 'Ίδιο τηλέφωνο με πελάτη που έχετε αποκλείσει. Μπορεί να είναι ο ίδιος ή κάποιος δικός του.',
         'waiting' => [
             'subject' => 'Ένα αίτημα στην επιχείρηση :business περιμένει απόφαση',
             'with_links' => 'Ένα αίτημα στην επιχείρηση :business περιμένει την απόφασή σας:',

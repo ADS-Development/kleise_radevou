@@ -221,7 +221,7 @@ const LINKS: Links = {
     staff: [{ id: 2, name: 'Elena Papadaki', link: 'http://luna.localhost:8000/?staff=2', qr: '/admin/settings/links/staff/2.svg' }],
 };
 
-function propsWith({ permissions = ['viewBookings', 'manageSettings'], entitlements = ['staff'], values = VALUES, logo = null, cover = null, gallery = [], map = { state: 'none', image: null }, roster = [IMPLICIT, ELENA], week = WEEK, granularity = 5, payments = NOTHING_CONNECTED, links = LINKS, messages = MESSAGES, close = OPEN, countries = COUNTRIES }: Overrides = {}): Record<string, unknown> {
+function propsWith({ permissions = ['viewBookings', 'manageSettings', 'manageBilling'], entitlements = ['staff'], values = VALUES, logo = null, cover = null, gallery = [], map = { state: 'none', image: null }, roster = [IMPLICIT, ELENA], week = WEEK, granularity = 5, payments = NOTHING_CONNECTED, links = LINKS, messages = MESSAGES, close = OPEN, countries = COUNTRIES }: Overrides = {}): Record<string, unknown> {
     return {
         tenant: { name: 'Luna', slug: 'luna', timezone: 'Europe/Athens', currency: values.currency },
         auth: { user: { id: 11, name: 'Alex Owner', role: 'owner' } },
@@ -467,7 +467,7 @@ describe('the section links', () => {
         expect(tabTargets().map((target) => document.getElementById(target.slice(1))?.tagName)).toEqual(Array<string>(7).fill('H2'));
     });
 
-    it('name no section the viewer is not shown: no Opening hours under the staff feature, no Danger zone without manageSettings', () => {
+    it('name no section the viewer is not shown: no Opening hours under the staff feature, no Danger zone without manageBilling', () => {
         render(propsWith({ permissions: ['viewBookings', 'manageBookings'] }));
 
         expect(tabs()).toEqual(headings());
@@ -2384,7 +2384,7 @@ describe('Danger zone', () => {
         vi.unstubAllGlobals();
     });
 
-    it('says what the archive holds beside Export everything, a secondary button that fetches nothing until pressed, and renders for no viewer without manageSettings', () => {
+    it('says what the archive holds beside Export everything, a secondary button that fetches nothing until pressed, and renders for no viewer without manageBilling', () => {
         render(propsWith());
         const button = document.querySelector('.admin-settings-danger .admin-settings-export');
 
@@ -2523,8 +2523,9 @@ describe('Danger zone close', () => {
             billing.text(CLOSE_PAUSES),
             billing.text(CLOSE_BILLING),
             OPEN.way_back,
+            billing.text('danger.close.password_help'),
         ]);
-        expect(document.activeElement?.className).toContain('admin-close-prompt__keep');
+        expect(document.activeElement?.id).toBe('close-password');
         expect(text('.admin-close-prompt__confirm')).toBe(billing.text('danger.close.confirm'));
         expect(inertia.post).not.toHaveBeenCalled();
 
@@ -2534,16 +2535,61 @@ describe('Danger zone close', () => {
         expect(inertia.post).not.toHaveBeenCalled();
     });
 
-    it('offers no close to a support session, whose close the server refuses, the export still there, while the owner keeps the button', () => {
-        render({ ...propsWith(), support: { operator: 'Operator Name', ends_at: '2026-11-11T10:00:00+00:00' } });
+    it('is the owner\'s alone: a viewer without manageBilling is offered neither the close nor the export, and reads the closing sentence alone while the account is closing', () => {
+        const permissions = ['viewBookings', 'manageBookings', 'manageSettings'];
+        render(propsWith({ permissions }));
 
-        expect(document.querySelector('.admin-settings-export')).not.toBeNull();
-        expect(document.querySelector('.admin-settings-close')).toBeNull();
-        expect(document.querySelector('.admin-close-prompt')).toBeNull();
+        expect(document.querySelector('.admin-settings-danger')).toBeNull();
+        expect(tabTargets()).not.toContain('#section-danger');
 
-        render({ ...propsWith(), support: null });
+        render(propsWith({ permissions, close: { ...OPEN, notice: CLOSING } }));
 
-        expect(document.querySelector('.admin-settings-close__button')?.textContent).toBe(billing.text(CLOSE_ACCOUNT));
+        expect(text('.admin-settings-close__closing')).toBe(CLOSING);
+        expect(tabTargets()).toContain('#section-danger');
+        expect(document.querySelector('.admin-settings-export')).toBeNull();
+        expect(document.querySelector('.admin-settings-close__button')).toBeNull();
+    });
+
+    it('leaves the payments connection to the owner: another viewer reads where it stands and is offered no control over it', () => {
+        const permissions = ['viewBookings', 'manageBookings', 'manageSettings'];
+        const shown = () => [...document.querySelectorAll('.admin-payments button')].length;
+        const states = [{ providers: [offered(TWO_SECRETS), offered(THREE_FIELDS)], connection: null }, { ...platformRow({ state: 'active', requirements: { currently_due: ['external_account'] }, information_due: true }), providers: [TWO_SECRETS] }];
+
+        for (const payments of states) {
+            render(propsWith({ payments }));
+            expect(shown()).toBeGreaterThan(0);
+            expect(document.querySelector('.admin-payments-owner')).toBeNull();
+
+            render(propsWith({ permissions, payments }));
+            expect(shown()).toBe(0);
+            expect(document.querySelector('.admin-payments-owner')).not.toBeNull();
+        }
+    });
+
+    it('asks for the owner\'s password in the dialog, shows a refused one on its field with the dialog open, and forgets it once dismissed', () => {
+        render(propsWith());
+        press(document.querySelector('.admin-settings-close__button'));
+        const field = () => document.querySelector<HTMLInputElement>('.admin-close-prompt input[name="password"]');
+
+        expect(field()?.type).toBe('password');
+
+        press(document.querySelector('.admin-close-prompt__confirm'));
+        const visit = lastClose()[2];
+        const event = new CustomEvent('invalid', { cancelable: true, detail: { response: { status: 422, data: { code: 'invalid', message: 'invalid', data: { status: 422, detail: 'wrong-password-token', field: 'password' } } } } });
+
+        act(() => visit.onStart?.());
+        act(() => inertia.listeners.get('invalid')?.(event));
+        act(() => visit.onFinish?.());
+
+        expect(text('.admin-close-prompt')).toContain('wrong-password-token');
+        expect(field()?.getAttribute('aria-invalid')).toBe('true');
+        expect(toasts()).toEqual([]);
+        expect(inertia.reload).not.toHaveBeenCalled();
+
+        press(document.querySelector('.admin-close-prompt__keep'));
+        press(document.querySelector('.admin-settings-close__button'));
+
+        expect(field()?.getAttribute('aria-invalid')).not.toBe('true');
     });
 
     it('names the day and the way back the server hands it, a free tenant\'s support among them, whatever day the browser keeps', () => {
@@ -2554,7 +2600,7 @@ describe('Danger zone close', () => {
         expect(text('.admin-close-prompt__way-back')).toBe('support-token');
     });
 
-    it('posts the close with no body once confirmed, busy and undismissable until the server answers, nothing on the page changed meanwhile', () => {
+    it('posts the close with the password alone once confirmed, busy and undismissable until the server answers, nothing on the page changed meanwhile', () => {
         render(propsWith());
         press(document.querySelector('.admin-settings-close__button'));
         press(document.querySelector('.admin-close-prompt__confirm'));
@@ -2563,7 +2609,7 @@ describe('Danger zone close', () => {
 
         expect(inertia.post).toHaveBeenCalledTimes(1);
         expect(url).toBe(CLOSE_PATH);
-        expect(body).toEqual({});
+        expect(body).toEqual({ password: '' });
 
         act(() => visit.onStart?.());
 

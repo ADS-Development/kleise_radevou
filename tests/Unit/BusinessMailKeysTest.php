@@ -178,7 +178,7 @@ function bmkForms(): array
         'the new-booking notice to an owner, with the note' => fn (string $language): Message => NewBookingNotice::of(bmkBooking(), BMK_TENANT, bmkClock(), bmkOwner($language), BMK_NOTE),
         'the new-booking notice to a staff row\'s address' => fn (string $language): Message => NewBookingNotice::of(bmkBooking(), BMK_TENANT, bmkClock(), bmkRow($language), null),
         'the paid new-booking notice' => fn (string $language): Message => NewBookingNotice::of(bmkBooking(), BMK_TENANT, bmkClock(), bmkOwner($language), null, paid: true),
-        'the approval request with the recipient\'s links, with the note' => fn (string $language): Message => ApprovalRequest::of($request(), BMK_TENANT, bmkClock(), bmkOwner($language), bmkLinks(), true, BMK_NOTE),
+        'the approval request with the recipient\'s links, with the note, under a blocked customer\'s phone' => fn (string $language): Message => ApprovalRequest::of($request(), BMK_TENANT, bmkClock(), bmkOwner($language), bmkLinks(), true, BMK_NOTE, blockedPhone: true),
         'the approval request to a staff row\'s address' => fn (string $language): Message => ApprovalRequest::of($request(), BMK_TENANT, bmkClock(), bmkRow($language), null, true, null),
         'the approval request settled since' => fn (string $language): Message => ApprovalRequest::of(bmkBooking(BookingStatus::Rejected), BMK_TENANT, bmkClock(), bmkOwner($language), null, false, null),
         'the nag with the recipient\'s links' => fn (string $language): Message => ApprovalNag::of($request(), BMK_TENANT, bmkClock(), bmkOwner($language), bmkLinks(), bmkExpiry(), bmkNow()),
@@ -242,10 +242,11 @@ function bmkExpected(): array
             $facts['total'],
             $facts['zone'],
         ])],
-        'the approval request with the recipient\'s links, with the note' => [bmk('approval_request.waiting.subject', BMK_TENANT), implode("\n\n", [
+        'the approval request with the recipient\'s links, with the note, under a blocked customer\'s phone' => [bmk('approval_request.waiting.subject', BMK_TENANT), implode("\n\n", [
             bmk('approval_request.waiting.with_links', BMK_TENANT),
             $facts['lines'],
             $facts['all'].$note,
+            bmk('approval_request.blocked_phone'),
             $facts['total'],
             bmkButtons(),
             $facts['zone'],
@@ -354,7 +355,7 @@ function bmkAsked(): array
 it('asks every line of {0} in the language its recipient reads, Greek for a Greek recipient whatever the application\'s locale, its instants ICU\'s Greek', function (string $form) {
     $message = bmkForms()[$form]('el');
     $asked = bmkAsked();
-    $notGreek = array_values(array_filter($asked, fn (array $line): bool => $line[1] !== 'el'));
+    $notGreek = array_values(array_unique(array_filter($asked, fn (array $line): bool => $line[1] !== 'el'), SORT_REGULAR));
 
     expect(array_filter($asked, fn (array $line): bool => $line[1] === 'el'))->not->toBe([])
         // The nag's time left is a choice, which the translator reads in the language the file

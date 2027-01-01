@@ -19,11 +19,22 @@ use Illuminate\Database\Connection;
  * this closer only where the console moved the row after the page was read, under the lock, and is
  * refused as not open. It records nothing: closing_at and the mail are the record, the tenant's
  * trail being the bookings' and the platform's the operators'. It tells the owners with the
- * closing email's own-close opening.
+ * closing email's own-close opening, which names who closed it and when.
  */
 final readonly class OwnerClose implements Closer
 {
-    public function __construct(private AccountClosing $closing) {}
+    /**
+     * @param  string  $by  the owner who closes, named to every owner
+     */
+    public function __construct(private AccountClosing $closing, private string $by = '') {}
+
+    /**
+     * The same closer in the name of the owner who pressed.
+     */
+    public function by(string $name): self
+    {
+        return new self($this->closing, $name);
+    }
 
     public function refusal(LockedAccount $account): ?CloseRefused
     {
@@ -34,6 +45,6 @@ final readonly class OwnerClose implements Closer
 
     public function tell(AccountOwners $account, DateTimeImmutable $closedAt, bool $free): void
     {
-        $this->closing->ownClose($account, $closedAt, $free);
+        $this->closing->ownClose($account, $closedAt, $free, $this->by);
     }
 }

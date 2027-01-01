@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\CustomerBlockController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\CustomerNoteController;
 use App\Http\Controllers\Admin\CustomerProfileController;
+use App\Http\Controllers\Admin\ForgotPasswordController;
 use App\Http\Controllers\Admin\GalleryController;
 use App\Http\Controllers\Admin\HelpController;
 use App\Http\Controllers\Admin\HomeController;
@@ -283,7 +284,12 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     Route::post('/login', [LoginController::class, 'store'])->middleware(['throttle:login', PublicRoute::NAME])->name('login.attempt');
     Route::post('/logout', LogoutController::class)->middleware(PublicRoute::NAME)->name('logout');
 
-    // The set-password link the console mails a user: public, the token the credential, judged at
+    // The forgotten password: public, a form that takes an address and always answers the same, the
+    // POST under a limit of its own. Never gated by the subscription.
+    Route::get('/forgot-password', [ForgotPasswordController::class, 'show'])->middleware(PublicRoute::NAME)->name('forgot-password');
+    Route::post('/forgot-password', [ForgotPasswordController::class, 'store'])->middleware(['throttle:forgot-password', PublicRoute::NAME])->name('forgot-password.store');
+
+    // The set-password link a user is mailed: public, the token the credential, judged at
     // this boundary on the page, 64 hex characters reaching the page and any other shape the route
     // after it, which answers as for a link nobody holds; the POST's link judges its own token.
     // Neither is gated by the subscription nor under a limit.
@@ -326,6 +332,7 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     Route::post('/bookings/{uuid}/cancel', [BookingActionController::class, 'cancel'])->whereUuid('uuid')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('bookings.cancel');
     Route::post('/bookings/{uuid}/no-show', [BookingActionController::class, 'noShow'])->whereUuid('uuid')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('bookings.no-show');
     Route::post('/bookings/{uuid}/complete', [BookingActionController::class, 'complete'])->whereUuid('uuid')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('bookings.complete');
+    Route::post('/bookings/{uuid}/reopen', [BookingActionController::class, 'reopen'])->whereUuid('uuid')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('bookings.reopen');
     // Home's To mark: a selection of bookings marked completed or a no-show at once, under the
     // same permission as the dialog's two buttons and ungated as they are.
     Route::post('/bookings/mark', MarkOutcomesController::class)->middleware(RequiresPermission::of(Permission::ManageBookings))->name('bookings.mark');
@@ -418,14 +425,15 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     Route::delete('/team/{id}', [TeamController::class, 'destroy'])->where('id', TolerantQuery::ID_PATTERN)->middleware(RequiresPermission::of(Permission::ManageBilling))->name('team.destroy');
     Route::post('/team/{id}/link', [TeamController::class, 'link'])->where('id', TolerantQuery::ID_PATTERN)->middleware(RequiresPermission::of(Permission::ManageBilling))->name('team.link');
 
-    // The settings: the read, the Danger zone's export of everything the tenant holds and its close
-    // of the account under manageSettings and never the subscription, 4.4, since none of them
+    // The settings: the read under manageSettings, and the Danger zone's export of everything the
+    // tenant holds and its close of the account under manageBilling, the owner's alone, the close
+    // under the billing writes' limit; none of the three under the subscription, 4.4, since none
     // configures anything and the close's way back must stay open to a lapsed owner; the whole
     // patch, the implicit member's week under a route naming no member, and the logo's, the cover's
     // and the gallery's upload and removal each under manageSettings plus the gate.
     Route::get('/settings', [SettingsController::class, 'show'])->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings');
-    Route::get('/settings/export', TenantExportController::class)->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings.export');
-    Route::post('/settings/close', AccountCloseController::class)->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings.close');
+    Route::get('/settings/export', TenantExportController::class)->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.export');
+    Route::post('/settings/close', AccountCloseController::class)->middleware(['throttle:billing', RequiresPermission::of(Permission::ManageBilling)])->name('settings.close');
     Route::put('/settings', [SettingsController::class, 'update'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.update');
     // Colour by, one word from the Calendar's filter card.
     Route::put('/settings/colour-by', [SettingsController::class, 'colourBy'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.colour-by');
@@ -457,18 +465,18 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     Route::get('/settings/links/page.svg', [LinkQrController::class, 'page'])->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings.links.page');
     Route::get('/settings/links/{kind}/{id}.svg', [LinkQrController::class, 'show'])->whereIn('kind', ['service', 'staff'])->where('id', TolerantQuery::ID_PATTERN)->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings.links.show');
 
-    // The Payments section: present on every plan, each write a configuration write under
-    // manageSettings plus the gate. The save alone carries a body; the others act on the tenant's
+    // The Payments section: present on every plan, each write the owner's alone, under
+    // manageBilling plus the gate, the section itself read under manageSettings. The save alone carries a body; the others act on the tenant's
     // one connection and carry none. The save and the test each make one live call to the provider
     // and share a limit of their own, ahead of the permission as the billing writes' is.
-    Route::post('/settings/payments', [PaymentsController::class, 'store'])->middleware(['throttle:payment-checks', RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.store');
-    Route::post('/settings/payments/platform', [PaymentsController::class, 'connect'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.platform');
-    Route::post('/settings/payments/platform/resume', [PaymentsController::class, 'resume'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.platform.resume');
-    Route::post('/settings/payments/test', [PaymentsController::class, 'test'])->middleware(['throttle:payment-checks', RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.test');
-    Route::post('/settings/payments/rotate', [PaymentsController::class, 'rotate'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.rotate');
-    Route::post('/settings/payments/disable', [PaymentsController::class, 'disable'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.disable');
-    Route::post('/settings/payments/enable', [PaymentsController::class, 'enable'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.enable');
-    Route::delete('/settings/payments', [PaymentsController::class, 'destroy'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.destroy');
+    Route::post('/settings/payments', [PaymentsController::class, 'store'])->middleware(['throttle:payment-checks', RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.store');
+    Route::post('/settings/payments/platform', [PaymentsController::class, 'connect'])->middleware([RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.platform');
+    Route::post('/settings/payments/platform/resume', [PaymentsController::class, 'resume'])->middleware([RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.platform.resume');
+    Route::post('/settings/payments/test', [PaymentsController::class, 'test'])->middleware(['throttle:payment-checks', RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.test');
+    Route::post('/settings/payments/rotate', [PaymentsController::class, 'rotate'])->middleware([RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.rotate');
+    Route::post('/settings/payments/disable', [PaymentsController::class, 'disable'])->middleware([RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.disable');
+    Route::post('/settings/payments/enable', [PaymentsController::class, 'enable'])->middleware([RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.enable');
+    Route::delete('/settings/payments', [PaymentsController::class, 'destroy'])->middleware([RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.destroy');
 
     // Billing: manageBilling on every route and deliberately never the subscription gate, because
     // this is the way back. The three writes each ask the provider and share a limit of their

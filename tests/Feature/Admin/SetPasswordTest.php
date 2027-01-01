@@ -206,7 +206,7 @@ it('leaves the page by a whole page load on both endings, the password set and t
     $reads = function (string $kind, string $key) use ($login): void {
         $this->get($login)
             ->assertOk()
-            ->assertHeaderMissing('Referrer-Policy')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
             ->assertInertia(fn (Assert $page) => $page->component('auth/Login')->where('flash', ['kind' => $kind, 'message' => adminLine($key)]));
     };
 
@@ -241,7 +241,7 @@ it('leaves the page by a whole page load where the link is found dead as the pag
 
     $this->get($login)
         ->assertOk()
-        ->assertHeaderMissing('Referrer-Policy')
+        ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
         ->assertInertia(fn (Assert $read) => $read->component('auth/Login')->where('flash', $expired));
 
     $this->get($page)

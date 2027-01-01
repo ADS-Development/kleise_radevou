@@ -1,8 +1,9 @@
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { useShell } from '@/lib/strings';
 import { Mark } from '@/shell/Mark';
 import type { GuestProps } from '@/types';
 import { Door } from './Door';
+import { FORGOT_PASSWORD_URL, LOGIN_URL } from './addresses';
 import { LoginForm } from './LoginForm';
 
 /*
@@ -15,9 +16,8 @@ import { LoginForm } from './LoginForm';
  * over the heading and the form. A business's name has no longest length and may be one unbroken
  * word, so its line breaks anywhere and wraps inside the card. The page answered past the sign-in
  * limit is rendered before the host's shared props, so it carries neither name and shows neither.
+ * Under the form, a link to the page that mails a new password's link.
  */
-
-const LOGIN_URL = '/admin/login';
 
 export default function Login({ refusal }: { refusal: string | null }) {
     const page = usePage<Partial<GuestProps>>();
@@ -43,6 +43,9 @@ export default function Login({ refusal }: { refusal: string | null }) {
                     onSubmit={() => form.post(LOGIN_URL, { onFinish: () => form.reset('password') })}
                     large
                 />
+                <Link href={FORGOT_PASSWORD_URL} className="admin-login__forgot focus-ring self-center rounded-sm text-body-sm font-semibold text-primary-deep underline underline-offset-2">
+                    {shell.text('forgot_password.link')}
+                </Link>
             </Door>
         </>
     );

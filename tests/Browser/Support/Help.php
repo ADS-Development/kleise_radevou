@@ -217,10 +217,12 @@ final class Help
      */
     public static function consoleSignIn($page)
     {
-        return $page->navigate(Console::url('/login'))
+        Console::readyForACode();
+
+        return Console::typeCode($page->navigate(Console::url('/login'))
             ->fill('email', 'pat@inbox.example')
             ->fill('password', 'operator password')
-            ->click('.admin-console-login-submit')
+            ->click('.admin-console-login-submit'))
             ->assertSee('2 of 2');
     }
 

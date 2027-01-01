@@ -563,10 +563,22 @@ describe('saving', () => {
 });
 
 describe('the danger zone', () => {
+    it('asks before it deletes, and deletes nothing when the service is kept', () => {
+        render(propsWith({ kind: 'detail', id: 7 }, [HAIRCUT]));
+
+        press(document.querySelector('.admin-service-delete'));
+        expect(document.querySelector('.admin-service-delete-prompt')?.textContent).toContain(words.text('danger.warning'));
+        press(document.querySelector('.admin-service-delete-prompt__keep'));
+
+        expect(document.querySelector('.admin-service-delete-prompt')).toBeNull();
+        expect(inertia.delete).not.toHaveBeenCalled();
+    });
+
     it('answers referenced with the inline warning beside the button and no toast, and the remedy patches the status, clearing the notice', () => {
         render(propsWith({ kind: 'detail', id: 7 }, [HAIRCUT]));
 
         press(document.querySelector('.admin-service-delete'));
+        press(document.querySelector('.admin-service-delete-prompt__confirm'));
         const [url, , visit] = lastVisit(inertia.delete);
         expect(url).toBe('/admin/services/7');
         start(visit);
@@ -608,6 +620,7 @@ describe('the danger zone', () => {
 
         render(propsWith({ kind: 'detail', id: 7 }, catalog));
         press(document.querySelector('.admin-service-delete'));
+        press(document.querySelector('.admin-service-delete-prompt__confirm'));
         const [, , visit] = lastVisit(inertia.delete);
         start(visit);
         expect(fail(visit, conflict)).toBe(true);
@@ -641,6 +654,7 @@ describe('the danger zone', () => {
         render(propsWith({ kind: 'detail', id: 7 }, [HAIRCUT]));
 
         press(document.querySelector('.admin-service-delete'));
+        press(document.querySelector('.admin-service-delete-prompt__confirm'));
         const [, , visit] = lastVisit(inertia.delete);
         start(visit);
         expect(fail(visit, { status: 409, data: { code: 'busy', message: 'busy', data: { status: 409, detail: 'DETAIL_BUSY' } } })).toBe(true);
@@ -772,6 +786,7 @@ describe('the layout', () => {
         expect(classes('.admin-service-save')).toContain('admin-button--primary');
 
         press(document.querySelector('.admin-service-delete'));
+        press(document.querySelector('.admin-service-delete-prompt__confirm'));
         const visit = lastVisit(inertia.delete)[2];
         start(visit);
         fail(visit, { status: 409, data: { code: 'referenced', message: 'referenced', data: { status: 409, detail: 'DETAIL_REFERENCED' } } });

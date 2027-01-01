@@ -6,6 +6,7 @@ namespace App\Infrastructure\Db;
 
 use App\Application\Clock;
 use App\Application\Dto\CustomerProfile;
+use App\Domain\Customer\SameCustomer;
 use App\Tenancy\Tenant;
 use Illuminate\Database\DatabaseManager;
 
@@ -17,7 +18,7 @@ use Illuminate\Database\DatabaseManager;
  * leaving the block, which the card does not hold, as it stands. The Online booking card's block
  * writes the instant from the Clock and the reason in one upsert that leaves the three fields as
  * they stand, and its unblock clears both on the row there is; the hold asks whether an address is
- * blocked. Every table is named by the tenant's schema, as the customers' reader names it.
+ * blocked, or a phone is a blocked customer's. Every table is named by the tenant's schema, as the customers' reader names it.
  */
 final readonly class CustomerProfiles
 {
@@ -124,14 +125,46 @@ final readonly class CustomerProfiles
     }
 
     /**
-     * Whether online booking is blocked for an address, matched as citext compares it: the
-     * hold's question.
+     * Whether online booking is blocked for an address, or for another spelling of the same
+     * mailbox, SameCustomer: the hold's question. The blocked addresses of a business are few, so
+     * they are read and compared here.
      */
     public function blocked(Tenant $tenant, string $email): bool
     {
-        return $this->db->connection()->table($tenant->schema_name.'.customer_profiles')
-            ->whereRaw('email = ?::citext', [$email])
+        return in_array(SameCustomer::mailbox($email), array_map(SameCustomer::mailbox(...), $this->blockedEmails($tenant)), true);
+    }
+
+    /**
+     * Whether a phone is one a blocked customer booked with, whatever the address it came with:
+     * the hold's second question, and the booking's dialog's. No phone is nobody's.
+     */
+    public function blockedPhone(Tenant $tenant, ?string $phone): bool
+    {
+        $phone = SameCustomer::phone($phone);
+
+        if ($phone === null) {
+            return false;
+        }
+
+        $phones = $this->db->connection()->table($tenant->schema_name.'.bookings', 'booking')
+            ->join($tenant->schema_name.'.customer_profiles as profile', 'profile.email', '=', 'booking.customer_email')
+            ->whereNotNull('profile.blocked_at')
+            ->whereNotNull('booking.customer_phone')
+            ->distinct()
+            ->pluck('booking.customer_phone')
+            ->all();
+
+        return array_any($phones, fn (mixed $known): bool => is_string($known) && SameCustomer::phone($known) === $phone);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function blockedEmails(Tenant $tenant): array
+    {
+        return array_values(array_filter($this->db->connection()->table($tenant->schema_name.'.customer_profiles')
             ->whereNotNull('blocked_at')
-            ->exists();
+            ->pluck('email')
+            ->all(), is_string(...)));
     }
 }

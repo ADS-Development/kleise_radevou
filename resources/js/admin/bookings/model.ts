@@ -1,4 +1,3 @@
-import type { Shape } from '@/lib/session-memory';
 import type { ShellKey, ShellWords } from '@/lib/strings';
 import type { BookingsKey, BookingsWords } from './words';
 
@@ -51,7 +50,7 @@ export type TrailEntry = {
  * actions: what this viewer may do to the booking now, BookingActions on the server, in the order the bar shows them.
  * note: the customer's "Anything we should know?", read beside the booking and never inside it, null where they wrote none.
  */
-export type Detail = { state: 'found'; booking: Booking; note: string | null; trail: TrailEntry[]; actions: string[] } | { state: 'missing'; uuid: string };
+export type Detail = { state: 'found'; booking: Booking; note: string | null; blocked_phone: boolean; trail: TrailEntry[]; actions: string[] } | { state: 'missing'; uuid: string };
 
 /**
  * The dialog's words for a booking's source, keys of the shell's section, which Reports reads
@@ -97,25 +96,7 @@ export type Filters = {
 
 export const NO_FILTERS: Filters = { from: '', to: '', status: '', staff: null, service: null, search: '' };
 
-export const MEMORY_KEY = 'kr.admin.bookings.filters';
-
 export const AWAITING_APPROVAL = 'awaiting_approval';
-
-const STATUSES = ['pending', 'awaiting_approval', 'awaiting_payment', 'confirmed', 'cancelled', 'rejected', 'expired', 'completed', 'no_show'];
-
-const isDay = (value: unknown): value is string => typeof value === 'string' && (value === '' || /^\d{4}-\d{2}-\d{2}$/.test(value));
-
-const isId = (value: unknown): value is number | null => value === null || (typeof value === 'number' && Number.isInteger(value) && value > 0);
-
-/** The bar's shape check: the page is not a field, so a saved page is never read back. */
-export const FILTER_SHAPE: Shape<Filters> = {
-    from: isDay,
-    to: isDay,
-    status: (value): value is string => value === '' || (typeof value === 'string' && STATUSES.includes(value)),
-    staff: isId,
-    service: isId,
-    search: (value): value is string => typeof value === 'string',
-};
 
 /**
  * Whether the staff choice is real: the feature entitled, or more than one staff member, or the
@@ -123,14 +104,6 @@ export const FILTER_SHAPE: Shape<Filters> = {
  */
 export function staffShown(entitlements: readonly string[], members: number, staff: number | null): boolean {
     return entitlements.includes('staff') || members > 1 || staff !== null;
-}
-
-/**
- * A remembered bar made applicable, 6.2: a staff value whose control would be hidden without it
- * is dropped rather than narrowing the list with nothing on screen able to show or clear it.
- */
-export function applicable(remembered: Filters, entitlements: readonly string[], members: number): Filters {
-    return staffShown(entitlements, members, null) ? remembered : { ...remembered, staff: null };
 }
 
 export function isUnfiltered(filters: Filters): boolean {

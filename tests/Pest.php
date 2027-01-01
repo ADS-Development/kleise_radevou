@@ -63,6 +63,7 @@ use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -78,6 +79,7 @@ use Symfony\Component\Mime\Email;
 use Tests\Browser\BrowserTestCase;
 use Tests\Concurrency\ConcurrencyTestCase;
 use Tests\Concurrency\Harness\Outcome;
+use Tests\Support\ConsoleCode;
 use Tests\Support\FakeBillingProvider;
 use Tests\Support\FakeDisks;
 use Tests\Support\FakePaymentAdapter;
@@ -2102,7 +2104,33 @@ function mybOpenSentence(SiteLanguage $language = SiteLanguage::English): string
  */
 function addOperator(string $email = 'pat@inbox.example', string $password = 'operator password', string $name = 'Pat Operator'): Operator
 {
-    return Operator::query()->create(['name' => $name, 'email' => $email, 'password' => $password]);
+    $operator = Operator::query()->create(['name' => $name, 'email' => $email, 'password' => $password]);
+    $operator->forceFill(['totp_secret' => Crypt::encryptString(ConsoleCode::SECRET)])->save();
+
+    return $operator;
+}
+
+/**
+ * Signs an operator in through both steps of the console's door, the password's and the code's,
+ * and answers the second's response, or the first's where the password's half was refused. The code is the bound clock's now, and the step last taken is
+ * forgotten first, so a test whose clock stands still may sign in twice.
+ *
+ * @return TestResponse<Response>
+ */
+function signInAtConsole(TestCase $test, string $email = 'pat@inbox.example', string $password = 'operator password'): TestResponse
+{
+    DB::table('operators')->update(['totp_step' => null]);
+    // A route keeps its controller, and the controller the clock it was made with.
+    Route::getRoutes()->getByName('console.login.attempt')?->flushController();
+    Route::getRoutes()->getByName('console.login.code.attempt')?->flushController();
+
+    $first = $test->post(consoleUrl('/login'), ['email' => $email, 'password' => $password]);
+
+    if ($first->headers->get('Location') !== consoleUrl('/login/code')) {
+        return $first;
+    }
+
+    return $test->post(consoleUrl('/login/code'), ['code' => ConsoleCode::now()]);
 }
 
 /**

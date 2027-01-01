@@ -927,7 +927,7 @@ function booking(uuid: string, status: string): Booking {
 }
 
 function found(row: Booking, actions: string[]): Detail {
-    return { state: 'found', booking: row, note: null, trail: [], actions };
+    return { state: 'found', blocked_phone: false, booking: row, note: null, trail: [], actions };
 }
 
 function renderHome(): void {

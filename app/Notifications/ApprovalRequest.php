@@ -54,11 +54,14 @@ use InvalidArgumentException;
  */
 final readonly class ApprovalRequest
 {
+    public const string BLOCKED_PHONE = 'business-mail.approval_request.blocked_phone';
+
     /**
      * @param  bool  $stillWaiting  whether there is still a decision to make, which is the
      *                              database's answer and the job's to ask, never a comparison
      *                              against a clock of ours
      * @param  string|null  $note  the customer's note, read by the job through BookingNotes, null where none
+     * @param  bool  $blockedPhone  whether the phone is one a customer the business blocked booked with, which a copy says to a reader who manages bookings alone
      */
     public static function of(
         BookingSnapshot $booking,
@@ -68,6 +71,7 @@ final readonly class ApprovalRequest
         ?ApprovalLinks $links,
         bool $stillWaiting,
         ?string $note,
+        bool $blockedPhone = false,
     ): Message {
         if ($links !== null && ! $stillWaiting) {
             throw new InvalidArgumentException('A request that has been settled carries no links: a link decides as the hold it was minted for, and a settled booking has none.');
@@ -80,7 +84,8 @@ final readonly class ApprovalRequest
         $body = implode("\n\n", [
             BusinessMailLines::line($opening, $language, $business),
             BookingLines::of($booking, $clock, $language),
-            CustomerFacts::lines($booking->person(), $to->managesBookings, $language).CustomerNote::after($note, $language),
+            CustomerFacts::lines($booking->person(), $to->managesBookings, $language).CustomerNote::after($note, $language)
+                .($blockedPhone && $to->managesBookings ? "\n\n".BusinessMailLines::line(self::BLOCKED_PHONE, $language) : ''),
             BookingLines::total($booking, $language),
             self::whatCanBeDoneAboutIt($links, $stillWaiting, $language),
             TenantTime::footerForTheBusiness($clock->zone, $language),

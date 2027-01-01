@@ -15,6 +15,7 @@ use App\Application\Payment\SettlesByProvider;
 use App\Application\RejectBooking;
 use App\Application\ReleaseHold;
 use App\Application\RescheduleBooking;
+use App\Application\UndoBookingOutcome;
 use App\Infrastructure\Cache\StaffDayMaskCache;
 use App\Infrastructure\Db\BookingReader;
 use App\Infrastructure\Db\LockManager;
@@ -92,6 +93,11 @@ final readonly class BookingTransitionFactory
     public function markOutcome(Tenant $tenant): MarkBookingOutcome
     {
         return new MarkBookingOutcome($this->guarded($tenant));
+    }
+
+    public function undoOutcome(Tenant $tenant): UndoBookingOutcome
+    {
+        return new UndoBookingOutcome($this->guarded($tenant));
     }
 
     public function release(Tenant $tenant): ReleaseHold

@@ -70,6 +70,19 @@ export type ShellStrings = {
         pending: string;
     };
     login: { title: string; heading: string; email: string; password: string; submit: string; submitting: string };
+    forgot_password: {
+        link: string;
+        title: string;
+        lead: string;
+        email: string;
+        submit: string;
+        submitting: string;
+        sent_title: string;
+        sent: string;
+        sent_help: string;
+        again: string;
+        back: string;
+    };
     set_password: {
         title: string;
         password: string;
@@ -145,6 +158,7 @@ export type ShellStrings = {
     };
     validation: {
         login: { email_required: string; email_string: string; password_required: string; password_string: string };
+        forgot_password: { email: string };
         set_password: { too_short: string; too_long: string };
         upload: {
             missing: string;
@@ -160,7 +174,7 @@ export type ShellStrings = {
         weekly: { list: string; weekday: string; times: string; order: string };
     };
     help: { name: string; unread: string };
-    refusals: { sign_in: string; too_many: string; support_link: string };
+    refusals: { sign_in: string; inactive: string; too_many: string; too_many_links: string; support_link: string };
     flashes: { signed_out: string; password_set: string; link_expired: string };
 };
 
@@ -212,6 +226,7 @@ export type HomeStrings = {
         rescheduled: { customer: string; user: string; removed: string; support: string; support_removed: string; system: string };
         completed: StaffShapes;
         no_show: StaffShapes;
+        reopened: StaffShapes;
         expired: { approval: string; checkout: string; payment: string; other: string };
         customer_erased: string;
         customer_exported: string;
@@ -227,6 +242,7 @@ export type HomeStrings = {
             rescheduled: { customer: string; user: string; removed: string; support: string; support_removed: string; system: string };
             completed: StaffShapes;
             no_show: StaffShapes;
+            reopened: StaffShapes;
             expired: { approval: string; checkout: string; payment: string; other: string };
             unknown: string;
         };
@@ -448,13 +464,14 @@ export type CalendarStrings = {
     validation: { colour_by: string };
 };
 
-/** The five actions the dialog's bar knows by name, each a key of a group of the bookings section. */
+/** The six actions the dialog's bar knows by name, each a key of a group of the bookings section. */
 type BookingActionWords = {
     approve: string;
     reject: string;
     cancel: string;
     complete: string;
     no_show: string;
+    reopen: string;
 };
 
 /**
@@ -469,6 +486,8 @@ export type BookingsStrings = {
         list_error: string;
         close_error: string;
         empty: string;
+        none: string;
+        show_all: string;
     };
     table: {
         title: string;
@@ -602,6 +621,7 @@ export type BookingsStrings = {
             channel: string;
             note: string;
         };
+        blocked_phone: string;
         items: {
             title: string;
             service: string;
@@ -624,6 +644,7 @@ export type BookingsStrings = {
             rejected: string;
             completed: string;
             no_show: string;
+            reopened: string;
             rescheduled: string;
             customer_erased: string;
             customer_exported: string;
@@ -652,6 +673,7 @@ export type BookingsStrings = {
         cancelled: string;
         completed: string;
         no_show: string;
+        reopened: string;
         moved: string;
     };
 };
@@ -762,6 +784,7 @@ export type CustomersStrings = {
         block: string;
         confirm_title: string;
         confirm_body: string;
+        upcoming: string;
         confirm: string;
         blocking: string;
         pending: string;
@@ -873,7 +896,7 @@ export type ServicesStrings = {
         needs_name: string;
     };
     staff: { title: string; ticked: string; inactive: string; window: string; no_hours: string; read_only: string; edit_hours: string; see_hours: string };
-    danger: { title: string; delete: string; deleting: string; deactivate: string; deactivating: string };
+    danger: { title: string; delete: string; deleting: string; deactivate: string; deactivating: string; ask: string; warning: string; pending: string };
     validation: {
         name: string;
         description: string;
@@ -1008,6 +1031,9 @@ export type StaffStrings = {
         deleting: string;
         deactivate: string;
         deactivating: string;
+        ask: string;
+        warning: string;
+        pending: string;
     };
     view: {
         email: string;
@@ -1327,6 +1353,7 @@ type CredentialFieldWords = { label: string; help: string };
  * other key the file holds is typed here and nothing else.
  */
 export type PaymentsStrings = {
+    owner_only: string;
     waits: { connect: string; platform: string; resume: string; test: string; rotate: string; disable: string; enable: string; disconnect: string };
     degrade: string;
     cash: string;
@@ -1405,7 +1432,10 @@ export type BillingStrings = {
     danger: {
         title: string;
         export: { button: string; what: string; busy: string; failed: string };
-        close: { button: string; what: string; title: string; when: string; keeps: string; pauses: string; billing: string; confirm: string; busy: string; pending: string; failed: string };
+        close: { button: string; what: string; title: string; when: string; keeps: string; pauses: string; billing: string;
+            password: string;
+            password_help: string;
+            password_refused: string; confirm: string; busy: string; pending: string; failed: string };
     };
     closing: { closes: string; way_back: string; way_back_free: string; frozen: string; closed: string };
     validation: { no_plan: string; checkout_plan: string };

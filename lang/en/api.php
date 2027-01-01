@@ -40,6 +40,8 @@ return [
         'not_rejectable' => 'The request is not waiting for an answer. Refresh the page to see where it stands.',
         'not_confirmed' => 'The booking is not confirmed. Only a confirmed booking can be marked completed or a no-show.',
         'too_early' => 'The appointment has not started yet. Mark it completed or a no-show once it has.',
+        'not_marked' => 'That booking is not marked completed or a no-show, so there is nothing to undo.',
+        'slot_taken' => 'Another booking has taken that time since, so this one cannot go back to confirmed.',
         'unaccepted_warning' => 'That time is outside working hours. The staff member is off or you are closed, confirm if you still want to move the booking there.',
         'blocked' => 'You cannot book online. Please contact the business.',
     ],
@@ -82,10 +84,12 @@ return [
         'customer_email' => [
             'required' => 'Enter your email address.',
             'email' => 'The email address is not right. Write it like name@example.com.',
+            'domain' => 'Please check the email. It needs an ending, such as .com or .gr.',
             'max' => '{1} An email address is at most one character.|[2,*] An email address is at most :count characters.',
         ],
         'customer_phone' => [
             'string' => 'A phone number is text, or leave it out.',
+            'digits' => 'Please check the phone number. A Greek number has 10 digits and a Cypriot one 8. For another country, start with + and the country code.',
             'max' => '{1} A phone number is at most one character.|[2,*] A phone number is at most :count characters.',
         ],
         'start' => 'The start field must be an instant spelled like 2026-11-03T09:00:00+02:00.',

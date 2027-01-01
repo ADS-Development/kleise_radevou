@@ -703,7 +703,7 @@ describe('the calendar screen', () => {
         expect(lastRead()?.visit.preserveUrl).toBe(true);
         expect(document.body.querySelector('.admin-booking-dialog')).not.toBeNull();
 
-        const detail: Detail = { state: 'found', booking: { ...CHAIN, customer_email: 'flo@example.test' }, note: null, trail: [], actions: ['cancel'] };
+        const detail: Detail = { state: 'found', blocked_phone: false, booking: { ...CHAIN, customer_email: 'flo@example.test' }, note: null, trail: [], actions: ['cancel'] };
         answer({ detail });
         expect(document.body.querySelector('.admin-booking-dialog')?.textContent).toContain('Flo Chain');
         expect(document.body.querySelector('.admin-booking-action--cancel')).not.toBeNull();
@@ -725,7 +725,7 @@ describe('the calendar screen', () => {
 
         press(view.host.querySelector('.stub-block'));
         expect(lastRead()?.data).toEqual({ booking: 'next' });
-        answer({ detail: { state: 'found', booking: NEXT_REQUEST, note: null, trail: [], actions: ['approve', 'reject'] } });
+        answer({ detail: { state: 'found', blocked_phone: false, booking: NEXT_REQUEST, note: null, trail: [], actions: ['approve', 'reject'] } });
         expect(inertia.get).toHaveBeenCalledTimes(3);
         expect(document.body.querySelector('.admin-booking-dialog')?.textContent).toContain('Nia Next');
 
@@ -740,7 +740,7 @@ describe('the calendar screen', () => {
         expect(document.body.querySelector('.admin-booking-dialog')?.textContent).not.toContain('Nia Next');
 
         const approved: CalendarBooking = { ...NEXT_REQUEST, status: 'confirmed' };
-        answer({ window: { ...NEXT_WINDOW, bookings: [approved] }, detail: { state: 'found', booking: approved, note: null, trail: [], actions: ['cancel'] } });
+        answer({ window: { ...NEXT_WINDOW, bookings: [approved] }, detail: { state: 'found', blocked_phone: false, booking: approved, note: null, trail: [], actions: ['cancel'] } });
         expect(inertia.get).toHaveBeenCalledTimes(4);
         expect(grid().dataset['blocks']).toBe('next:0');
         expect(grid().dataset['date']).toBe('2026-11-12');
@@ -1038,7 +1038,7 @@ describe('the calendar pinned to the viewer\'s own row', () => {
         press(view.host.querySelector('.stub-block'));
         expect(lastRead()?.data).toEqual({ booking: 'chain' });
 
-        answer({ detail: { state: 'found', booking: { ...CHAIN, status: 'awaiting_approval' }, note: null, trail: [], actions: ['approve', 'reject'] } satisfies Detail });
+        answer({ detail: { state: 'found', blocked_phone: false, booking: { ...CHAIN, status: 'awaiting_approval' }, note: null, trail: [], actions: ['approve', 'reject'] } satisfies Detail });
 
         expect(document.body.querySelector('.admin-booking-dialog')?.textContent).toContain('Flo Chain');
         expect(document.body.querySelector('.admin-booking-action--approve')).not.toBeNull();

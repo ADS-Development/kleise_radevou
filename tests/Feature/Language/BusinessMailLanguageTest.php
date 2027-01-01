@@ -248,6 +248,12 @@ function bmlForms(): array
         }, BML_OWNER, $mail('new_booking.paid.subject'), array_map($mail, ['new_booking.paid.opening', 'note.heading'])],
         'the approval request with its links' => [fn (int $tenant, string $uuid): object => new SendApprovalRequest($tenant, $uuid), BML_OWNER, $mail('approval_request.waiting.subject'), array_map($mail, ['approval_request.waiting.with_links', 'note.heading', 'links.approve', 'links.reject'])],
         'the approval request to a staff row\'s address' => [fn (int $tenant, string $uuid): object => new SendApprovalRequest($tenant, $uuid), BML_ROW, $mail('approval_request.waiting.subject'), array_map($mail, ['approval_request.waiting.without_links', 'note.heading', 'links.none'])],
+        'the approval request under a blocked customer\'s phone' => [function (int $tenant, string $uuid): object {
+            DB::table('tenant_luna.bookings')->where('uuid', $uuid)->update(['customer_phone' => '+30 694 123 4567']);
+            DB::insert('insert into tenant_luna.customer_profiles (email, blocked_at, created_at, updated_at) select lower(customer_email::text), now(), now(), now() from tenant_luna.bookings where uuid = ?::uuid', [$uuid]);
+
+            return new SendApprovalRequest($tenant, $uuid);
+        }, BML_OWNER, $mail('approval_request.waiting.subject'), array_map($mail, ['approval_request.waiting.with_links', 'note.heading', 'approval_request.blocked_phone', 'links.approve', 'links.reject'])],
         'the approval request settled before the queue reached it' => [function (int $tenant, string $uuid) use ($confirmed): object {
             $confirmed($uuid);
 
@@ -549,5 +555,5 @@ it('walks every key of business-mail.php across the forms above, so no line of t
     sort($keys);
 
     expect(bmlKeysWalked())->toBe($keys)
-        ->and($keys)->toHaveCount(48);
+        ->and($keys)->toHaveCount(49);
 });

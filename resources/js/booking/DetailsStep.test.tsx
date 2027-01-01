@@ -297,4 +297,16 @@ describe('the refusal', () => {
         expect(form().contains(region)).toBe(false);
         expect(region.tagName).toBe('P');
     });
+
+    it('offers the address a mistyped one probably meant, and writes it into the draft when pressed', async () => {
+        await render({ draft: { ...TYPED, email: 'casey@gmial.com' } });
+        const offer = container.querySelector<HTMLButtonElement>('.kr-booking__suggestion');
+
+        expect(offer?.type).toBe('button');
+        await act(() => offer?.click());
+        expect(onChange).toHaveBeenCalledWith('email', 'casey@gmail.com');
+
+        await render();
+        expect(container.querySelector('.kr-booking__suggestion')).toBeNull();
+    });
 });

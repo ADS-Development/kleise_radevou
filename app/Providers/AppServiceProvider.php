@@ -31,9 +31,12 @@ use App\Billing\SignupCompletion;
 use App\Billing\StoredEntitlementResolver;
 use App\Billing\StripeBillingProvider;
 use App\Health\Heartbeats;
+use App\Http\ConsoleSession;
+use App\Http\Controllers\Admin\ForgotPasswordController;
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Central\SignupController;
 use App\Http\Controllers\Console\LoginController as ConsoleLoginController;
+use App\Http\Controllers\Console\SecondStepController;
 use App\Http\Controllers\MyBookingsController;
 use App\Http\Controllers\Site\ContactController;
 use App\Http\ErrorEnvelope;
@@ -133,6 +136,23 @@ class AppServiceProvider extends ServiceProvider
      * below (routes/tenant.php).
      */
     public const int LOGIN_REQUESTS_PER_MINUTE = 10;
+
+    /** The codes tried at the console for one operator in a quarter of an hour, whatever address they come from. */
+    private const int CONSOLE_CODES_PER_QUARTER = 10;
+
+    /**
+     * The sign-in POST's second limit, on the admin's door and the console's: thirty in fifteen
+     * minutes for one account, the address typed and the host, wherever the requests come from.
+     */
+    public const int LOGIN_REQUESTS_PER_ACCOUNT = 30;
+
+    public const int LOGIN_ACCOUNT_MINUTES = 15;
+
+    /**
+     * The forgotten password POST's limit for one mailbox of one tenant: five an hour, since each
+     * may mail somebody. The client's own count is the sign-in's, LOGIN_REQUESTS_PER_MINUTE.
+     */
+    public const int FORGOT_PASSWORD_REQUESTS_PER_HOUR = 5;
 
     /**
      * The admin's three billing writes, the plan change, the portal and the way back's checkout,
@@ -359,14 +379,27 @@ class AppServiceProvider extends ServiceProvider
         // The error pages read their words, their shop and their one button off the request.
         View::composer(ErrorPage::VIEW, ErrorPage::class);
 
-        RateLimiter::for('login', fn (Request $request): Limit => Limit::perMinute(self::LOGIN_REQUESTS_PER_MINUTE)
-            ->by((string) $request->ip())
-            ->response(LoginController::tooMany(...)));
+        RateLimiter::for('login', fn (Request $request): array => [
+            Limit::perMinute(self::LOGIN_REQUESTS_PER_MINUTE)->by((string) $request->ip())->response(LoginController::tooMany(...)),
+            self::perAccount($request)->response(LoginController::tooMany(...)),
+        ]);
+        // Counted for every address alike, a user's or nobody's, so the limit tells neither.
+        RateLimiter::for('forgot-password', fn (Request $request): array => [
+            Limit::perMinute(self::LOGIN_REQUESTS_PER_MINUTE)->by((string) $request->ip())->response(ForgotPasswordController::tooMany(...)),
+            Limit::perHour(self::FORGOT_PASSWORD_REQUESTS_PER_HOUR)->by(self::addressAskedFor($request).'|'.$request->getHost())->response(ForgotPasswordController::tooMany(...)),
+        ]);
         // The console's door: a budget of its own, keyed on the address as the admin's door is,
         // and past it the console's form at 429.
-        RateLimiter::for('console-login', fn (Request $request): Limit => Limit::perMinute(self::LOGIN_REQUESTS_PER_MINUTE)
-            ->by((string) $request->ip())
-            ->response(ConsoleLoginController::tooMany(...)));
+        RateLimiter::for('console-login', fn (Request $request): array => [
+            Limit::perMinute(self::LOGIN_REQUESTS_PER_MINUTE)->by((string) $request->ip())->response(ConsoleLoginController::tooMany(...)),
+            self::perAccount($request)->response(ConsoleLoginController::tooMany(...)),
+        ]);
+        // The console's code: counted for the address and, across addresses, for the operator whose
+        // password was just taken.
+        RateLimiter::for('console-code', fn (Request $request): array => [
+            Limit::perMinute(self::LOGIN_REQUESTS_PER_MINUTE)->by((string) $request->ip())->response(SecondStepController::tooMany(...)),
+            Limit::perMinutes(15, self::CONSOLE_CODES_PER_QUARTER)->by('operator|'.(app(ConsoleSession::class)->awaiting($request)->id ?? 'none|'.$request->ip()))->response(SecondStepController::tooMany(...)),
+        ]);
         RateLimiter::for('signup', fn (Request $request): Limit => Limit::perMinute(self::LOGIN_REQUESTS_PER_MINUTE)
             ->by((string) $request->ip())
             ->response(SignupController::tooMany(...)));
@@ -435,7 +468,15 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * The address a My bookings request names, as the limiter counts it: lower-cased and trimmed,
+     * The sign-in's limit for one account of the host, LOGIN_REQUESTS_PER_ACCOUNT.
+     */
+    private static function perAccount(Request $request): Limit
+    {
+        return Limit::perMinutes(self::LOGIN_ACCOUNT_MINUTES, self::LOGIN_REQUESTS_PER_ACCOUNT)->by(self::addressAskedFor($request).'|'.$request->getHost());
+    }
+
+    /**
+     * The address a request's email field names, as the limiters count it: lower-cased and trimmed,
      * and the empty string for no address at all, which is one count of its own.
      */
     private static function addressAskedFor(Request $request): string

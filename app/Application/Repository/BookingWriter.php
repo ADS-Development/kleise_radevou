@@ -133,6 +133,14 @@ interface BookingWriter
     public function unblockItems(): void;
 
     /**
+     * Step 7 the other way: the locked booking's items block again. Called only once every one of
+     * them has been found free of another blocking item, under the mutex rows.
+     *
+     * @throws LogicException when nothing has been locked on this transaction
+     */
+    public function blockItems(): void;
+
+    /**
      * The first half of a move: the locked booking's items are deleted outright.
      *
      * Deleted and not unblocked, because the booking is not giving its slot up, it is taking a

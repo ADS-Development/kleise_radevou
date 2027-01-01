@@ -9,6 +9,7 @@ use App\Billing\NoticeKind;
 use App\Http\AdminSession;
 use App\Http\Controllers\Admin\BillingController;
 use App\Http\Middleware\RequiresActiveSubscription;
+use App\Http\Requests\CloseAccountRequest;
 use App\Infrastructure\Db\SqlText;
 use App\Models\User;
 use App\Notifications\BrandedMails;
@@ -42,7 +43,8 @@ pest()->use(DatabaseTruncation::class);
 /*
  * Closing the account from the Settings Danger zone, through POST /admin/settings/close: the
  * lapse's shape written for one tenant under the row's lock, a closing row refused at 409 with
- * nothing written, the route under manageSettings and outside the subscription gate; the one
+ * nothing written, the route the owner's alone with their password asked again, and outside the
+ * subscription gate; the one
  * writer the console's close shares, driven in the console's shape; the provider subscription
  * cancelled once where one is live and never otherwise, a refusal or a landing that throws logged
  * with the close standing; the closing email's own-close variant once per owner in the tenant's
@@ -71,6 +73,9 @@ afterEach(function () {
     DB::table('users')->delete();
     DB::table('tenants')->delete();
 });
+
+/** The password the demo's owner signs in with, asked again by the close. */
+const CLOSE_PASSWORD = 'password';
 
 /** The day the window ends against the pinned clock, in Athens. */
 const CLOSE_DAY = 'Wednesday 2 December 2026';
@@ -135,7 +140,7 @@ function closeUrl(): string
  */
 function closePress(TestCase $test, ?User $by = null): TestResponse
 {
-    return $test->actingAs($by ?? closeOwner())->from(tenantUrl('luna', '/admin/settings'))->post(closeUrl());
+    return $test->actingAs($by ?? closeOwner())->from(tenantUrl('luna', '/admin/settings'))->post(closeUrl(), ['password' => CLOSE_PASSWORD]);
 }
 
 /**
@@ -261,7 +266,7 @@ it('refuses an account already closing with the 409 envelope and its sentence in
     billingSet(['status' => 'closing', 'closing_at' => $closingAt, ...($trialEndedAt === null ? [] : ['subscription_state' => 'canceled', 'trial_ends_at' => $trialEndedAt])]);
     $before = closeColumns();
 
-    $this->actingAs(closeReader($language))->postJson(closeUrl())
+    $this->actingAs(closeReader($language))->postJson(closeUrl(), ['password' => CLOSE_PASSWORD])
         ->assertStatus(409)
         ->assertExactJson(['code' => 'already_closing', 'message' => 'already_closing', 'data' => ['status' => 409, 'detail' => closeLine(CloseRefused::ALREADY_CLOSING, [], $language)]]);
 
@@ -288,7 +293,7 @@ it('refuses a row the operator suspended since the page was read, met under the 
         }
     });
 
-    $this->actingAs($reader)->postJson(closeUrl())
+    $this->actingAs($reader)->postJson(closeUrl(), ['password' => CLOSE_PASSWORD])
         ->assertStatus(409)
         ->assertExactJson(['code' => 'not_closable', 'message' => 'not_closable', 'data' => ['status' => 409, 'detail' => closeLine(CloseRefused::NOT_OPEN, [], $language)]]);
 
@@ -377,22 +382,32 @@ it('closes a suspended row in the console\'s shape through the one writer: closi
         ->and(array_map(fn (PlatformMessage $message): string => $message->body, $seam->sent))->toBe([$reason, $reason]);
 });
 
-it('closes under manageSettings alone: a staff member is refused, a signed-out caller is sent to sign in, and a manager closes and is sent back to Settings, holding no manageBilling', function () {
-    closeSeam();
-    $staff = User::query()->findOrFail(addTenantUser('staff@luna.example', 'staff'));
-    $manager = User::query()->findOrFail(addTenantUser('manager@luna.example', 'manager'));
+it('closes for the owner alone: a manager and a staff member are refused and a signed-out caller is sent to sign in, each writing nothing and sending nothing', function () {
+    $seam = closeSeam();
 
     $this->post(closeUrl())->assertRedirect(tenantUrl('luna', '/admin/login'));
-    closePress($this, $staff)->assertForbidden();
+    closePress($this, User::query()->findOrFail(addTenantUser('staff@luna.example', 'staff')))->assertForbidden();
+    closePress($this, User::query()->findOrFail(addTenantUser('manager@luna.example', 'manager')))->assertForbidden();
 
-    expect(closeColumns())->toBe(['status' => 'active', 'closing_at' => null]);
-
-    closePress($this, $manager)
-        ->assertRedirect(tenantUrl('luna', '/admin/settings'))
-        ->assertSessionHas('flash', ['kind' => 'success', 'message' => adminLine(ClosingWindow::CLOSED, ['day' => CLOSE_DAY])]);
-
-    expect(closeColumns())->toBe(['status' => 'closing', 'closing_at' => '2026-11-02 06:00']);
+    expect(closeColumns())->toBe(['status' => 'active', 'closing_at' => null])
+        ->and($seam->sent)->toBe([]);
 });
+
+it('asks for the owner\'s own password, refusing {case} on its field in the reader\'s language and writing nothing', function (mixed $password, SiteLanguage $language) {
+    $seam = closeSeam();
+
+    $this->actingAs(closeReader($language))->postJson(closeUrl(), $password === null ? [] : ['password' => $password])
+        ->assertStatus(400)
+        ->assertJsonPath('data.field', 'password')
+        ->assertJsonPath('data.detail', closeLine(CloseAccountRequest::REFUSED, [], $language));
+
+    expect(closeColumns())->toBe(['status' => 'active', 'closing_at' => null])
+        ->and($seam->sent)->toBe([]);
+})->with([
+    'none' => [null],
+    'a wrong one' => ['not the password'],
+    'a list' => [[CLOSE_PASSWORD]],
+])->with('close readers');
 
 it('refuses the close to a support session with a 403, writing nothing and sending nothing, since an operator closes an account from the console alone, where the close takes a reason and leaves an audit row', function () {
     $seam = closeSeam();
@@ -407,7 +422,7 @@ it('refuses the close to a support session with a 403, writing nothing and sendi
 
     $this->withSession([AdminSession::SUPPORT_KEY => $session])
         ->from(tenantUrl('luna', '/admin/settings'))
-        ->post(closeUrl())
+        ->post(closeUrl(), ['password' => CLOSE_PASSWORD])
         ->assertForbidden();
 
     expect(closeColumns())->toBe(['status' => 'active', 'closing_at' => null])
@@ -533,7 +548,7 @@ it('mails every owner once, and nobody else, the own close\'s variant naming whe
         ->and($message->body)->toBe(implode("\n", [
             'Hello Demo Owner,',
             '',
-            'The account for Luna Hair Studio was set to close from its settings on Monday 2 November 2026 at 08:00, so it is now closing and nothing more will be charged for it.',
+            'The account for Luna Hair Studio was set to close from its settings by Demo Owner on Monday 2 November 2026 at 08:00, so it is now closing and nothing more will be charged for it.',
             '',
             'We keep it for 30 days, until Wednesday 2 December 2026 at 08:00.',
             'Until then your bookings keep running and your booking page stays open, and changes to your setup stay paused. After that, the data in your account is deleted.',
@@ -546,7 +561,7 @@ it('mails every owner once, and nobody else, the own close\'s variant naming whe
         ]))
         ->and($message->html)->toContain('<html lang="en">')
         ->and($message->html)->toContain('<a href="'.tenantUrl('luna', '/admin/billing').'"')
-        ->and($message->html)->toContain('was set to close from its settings on Monday 2 November 2026 at 08:00')
+        ->and($message->html)->toContain('was set to close from its settings by Demo Owner on Monday 2 November 2026 at 08:00')
         ->and($message->html)->toContain(siteSentence('mail.closing.reason', SiteLanguage::English, ['business' => 'Luna Hair Studio']));
 });
 
@@ -572,7 +587,7 @@ it('mails a Greek row\'s owners in Greek, the own close\'s lines from lang/el an
 
     expect($seam->sent)->toHaveCount(1)
         ->and($message->subject)->toBe(mailChoice('mail.closing.subject', ClosingWindow::days(), SiteLanguage::Greek))
-        ->and($message->body)->toContain(siteSentence('mail.closing.set', SiteLanguage::Greek, ['business' => 'Luna Hair Studio', 'at' => closeInstant('2026-11-02 06:00', SiteLanguage::Greek)]))
+        ->and($message->body)->toContain(siteSentence('mail.closing.set', SiteLanguage::Greek, ['business' => 'Luna Hair Studio', 'by' => 'Demo Owner', 'at' => closeInstant('2026-11-02 06:00', SiteLanguage::Greek)]))
         ->and($message->body)->toContain(pageChoice('mail.closing.kept', ClosingWindow::days(), ['until' => closeInstant('2026-12-02 06:00', SiteLanguage::Greek)], SiteLanguage::Greek))
         ->and($message->body)->toContain(siteSentence('mail.closing.billing', SiteLanguage::Greek))
         ->and($message->html)->toContain('<html lang="el">');

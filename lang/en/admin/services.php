@@ -29,7 +29,8 @@
  * short name, :time to :end in the tenant's clock), a member with no weekly hours, the line saying
  * why the ticks are read-only and the two links to the Shifts screen.
  *
- * danger is the Danger zone: its title, the delete with its busy word and the remedy with its.
+ * danger is the Danger zone: its title, the delete with its busy word and the remedy with its,
+ * and the confirm a delete asks first, its question, its warning and its line while in flight.
  *
  * validation is ServiceRequest's, one sentence per field and rule (:n the granularity, the
  * horizon's ceiling or the category's longest, :currency the business's currency code); refusals
@@ -144,6 +145,9 @@ return [
         'deleting' => 'Deleting',
         'deactivate' => 'Deactivate it instead',
         'deactivating' => 'Deactivating',
+        'ask' => 'Delete this service?',
+        'warning' => 'It leaves the booking page and every list. This cannot be undone.',
+        'pending' => 'The deletion is on its way. This closes as soon as the server answers.',
     ],
     'validation' => [
         'name' => 'Enter the name of the service.',

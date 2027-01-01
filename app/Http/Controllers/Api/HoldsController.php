@@ -57,8 +57,9 @@ use Symfony\Component\HttpFoundation\Response;
  * An address the business blocked from booking online on the customer's page is refused before
  * the use case runs: a 403 whose code is blocked and whose detail is one sentence saying only
  * that booking online is not available, with nothing of the block, its reason or the profile in
- * the answer, and nothing written. The address is the one the customer typed, matched as citext
- * compares it, before the demo swaps it. The admin's wizard is another route and books the
+ * the answer, and nothing written. The address is the one the customer typed, matched as
+ * SameCustomer reads a mailbox, before the demo swaps it. A phone a blocked customer booked with,
+ * under another address, makes the booking a request the business approves. The admin's wizard is another route and books the
  * address all the same.
  *
  * Public by design: no key and no token. Rate limited on its own, ten a minute per IP per tenant,
@@ -83,7 +84,10 @@ final class HoldsController extends Controller
             return (new ErrorEnvelope(self::BLOCKED, Response::HTTP_FORBIDDEN, ApiLines::line(ErrorEnvelope::BLOCKED_DETAIL)))->toResponse();
         }
 
-        $held = $holds->for($tenant, Pool::Online)->hold($demo->sampled($tenant, $asked), Actor::customer());
+        $wanted = $demo->sampled($tenant, $asked);
+        // A blocked customer's phone under another address may be someone of the same house, so it
+        // is not refused: the business decides it, and the answer is any request's.
+        $held = $holds->for($tenant, Pool::Online)->hold($profiles->blockedPhone($tenant, $asked->customer->phone) ? $wanted->withApproval() : $wanted, Actor::customer());
         $booking = $bookings->snapshot($tenant, $held->uuid)
             ?? throw new LogicException(sprintf('The hold on tenant "%s" committed and its booking cannot be read back.', $tenant->slug));
 

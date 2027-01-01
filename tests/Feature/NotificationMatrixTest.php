@@ -12,6 +12,7 @@ use App\Application\Event\BookingNoShow;
 use App\Application\Event\BookingPaidLate;
 use App\Application\Event\BookingRejected;
 use App\Application\Event\BookingReleased;
+use App\Application\Event\BookingReopened;
 use App\Application\Event\BookingRescheduled;
 use App\Application\Event\TransitionEvent;
 use App\Application\MyBookings\BookingsLinkRequested;
@@ -211,6 +212,7 @@ function notifyArrange(string $arrangement): string
         'a checkout hold' => LunaFixture::hold(['Haircut'], NOTIFY_START),
         'a request' => LunaFixture::hold(['Bridal trial'], NOTIFY_START),
         'a confirmed booking' => LunaFixture::booking('confirmed'),
+        'a no-show' => LunaFixture::booking('no_show', blocks: false),
         'a payment hold' => LunaFixture::booking('awaiting_payment', holdClass: 'payment', expiry: 'future'),
         // An approved online booking waiting for its payment, which the paid transition confirms
         // and the pay hop settles on site where nothing can take the money.
@@ -314,6 +316,9 @@ function notifyAct(string $act, string $uuid): string
             break;
         case 'mark completed as the owner':
             $transitions->markOutcome($tenant)->mark($uuid, BookingOutcome::Completed, $owner);
+            break;
+        case 'undo the outcome as the owner':
+            $transitions->undoOutcome($tenant)->undo($uuid, $owner);
             break;
         case 'mark no_show as the owner':
             $transitions->markOutcome($tenant)->mark($uuid, BookingOutcome::NoShow, $owner);
@@ -477,6 +482,7 @@ function notifyMatrix(): array
         // subscribes to a no-show.
         'BookingCompleted, no hold' => [BookingCompleted::class, 'a confirmed booking', 'mark completed as the owner', 'completed', ['completed'], ['customer:thank_you'], []],
         'BookingNoShow, no hold' => [BookingNoShow::class, 'a confirmed booking', 'mark no_show as the owner', 'no_show', ['no_show'], [], []],
+        'BookingReopened, no hold' => [BookingReopened::class, 'a no-show', 'undo the outcome as the owner', 'confirmed', ['reopened'], [], []],
         // A payment that landed for a booking it did not confirm moves nothing and is announced by
         // the payment webhook after it marks the event, through the per-tenant publisher; the
         // owners alone hear that it bought nothing. luna's one user is its owner, so the business's
@@ -653,6 +659,7 @@ function notifyListenerMap(): array
         BookingRescheduled::class => [MoveToTheCustomer::class, AnnounceMove::class, RemindTheCustomer::class],
         BookingCompleted::class => [ThankTheCustomer::class],
         BookingNoShow::class => [],
+        BookingReopened::class => [],
         BookingPaidLate::class => [AnnounceLatePayment::class],
     ];
 }

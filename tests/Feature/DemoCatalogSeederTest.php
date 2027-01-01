@@ -1,5 +1,6 @@
 <?php
 
+use Database\Seeders\DemoTenantsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 
@@ -140,4 +141,11 @@ it('changes no row on a second run, and says so', function () {
         ->and($second)->toContain('Catalog of "luna" is already in place; nothing changed.')
         ->toContain('Catalog of "pier" is already in place; nothing changed.')
         ->and(demoSnapshot())->toEqual($before);
+});
+
+it('refuses to seed the demo tenants in production, writing nothing', function () {
+    app()->detectEnvironment(fn (): string => 'production');
+
+    expect(fn () => app(DemoTenantsSeeder::class)->run())->toThrow(RuntimeException::class)
+        ->and(DB::table('tenants')->count())->toBe(0);
 });

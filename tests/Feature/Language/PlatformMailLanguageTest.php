@@ -124,7 +124,7 @@ function mailLanguageSends(): array
             DB::table('tenants')->where('id', $tenant->id)->update(['subscription_state' => 'canceled', 'trial_ends_at' => '2026-10-01 09:00:00+00']);
             Artisan::call('billing:lapse');
         }],
-        'the owner\'s close' => ['closing.subject', [], fn (Tenant $tenant) => app(AccountClosing::class)->ownClose(mailLanguageOwners($tenant), $at, false)],
+        'the owner\'s close' => ['closing.subject', [], fn (Tenant $tenant) => app(AccountClosing::class)->ownClose(mailLanguageOwners($tenant), $at, false, 'Alex Owner')],
         'the console\'s close' => ['closing.subject', [], fn (Tenant $tenant) => app(AccountClosing::class)->consoleClose(mailLanguageOwners($tenant), $at, false, 'Chargebacks under review.')],
         'the sweep\'s close of a lapsed subscriber' => ['closing.subject', [], fn (Tenant $tenant) => app(AccountClosing::class)->lapsedClose(mailLanguageOwners($tenant), $at, false, null)],
         'the suspension' => ['suspension.subject', [], fn (Tenant $tenant) => app(TenantSuspended::class)->send(mailLanguageOwners($tenant), $at, 'Chargebacks under review.')],

@@ -68,8 +68,8 @@ final readonly class HoldBody
         return [
             ...ChainItems::rules(),
             'customer_name' => ['required', 'string', 'max:'.self::NAME_MAX],
-            'customer_email' => ['required', 'string', 'email', 'max:'.self::EMAIL_MAX],
-            'customer_phone' => ['sometimes', 'nullable', 'string', 'max:'.self::PHONE_MAX],
+            'customer_email' => ['bail', 'required', 'string', 'max:'.self::EMAIL_MAX, 'email', CustomerContact::email()],
+            'customer_phone' => ['bail', 'sometimes', 'nullable', 'string', 'max:'.self::PHONE_MAX, CustomerContact::phone()],
             'start' => ['required', Instant::rule()],
             'same_staff' => ['sometimes', 'boolean'],
         ];

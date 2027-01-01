@@ -55,6 +55,7 @@ function consoleAuditedWrites(): array
 {
     return [
         'console.login.attempt' => PlatformAuditAction::SignIn,
+        'console.login.code.attempt' => PlatformAuditAction::SignIn,
         'console.logout' => PlatformAuditAction::SignOut,
         'console.tenants.store' => PlatformAuditAction::TenantCreated,
         'console.tenants.suspend' => PlatformAuditAction::TenantSuspended,
@@ -108,7 +109,7 @@ it('declares an access on every route of the console host, exactly one and never
         ->and(array_keys(array_filter($declared, fn (array $markers): bool => count($markers) !== 1)))->toBe([]);
 });
 
-it('spells the console surface verb by path in registration order: the door\'s three public, every other route operator', function () {
+it('spells the console surface verb by path in registration order: the door\'s five public, every other route operator', function () {
     $surface = [];
 
     foreach (consoleRoutes() as $route) {
@@ -120,6 +121,8 @@ it('spells the console surface verb by path in registration order: the door\'s t
     expect($surface)->toBe([
         'GET /login' => PublicRoute::NAME,
         'POST /login' => PublicRoute::NAME,
+        'GET /login/code' => PublicRoute::NAME,
+        'POST /login/code' => PublicRoute::NAME,
         'POST /logout' => PublicRoute::NAME,
         'GET /' => RequiresOperator::NAME,
         'GET /tenants/new' => RequiresOperator::NAME,
@@ -150,6 +153,8 @@ it('names every console route, so the walk reads each by its name', function () 
     expect(array_map(fn (RegisteredRoute $route): ?string => $route->getName(), consoleRoutes()))->toBe([
         'console.login',
         'console.login.attempt',
+        'console.login.code',
+        'console.login.code.attempt',
         'console.logout',
         'console.tenants',
         'console.tenants.new',
@@ -207,7 +212,7 @@ it('resolves no tenant and gates nothing by the subscription on any console rout
     }
 });
 
-it('puts the door\'s POST alone under the console\'s own sign-in limit, and limits no other console route', function () {
+it('puts the door\'s two POSTs alone each under a limit of its own, and limits no other console route', function () {
     $limits = [];
 
     foreach (consoleRoutes() as $route) {
@@ -217,7 +222,7 @@ it('puts the door\'s POST alone under the console\'s own sign-in limit, and limi
         ));
     }
 
-    expect(array_filter($limits))->toBe(['console.login.attempt' => ['throttle:console-login']]);
+    expect(array_filter($limits))->toBe(['console.login.attempt' => ['throttle:console-login'], 'console.login.code.attempt' => ['throttle:console-code']]);
 });
 
 it('takes any path under the catch-all, slashes included, and the GET alone, every other verb left to the tenant group', function () {

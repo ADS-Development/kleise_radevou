@@ -39,4 +39,12 @@ final readonly class BlockingItems
     {
         $connection->affectingStatement(self::unblockSql(), [SqlText::bigintArray($bookingIds)]);
     }
+
+    /**
+     * The flag set again on one booking's items, for an outcome taken back.
+     */
+    public static function block(Connection $connection, int $bookingId): void
+    {
+        $connection->affectingStatement('update booking_items set blocks = true, updated_at = now() where booking_id = ?', [$bookingId]);
+    }
 }

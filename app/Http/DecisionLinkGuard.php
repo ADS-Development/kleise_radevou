@@ -36,6 +36,7 @@ final readonly class DecisionLinkGuard
     public function __construct(
         private BusinessDirectories $directories,
         private ApproverScope $scope,
+        private MemberAccess $access,
     ) {}
 
     /**
@@ -54,6 +55,11 @@ final readonly class DecisionLinkGuard
         // not exist has no staff rows either, so a link for one is refused before anything reads
         // it, which is the same answer as a booking they are not on.
         if ($user === null || ! $this->scope->admits($tenant, $uuid, $user->role, $user->id)) {
+            return null;
+        }
+
+        // An inactive member decides nothing, as their sign-in opens nothing.
+        if (! $this->access->open($tenant, $user->role, $user->id)) {
             return null;
         }
 

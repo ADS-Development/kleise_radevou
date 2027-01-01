@@ -12,6 +12,7 @@ use App\Domain\Availability\CalendarDay;
 use App\Infrastructure\Db\BookingNotes;
 use App\Infrastructure\Db\BookingRecords;
 use App\Infrastructure\Db\CalendarRoster;
+use App\Infrastructure\Db\CustomerProfiles;
 use App\Infrastructure\Db\SettingsReader;
 use App\Infrastructure\Db\StaffHours;
 use App\Tenancy\Permission;
@@ -36,6 +37,7 @@ final readonly class CalendarPage
     public function __construct(
         private BookingRecords $records,
         private BookingNotes $notes,
+        private CustomerProfiles $profiles,
         private BookingTrail $trail,
         private BookingActions $actions,
         private SettingsReader $settings,
@@ -275,6 +277,7 @@ final readonly class CalendarPage
             'state' => 'found',
             'booking' => [...BookingPayload::admin($record, $viewer->holds(Permission::ManageBookings), $ownStaff), 'movable' => BookingActions::movable($record, $viewer)],
             'note' => $this->notes->of($tenant, $uuid),
+            'blocked_phone' => $viewer->holds(Permission::ManageBookings) && $record->snapshot->status->awaitsADecision() && $this->profiles->blockedPhone($tenant, $record->snapshot->customer?->phone),
             'trail' => $this->trail->of($tenant, $uuid),
             'actions' => $this->actions->for($tenant, $record, $viewer),
         ];
