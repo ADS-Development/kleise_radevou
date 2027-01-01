@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\AdminSession;
 use App\Http\ConsoleSession;
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Requests\LoginRequest;
@@ -119,6 +120,17 @@ it('ends the session on sign-out and lands on the sign-in page with a flash', fu
 it('redirects an unauthenticated request for an admin page to the sign-in page', function (string $path) {
     $this->get(tenantUrl('luna', $path))->assertRedirect(tenantUrl('luna', '/admin/login'));
 })->with(['/admin', '/admin/my-calendar', '/admin/nothing-here', '/admin/a/b/c']);
+
+it('says on the sign-in page that a change pressed after the session ended was not saved, and nothing of the kind to a visitor who only opened a page', function () {
+    $this->put(tenantUrl('luna', '/admin/settings'), ['anything' => 'at all'])
+        ->assertRedirect(tenantUrl('luna', '/admin/login'))
+        ->assertSessionHas('flash', ['kind' => 'error', 'message' => __(AdminSession::NOT_SAVED)]);
+
+    $this->flushSession();
+    $this->get(tenantUrl('luna', '/admin/settings'))
+        ->assertRedirect(tenantUrl('luna', '/admin/login'))
+        ->assertSessionMissing('flash');
+});
 
 it('does not honour a session of pier\'s user at luna', function () {
     $pierOwner = User::query()->where('email', 'owner@pier.example')->sole();

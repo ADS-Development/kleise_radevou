@@ -159,7 +159,7 @@ export type ShellStrings = {
     };
     help: { name: string; unread: string };
     refusals: { sign_in: string; too_many: string; support_link: string };
-    flashes: { signed_out: string; password_set: string; link_expired: string };
+    flashes: { signed_out: string; not_saved: string; password_set: string; link_expired: string };
 };
 
 /**

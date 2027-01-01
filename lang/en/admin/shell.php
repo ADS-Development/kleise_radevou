@@ -271,6 +271,7 @@ return [
     ],
     'flashes' => [
         'signed_out' => 'You have signed out.',
+        'not_saved' => 'Your change was not saved. You had been signed out: sign in and make it again.',
         'password_set' => 'Your password is set. Sign in.',
         'link_expired' => 'This link has expired. Ask for a new one.',
     ],

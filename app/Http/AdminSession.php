@@ -44,6 +44,9 @@ final readonly class AdminSession
     /** The request attribute the support read is kept under for the rest of the request. */
     private const string SUPPORT_READ = 'admin.support_principal';
 
+    /** What the sign-in page says after a write that arrived signed out. */
+    public const string NOT_SAVED = 'admin/shell.flashes.not_saved';
+
     public function __construct(
         private CurrentTenant $current,
         private SupportSessions $support,
@@ -134,10 +137,15 @@ final readonly class AdminSession
 
     /**
      * The answer to a visitor who is not signed in here: the sign-in page, remembering where
-     * they were going.
+     * they were going. A write that arrives signed out was pressed on a page whose session ended
+     * meanwhile, so the page says that nothing was saved rather than leave the person to guess.
      */
     public function toSignIn(Request $request): RedirectResponse
     {
+        if (! $request->isMethodSafe() && $request->hasSession()) {
+            $request->session()->flash('flash', ['kind' => 'error', 'message' => __(self::NOT_SAVED)]);
+        }
+
         return redirect()->guest(self::at($request, self::LOGIN));
     }
 
