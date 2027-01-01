@@ -19,9 +19,11 @@ import { useShell } from '@/lib/strings';
 import { cn } from '@/lib/utils';
 import { type Failure, owningFailure } from '@/lib/visits';
 import { useToasts } from '@/toast/toasts';
+import { useOffered } from '@/customers/offered';
 import { useAvailability } from './availability';
 import { addDays, parseDay } from '../../booking/time';
-import { addSegment, advance, ANY_STAFF, availabilityQuery, bodyOf, type Catalog, chooseDay, chooseService, chooseSlot, chooseStaff, courtesy, editCustomer, gateOpen, groupsOf, initial, NO_TIMES, performersOf, periodKey, type Prefill, removeSegment, reopen, serviceHint, staffChoiceReal, type State, type Step, STEPS, stripValues, toggleSameStaff, weekOf } from './model';
+import { addSegment, advance, alikeQuery, ANY_STAFF, availabilityQuery, bodyOf, type Catalog, chooseDay, chooseService, chooseSlot, chooseStaff, courtesy, gateOpen, groupsOf, initial, NO_TIMES, performersOf, periodKey, type Prefill, removeSegment, reopen, serviceHint, staffChoiceReal, type State, type Step, STEPS, stripValues, toggleSameStaff, weekOf } from './model';
+import { CustomerStep } from './CustomerStep';
 import { Summary } from './Summary';
 
 /*
@@ -86,6 +88,7 @@ export function BookingWizard({ prefill, catalog, clock, granularity, weekStart,
     const toasts = useToasts();
     const shell = useShell();
     const times = useAvailability(availabilityQuery(state), state.day, clock.timezone, words);
+    const alike = useOffered(alikeQuery(state)).customers;
     const staffReal = staffChoiceReal(entitlements, catalog, state);
 
     useEffect(() => {
@@ -99,7 +102,7 @@ export function BookingWizard({ prefill, catalog, clock, granularity, weekStart,
 
         const owned = owningFailure((failure) => toasts.push('error', refusalSentence(failure, state, catalog, words)), shell);
 
-        router.post(CREATE_URL, bodyOf(state), {
+        router.post(CREATE_URL, bodyOf(state, alike), {
             preserveScroll: true,
             preserveState: true,
             onStart: () => {
@@ -212,7 +215,7 @@ export function BookingWizard({ prefill, catalog, clock, granularity, weekStart,
                                 </div>
                             </div>
                         )}
-                        {state.step === 2 && <CustomerStep state={state} onChange={setState} words={words} />}
+                        {state.step === 2 && <CustomerStep state={state} alike={alike} clock={clock} onChange={setState} words={words} />}
                     </div>
                     <Summary className="@3xl:sticky @3xl:top-0" state={state} catalog={catalog} clock={clock} granularity={granularity} staffReal={staffReal} words={words} />
                 </div>
@@ -415,22 +418,3 @@ function Services({ state, catalog, staffReal, onChange, words }: StepProps) {
  * The last step: the customer's fields, held to a readable width, and a note naming the source
  * the booking is recorded under, in the shell's own word for it.
  */
-function CustomerStep({ state, onChange, words }: Pick<StepProps, 'state' | 'onChange' | 'words'>) {
-    const shell = useShell();
-    const fields: [keyof State['customer'], WizardKey, string][] = [
-        ['name', 'fields.name', 'text'],
-        ['email', 'fields.email', 'email'],
-        ['phone', 'fields.phone', 'tel'],
-    ];
-
-    return (
-        <div className="admin-wizard-customer flex max-w-[30rem] min-w-0 flex-col gap-3">
-            {fields.map(([field, label, type]) => (
-                <Field key={field} id={`wizard-customer-${field}`} label={words.text(label)}>
-                    {(control) => <TextInput {...control} type={type} className={`admin-wizard-${field}`} value={state.customer[field]} onChange={(event) => onChange(editCustomer(state, field, event.target.value))} />}
-                </Field>
-            ))}
-            <HelpLine className="admin-wizard-source">{words.text('source_note', { source: shell.text('shared.sources.admin') })}</HelpLine>
-        </div>
-    );
-}

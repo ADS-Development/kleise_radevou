@@ -58,6 +58,12 @@ const ALSO_BOOKED_AS = 'table.also_booked_as' satisfies CustomersKey;
 /** The chip of an address whose online booking is blocked. */
 const BLOCKED = 'table.blocked' satisfies CustomersKey;
 
+/** The chip of a customer with no address, who gets no mail. */
+const NO_EMAIL = 'table.no_email' satisfies CustomersKey;
+
+/** The first visit of a customer written down who has not booked yet. */
+const NO_BOOKING = 'table.no_booking' satisfies CustomersKey;
+
 /**
  * What the block layout changes, part by part, each utility under both conditions. A cell needs
  * no display of its own there: a grid's child is drawn as a block whatever it says. The card
@@ -178,7 +184,7 @@ export function CustomersTable({ rows, total, page, pageSize, clock, onSelect, o
                 </TableHead>
                 <TableBody className={BLOCK.body}>
                     {rows.map((customer) => {
-                        const first = <Instant wire={customer.first_visit} clock={clock} day={VISIT_DAY} />;
+                        const first = customer.first_visit === null ? <span className="text-muted-foreground">{words.text(NO_BOOKING)}</span> : <Instant wire={customer.first_visit} clock={clock} day={VISIT_DAY} />;
                         const last = customer.last_visit === null ? words.text(NO_VISIT) : <Instant wire={customer.last_visit} clock={clock} day={VISIT_DAY} />;
                         const unvisited = customer.last_visit === null && 'text-muted-foreground';
 
@@ -187,7 +193,7 @@ export function CustomersTable({ rows, total, page, pageSize, clock, onSelect, o
                                 <Td className={BLOCK.cell}>
                                     <Who customer={customer} onSelect={onSelect} />
                                 </Td>
-                                {contact && <Td className={cn('admin-customers__email', EMAIL, BLOCK.cell, BLOCK.beneath)}>{customer.email ?? ''}</Td>}
+                                {contact && <Td className={cn('admin-customers__email', EMAIL, BLOCK.cell, BLOCK.beneath)}>{customer.email ?? <span className="admin-chip admin-chip--past admin-customers__no-email">{words.text(NO_EMAIL)}</span>}</Td>}
                                 {contact && (
                                     <Td className={cn('admin-customers__phones', PHONES, BLOCK.cell, BLOCK.beneath)}>
                                         {(customer.phones ?? []).map((phone, at) => (

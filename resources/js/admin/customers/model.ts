@@ -3,7 +3,7 @@ import type { CustomersKey } from './words';
 
 /*
  * The Customers screen's data as the server sends it, CustomerController. A customer is what
- * CustomerPayload::admin makes of one address for this viewer: a key the viewer may not see, the
+ * CustomerPayload::admin makes of one for this viewer: a key the viewer may not see, the
  * email and the phones under the CONTACT rule, is absent, never null. The visits are instants on
  * the wire, each a booking's first start.
  *
@@ -15,14 +15,17 @@ import type { CustomersKey } from './words';
  */
 
 export type Customer = {
+    id: number;
     /** The most recent name the address booked under: the row's own name. */
     name: string;
     /** Every name seen, each once, the most recent first. */
     names: string[];
-    email?: string;
+    /** Null for a customer with no address. */
+    email?: string | null;
     /** Every phone seen, each once, the most recent first. */
     phones?: string[];
-    first_visit: string;
+    /** The first booking's start, null where none was made. */
+    first_visit: string | null;
     /** The latest first start already passed in confirmed or completed, null where none is. */
     last_visit: string | null;
     bookings: number;
@@ -30,7 +33,7 @@ export type Customer = {
     completed: number;
     no_shows: number;
     cancelled: number;
-    /** The customer's page, the address percent-encoded as one segment. */
+    /** The customer's page, by their id. */
     url: string;
     /** The profile's tags, each once in the order written; none where no profile is kept. */
     tags: string[];
@@ -99,5 +102,5 @@ export const NO_VISIT = 'table.no_visit' satisfies CustomersKey;
  * email, the most recent phone.
  */
 export function bookingCustomer(customer: Customer): NonNullable<Prefill['customer']> {
-    return { name: customer.name, email: customer.email ?? '', phone: customer.phones?.[0] ?? '' };
+    return { id: customer.id, name: customer.name, email: customer.email ?? '', phone: customer.phones?.[0] ?? '' };
 }

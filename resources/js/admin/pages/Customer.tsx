@@ -16,6 +16,7 @@ import { Notice } from '@/components/ui/notice';
 import { PageHeader } from '@/components/ui/page-header';
 import { CustomerDangerZone, type Erasure } from '@/customers/CustomerDangerZone';
 import { CustomerBlockCard } from '@/customers/CustomerBlockCard';
+import { contactOf, CustomerContactCard } from '@/customers/CustomerContactCard';
 import { CustomerExport } from '@/customers/CustomerExport';
 import { CustomerGlance } from '@/customers/CustomerGlance';
 import { CustomerNotesCard } from '@/customers/CustomerNotesCard';
@@ -55,9 +56,10 @@ import { useNewBooking } from '@/wizard/NewBooking';
  * hero never repeats the name. Then the cards, which ask the page's own width rather than the
  * window's: a main column of At a glance, the bookings and, for a viewer holding manageBookings,
  * the Notes card; and for the same viewer a side column at the right of it, from a page wide enough
- * for both, of the Profile card, mounted afresh whenever the server's profile changes so its fields
+ * for both, of the Contact card, mounted afresh whenever the contact changes, the Profile card, mounted afresh whenever the server's profile changes so its fields
  * read what was stored, and the Online booking card, mounted afresh whenever the block changes so
- * its Reason field starts empty. A narrower page stands the side column's cards under the main
+ * its Reason field starts empty, and left out for a customer with no email, whom the booking page
+ * cannot know. A narrower page stands the side column's cards under the main
  * column's, and a viewer without the side column has the main one at the whole width. Last, for the
  * same viewer, the Danger zone that erases the customer, its dialog read off the erasure prop.
  * Nothing is optimistic, and every visit owns its failure. The page's own words are keys of the
@@ -103,6 +105,8 @@ export const BOOK_NOW_LABEL = 'customer.book_now' satisfies CustomersKey;
 
 export const LEAVE_ERROR = 'customer.leave_error' satisfies CustomersKey;
 
+export const NO_BOOKINGS = 'customer.no_bookings' satisfies CustomersKey;
+
 /** The other names the address booked under, as the list's name cell says them. */
 const ALSO_BOOKED_AS = 'table.also_booked_as' satisfies CustomersKey;
 
@@ -135,7 +139,7 @@ function CustomerHero({ customer }: { customer: Customer }) {
                     {email !== undefined && (
                         <p className="admin-customer-head__email flex min-w-0 items-center gap-2 text-[0.96875rem] font-semibold wrap-anywhere text-muted-foreground">
                             <Mail aria-hidden="true" className="size-4 shrink-0" />
-                            {email}
+                            {email ?? own.text('table.no_email')}
                         </p>
                     )}
                     {chips && (
@@ -224,7 +228,7 @@ export default function CustomerPage() {
                                 empty={
                                     <Card flush>
                                         <EmptyState className="admin-customer-empty" icon={<List />}>
-                                            {own.text(BOOKINGS_EMPTY)}
+                                            {own.text(props.bookings.total === 0 ? NO_BOOKINGS : BOOKINGS_EMPTY)}
                                         </EmptyState>
                                     </Card>
                                 }
@@ -246,8 +250,9 @@ export default function CustomerPage() {
                         </div>
                         {manage && (
                             <div className="admin-customer-side flex min-w-0 flex-col gap-4.5">
+                                <CustomerContactCard key={JSON.stringify(contactOf(props.customer))} customer={props.customer} />
                                 <CustomerProfileCard key={profileKey(props.profile)} url={props.customer.url} profile={props.profile} earliest={props.earliest_birthday} clock={clock} weekStart={props.settings.week_start} />
-                                <CustomerBlockCard key={props.block.blocked_at ?? 'open'} url={props.customer.url} block={props.block} clock={clock} />
+                                {(props.customer.email !== null || props.block.blocked_at !== null) && <CustomerBlockCard key={props.block.blocked_at ?? 'open'} url={props.customer.url} block={props.block} clock={clock} />}
                             </div>
                         )}
                     </div>

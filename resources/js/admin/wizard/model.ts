@@ -1,5 +1,6 @@
 import { addDays, wallClockOf } from '../../booking/time';
 import type { WizardKey, WizardWords } from '@/customers/words';
+import { alikeQueryOf, digitsOf, type Offered, WHOLE_PHONE } from '@/customers/offered';
 import { isoWeekday } from '@/lib/day';
 import { formatAmount, formatDate, formatTimeOfDay, type TenantClock } from '@/lib/format';
 
@@ -30,6 +31,12 @@ export type Segment = { service: number | null; staff: number | null };
 
 type Customer = { name: string; email: string; phone: string };
 
+/** A customer the business has, as picked: the card the booking goes to, whatever the fields then say. */
+export type Picked = { id: number; name: string };
+
+/** Who a new customer with somebody's phone or email is: another person, or the customer of an id. */
+export type Who = 'other' | number;
+
 export type Step = 0 | 1 | 2;
 
 export type State = {
@@ -39,6 +46,10 @@ export type State = {
     day: string;
     slot: string | null;
     customer: Customer;
+    /** The customer the booking is for where one was picked, null for one being written down. */
+    picked: Picked | null;
+    /** The answer to who the customer is where the phone or the email is already somebody's, null while unanswered. */
+    who: Who | null;
 };
 
 /**
@@ -46,7 +57,7 @@ export type State = {
  * customer's page's Book now opens it with the customer, the step then counted answered and
  * still editable; the shell's New booking button opens with none.
  */
-export type Prefill = { date?: string; staffId?: number | null; customer?: Customer };
+export type Prefill = { date?: string; staffId?: number | null; customer?: Customer & { id?: number } };
 
 /** The strip's value line when a step has no answer yet, so its height never jumps. */
 export const NO_ANSWER = '\u00a0';
@@ -65,7 +76,9 @@ export function initial(today: string, prefill: Prefill = {}): State {
         sameStaff: false,
         day: prefill.date ?? today,
         slot: null,
-        customer: prefill.customer === undefined ? { name: '', email: '', phone: '' } : { ...prefill.customer },
+        customer: { name: prefill.customer?.name ?? '', email: prefill.customer?.email ?? '', phone: prefill.customer?.phone ?? '' },
+        picked: prefill.customer?.id === undefined ? null : { id: prefill.customer.id, name: prefill.customer.name },
+        who: null,
     };
 }
 
@@ -134,16 +147,62 @@ export function chooseSlot(state: State, slot: string): State {
 }
 
 export function editCustomer(state: State, field: keyof Customer, value: string): State {
-    return { ...state, customer: { ...state.customer, [field]: value } };
+    return { ...state, customer: { ...state.customer, [field]: value }, who: field === 'name' ? state.who : null };
+}
+
+/** Picks a customer the business has: the fields take what it knows of them, still editable. */
+export function pickCustomer(state: State, customer: Offered): State {
+    return { ...state, customer: { name: customer.name, email: customer.email ?? '', phone: customer.phone ?? '' }, picked: { id: customer.id, name: customer.name }, who: null };
+}
+
+/** Lets a picked customer go, the fields with them. */
+export function unpickCustomer(state: State): State {
+    return { ...state, customer: { name: '', email: '', phone: '' }, picked: null, who: null };
+}
+
+/** Starts a new customer from what was searched: a phone where it reads as one, a name otherwise. */
+export function startCustomer(state: State, typed: string): State {
+    return { ...state, customer: { ...state.customer, [readsAsPhone(typed) ? 'phone' : 'name']: typed.trim() }, picked: null, who: null };
+}
+
+function readsAsPhone(typed: string): boolean {
+    return /^[\d\s+().-]+$/.test(typed);
+}
+
+/** Whether what was searched is enough to start a new customer from: a name, or a whole phone. */
+export function startable(typed: string): boolean {
+    return typed.trim().length > 1 && (!readsAsPhone(typed) || digitsOf(typed) >= WHOLE_PHONE);
+}
+
+export function answerWho(state: State, who: Who): State {
+    return { ...state, who };
+}
+
+/** The question who already has the phone or the email, or null where a customer is picked or neither is whole yet. */
+export function alikeQuery(state: State): string | null {
+    return state.step !== 2 || state.picked !== null ? null : alikeQueryOf(state.customer);
+}
+
+/**
+ * Who the customer is: the answer given, or the one the server would take unasked, the customer of
+ * the same email (of the same name first, else the oldest), and another person where only the phone
+ * is shared, since two people often share one.
+ */
+export function whoOf(state: State, alike: readonly Offered[]): Who {
+    const email = state.customer.email.trim().toLowerCase();
+    const name = state.customer.name.trim().toLowerCase();
+    const named = alike.filter((each) => email !== '' && each.email?.toLowerCase() === email).sort((one, two) => Number(two.name.toLowerCase() === name) - Number(one.name.toLowerCase() === name) || one.id - two.id);
+
+    return state.who ?? named[0]?.id ?? 'other';
 }
 
 function servicesAnswered(state: State): boolean {
     return state.segments.every((segment) => segment.service !== null);
 }
 
-/** Whether the customer step holds its answer: a name and an email, each non-blank after trimming. */
+/** Whether the customer step holds its answer: a name, non-blank after trimming. */
 export function customerAnswered(state: State): boolean {
-    return state.customer.name.trim() !== '' && state.customer.email.trim() !== '';
+    return state.customer.name.trim() !== '';
 }
 
 /** Whether the current step's gate is open: Continue on the first two, Create on the last. */
@@ -334,14 +393,21 @@ export function weekOf(day: string, weekStart: number): string[] {
 
 export type Item = { service_id: number; staff_id: number | null };
 
-export type CreateBody = { customer_name: string; customer_email: string; customer_phone: string; items: Item[]; start: string | null; same_staff: boolean };
+export type CreateBody = { customer_name: string; customer_email: string; customer_phone: string; customer_id: number | null; separate: boolean; items: Item[]; start: string | null; same_staff: boolean };
 
-/** The create endpoint's body: the customer, the ordered segments and the start verbatim. */
-export function bodyOf(state: State): CreateBody {
+/**
+ * The create endpoint's body: the customer, whose card it goes to where one was picked or said, the
+ * ordered segments and the start verbatim.
+ */
+export function bodyOf(state: State, alike: readonly Offered[] = []): CreateBody {
+    const who = alike.length === 0 ? null : whoOf(state, alike);
+
     return {
         customer_name: state.customer.name,
         customer_email: state.customer.email,
         customer_phone: state.customer.phone,
+        customer_id: state.picked?.id ?? (typeof who === 'number' ? who : null),
+        separate: state.picked === null && who === 'other',
         items: itemsOf(state),
         start: state.slot,
         same_staff: state.sameStaff,

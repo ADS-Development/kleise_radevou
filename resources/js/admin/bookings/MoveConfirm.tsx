@@ -15,7 +15,7 @@ import { useBookings } from './words';
  * the booking, the start it goes to, each member change and each crossing, already named. It says
  * what moves from where to where in the tenant's time and each service given to another member. A
  * "Tell the customer" tick box, ticked each time it opens, decides whether the customer is sent
- * the move; where the customer was erased there is nobody to tell, and the box is left out.
+ * the move; where the customer was erased or has no email there is nobody to write to, and the box is left out.
  *
  * Where the start crosses closed time it is a warning before anything is saved: its own title,
  * the booking named by its customer and services, each reason in a plain sentence (closed-time),
@@ -46,7 +46,7 @@ export function MoveConfirm({ open, booking, to, changes, crossings, clock, busy
     const words = useBookings();
     const [tell, setTell] = useState(true);
     const [wasOpen, setWasOpen] = useState(open);
-    const tellable = booking.customer_name !== null;
+    const tellable = booking.customer_name !== null && booking.customer_email !== null;
     const closed = crossings.length > 0;
 
     if (open !== wasOpen) {

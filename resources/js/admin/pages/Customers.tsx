@@ -1,7 +1,8 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { User } from 'lucide-react';
+import { Upload, User } from 'lucide-react';
 import { SettledList } from '@/components/settled-list';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Notice } from '@/components/ui/notice';
@@ -10,6 +11,7 @@ import { SearchField } from '@/components/ui/search-field';
 import { CustomersDownload } from '@/customers/CustomersDownload';
 import { CustomersTable } from '@/customers/CustomersTable';
 import { type Customer, type CustomerPage, type CustomerQuery, customerQuery, CUSTOMERS_TITLE } from '@/customers/model';
+import { NewCustomer } from '@/customers/NewCustomer';
 import { type CustomersKey, CustomersProvider, customersWordsOf } from '@/customers/words';
 import { clockOf } from '@/lib/format';
 import { keepTyped, useAnsweredBar, usePartialRead } from '@/lib/partial-read';
@@ -18,10 +20,10 @@ import { owning } from '@/lib/visits';
 import type { CustomersStrings, SharedProps } from '@/types';
 
 /*
- * The Customers screen: one row per address the bookings know, read-only, under the settledness
- * gate. The search and the page live in the query string, which the server reads, and nowhere
- * else: a reload or a bookmark lands on the same answer and the screen remembers nothing of its
- * own; the search box follows each answer once it lands, kept as typed where the server read it
+ * The Customers screen: one row per customer, under the settledness gate, with New customer in the
+ * heading's row for a viewer holding manageBookings. The search and the page live in the query
+ * string, which the server reads, and nowhere else: a reload or a bookmark lands on the same answer
+ * and the screen remembers nothing of its own; the search box follows each answer once it lands, kept as typed where the server read it
  * trimmed. Every change is a partial reload of the list, and nothing is optimistic: the rows on
  * screen are the server's last answer. A row opens the customer's page, a real route. Every visit
  * owns its failure.
@@ -29,7 +31,8 @@ import type { CustomersStrings, SharedProps } from '@/types';
  * The list is one card: a toolbar, then the table and its pager, or the empty panel, or the
  * failure. The toolbar is always there, so a search that finds nothing can be changed where it was
  * typed: the search pill first, then N of M pushed to the end and announced as it changes, empty
- * while no row shows, then Download CSV, which takes the list under the search answered. In a card
+ * while no row shows, then the import from a file for a viewer holding manageBookings, and Download
+ * CSV, which takes the list under the search answered. In a card
  * narrower than 672px the search takes the toolbar's whole width, the count and the download on
  * the line under it. Every word is a key of the customers section, which CustomerController names
  * beside the shell's.
@@ -81,6 +84,7 @@ export default function Customers() {
         router.get(customer.url, {}, owned);
     };
 
+    const manage = props.permissions.includes('manageBookings');
     const rows = props.customers.rows;
     const searched = props.filters.search !== '';
 
@@ -88,7 +92,7 @@ export default function Customers() {
         <CustomersProvider words={words}>
             <Head title={words.text(CUSTOMERS_TITLE)} />
             <div className="admin-customers-screen flex flex-col gap-4">
-                <PageHeader title={words.text(CUSTOMERS_TITLE)} />
+                <PageHeader title={words.text(CUSTOMERS_TITLE)} actions={manage ? <NewCustomer /> : undefined} />
                 {openFailed && (
                     <Notice kind="error" className="admin-customers-open-error">
                         {words.text(OPEN_ERROR)}
@@ -112,6 +116,11 @@ export default function Customers() {
                         <p className="admin-customers__count ms-auto flex min-h-11 items-center text-body-sm text-muted-foreground @max-2xl:ms-0" aria-live="polite">
                             {rows.length > 0 ? words.text('table.count', { count: String(rows.length), total: String(props.customers.total) }) : ''}
                         </p>
+                        {manage && (
+                            <Button className="admin-customers-import @max-2xl:ms-auto" icon={<Upload />} onClick={() => router.get(`${LIST}/import`)}>
+                                {words.text('page.import')}
+                            </Button>
+                        )}
                         <CustomersDownload search={props.filters.search} className="@max-2xl:ms-auto" />
                     </div>
                     <SettledList

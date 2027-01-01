@@ -688,7 +688,13 @@ export type WizardStrings = {
     time_hint: string;
     source_note: string;
     joined: string;
-    fields: { name: string; email: string; phone: string };
+    fields: { name: string; phone: string; email: string };
+    find: { use: string; label: string; help: string; none: string; error: string; last_visit: string };
+    details: string;
+    picked: string;
+    unpick: string;
+    no_email: string;
+    same: { phone_title: string; email_title: string; help: string; other: string; other_help: string; is: string; is_help: string };
     create_failed: string;
     refused_segment: string;
     refused_segment_service: string;
@@ -703,6 +709,8 @@ export type WizardStrings = {
  */
 export type CustomersStrings = {
     page: {
+        new: string;
+        import: string;
         title: string;
         search: string;
         hint_contact: string;
@@ -724,11 +732,146 @@ export type CustomersStrings = {
         also_booked_as: string;
         no_visit: string;
         blocked: string;
+        no_email: string;
+        no_booking: string;
     };
     csv: { download: string; downloading: string; download_error: string; searched: string; also_booked_as: string; yes: string; no: string };
-    customer: { breadcrumb: string; bookings_error: string; bookings_empty: string; book_now: string; leave_error: string };
+    customer: { breadcrumb: string; bookings_error: string; bookings_empty: string; no_bookings: string; book_now: string; leave_error: string };
     tiles: { title: string; upcoming: string; completed: string; no_shows: string; cancelled: string; last_visit: string; spent: string; spent_none: string; book_now_help: string };
     profile: { title: string; tags: string; tags_help: string; birthday: string; language: string; not_recorded: string; greek: string; english: string; save: string; saving: string; error: string };
+    contact: {
+        title: string;
+        new_title: string;
+        name: string;
+        phone: string;
+        email: string;
+        email_help: string;
+        save: string;
+        saving: string;
+        add: string;
+        adding: string;
+        cancel: string;
+        alike_title: string;
+        alike: string;
+        alike_new: string;
+        alike_kept: string;
+        error: string;
+    };
+    import: {
+        title: string;
+        steps: {
+            label: string;
+            file: string;
+            columns: string;
+            check: string;
+            done: string;
+        };
+        file: {
+            drop: string;
+            limit: string;
+            choose: string;
+            reading: string;
+            blank_title: string;
+            blank_help: string;
+            blank: string;
+            blank_name: string;
+            from_title: string;
+            from_help: string;
+            error: string;
+        };
+        recent: {
+            title: string;
+            line: string;
+            when: string;
+        };
+        columns: {
+            known: string;
+            unknown: string;
+            heading: string;
+            titles: string;
+            column: string;
+            example: string;
+            as: string;
+            numbered: string;
+            choose: string;
+            name: string;
+            surname: string;
+            phone: string;
+            email: string;
+            note: string;
+            skip: string;
+            name_needed: string;
+            consent: string;
+            consent_help: string;
+            consent_needed: string;
+            back: string;
+            check: string;
+            checking: string;
+        };
+        check: {
+            counts: string;
+            ready: string;
+            duplicates: string;
+            errors: string;
+            duplicates_title: string;
+            duplicates_help: string;
+            has_phone: string;
+            has_email: string;
+            line_phone: string;
+            line_email: string;
+            decision: string;
+            same: string;
+            two: string;
+            leave: string;
+            errors_title: string;
+            errors_help: string;
+            line: string;
+            line_name: string;
+            name_missing: string;
+            name_long: string;
+            phone: string;
+            email: string;
+            note_long: string;
+            fix: string;
+            more: string;
+            download: string;
+            download_name: string;
+            reason: string;
+            bring: string;
+            bringing: string;
+            none: string;
+            sum: string;
+            out: string;
+            error: string;
+            bring_error: string;
+        };
+        done: {
+            title: string;
+            added: string;
+            matched: string;
+            next: string;
+            list: string;
+            undo: string;
+            undo_label: string;
+            undoing: string;
+            undo_until: string;
+            undo_title: string;
+            undo_body: string;
+            undo_error: string;
+        };
+        refusals: {
+            missing: string;
+            size: string;
+            type: string;
+            old_excel: string;
+            broken: string;
+            empty: string;
+            too_many: string;
+            stale: string;
+            consent: string;
+            undo_gone: string;
+        };
+    };
     notes: {
         title: string;
         new: string;
@@ -779,8 +922,8 @@ export type CustomersStrings = {
     };
     wizard: WizardStrings;
     validation: { tags: string; birthday: string; language: string; note: string; reason: string };
-    refusals: { live: string };
-    flashes: { erased: string; booked: string; profile_saved: string; note_added: string; note_removed: string; blocked: string; unblocked: string };
+    refusals: { unknown: string; live: string };
+    flashes: { added: string; contact_saved: string; erased: string; import_undone: string; import_undone_kept: string; booked: string; profile_saved: string; note_added: string; note_removed: string; blocked: string; unblocked: string };
 };
 
 /**
