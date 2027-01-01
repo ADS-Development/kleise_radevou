@@ -2953,7 +2953,7 @@ function calendarPillAt(string $block, array $widths, int $room): string
     return "(() => { const body = document.querySelector('".$block." .admin-calendar-block__body'); const pills = [...body.querySelectorAll('.admin-calendar-inside, .admin-calendar-badge')]; const last = pills[pills.length - 1]; return ".json_encode($widths).".map((width) => { body.style.width = width + 'px'; const keeps = body.getBoundingClientRect().right - last.getBoundingClientRect().right - parseFloat(getComputedStyle(last).marginRight); const worded = getComputedStyle(body.querySelector('.admin-calendar-inside__mark')).display === 'none'; return width + (worded ? ' words' : ' mark') + (worded && keeps < ".$room." ? ' keeping ' + keeps.toFixed(1) : ''); }).join(', '); })()";
 }
 
-it('words the closure\'s pill only where the title keeps its room beside it, in Greek, where the pills are widest: the mark alone under one width of the block\'s body and under a wider one where a badge shares the line, and from each on the title keeping 89 pixels of its line after the pill alone and 79 after the pill and the badge', function () {
+it('words the closure\'s pill only where the title keeps its room beside it, in Greek, where the pills are widest: the mark alone under one width of the block\'s body and under a wider one where a badge shares the line, and from each on the title keeping 85 pixels of its line after the pill alone and 75 after the pill and the badge', function () {
     $days = calendarNextWednesday();
     DB::table('users')->where('email', Admin::owner('luna'))->update(['locale' => SiteLanguage::Greek->value]);
     DB::table('tenant_luna.blackouts')->insert(['staff_id' => LunaFixture::id('staff', 'Nikos Georgiou'), 'date' => calendarDay($days), 'start_time' => '14:00', 'end_time' => '18:00', 'reason' => 'Training']);
@@ -2969,10 +2969,12 @@ it('words the closure\'s pill only where the title keeps its room beside it, in 
         ->assertScript("document.querySelector('".$alone." .admin-calendar-inside__words').textContent", adminLine('admin/calendar.badges.closure', [], SiteLanguage::Greek))
         ->assertMissing($alone.' .admin-calendar-badge');
 
-    // The pill alone takes some 150 pixels of the line in words, and the title keeps 89 past it;
-    // with a badge after it the two take some 304, and the title keeps 79. The title has that
-    // room at the width where the pill's words begin and at every width past it.
-    $page->assertScript('['.calendarPillAt($alone, [200, 220, 240, 241, 300], 89).', '.calendarPillAt($beside, [300, 340, 384, 385, 440], 79)."].join('; ')", '200 mark, 220 mark, 240 mark, 241 words, 300 words; 300 mark, 340 mark, 384 mark, 385 words, 440 words')
+    // The pill alone takes some 150 pixels of the line in words, and the title keeps 85 past it;
+    // with a badge after it the two take some 304, and the title keeps 75. The title has that
+    // room at the width where the pill's words begin and at every width past it. Both floors leave
+    // 3 to 4 pixels for the browser, whose releases draw the same font's bold capitals up to a
+    // hundredth wider or narrower.
+    $page->assertScript('['.calendarPillAt($alone, [200, 220, 240, 241, 300], 85).', '.calendarPillAt($beside, [300, 340, 384, 385, 440], 75)."].join('; ')", '200 mark, 220 mark, 240 mark, 241 words, 300 words; 300 mark, 340 mark, 384 mark, 385 words, 440 words')
         ->resize($size['width'], $size['height'])
         ->assertNoJavaScriptErrors();
 });
