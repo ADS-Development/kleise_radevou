@@ -10,6 +10,7 @@ use App\Http\AdminLines;
 use App\Http\AdminSession;
 use App\Http\AdminStrings;
 use App\Http\BookingLinks;
+use App\Http\BookingsAnswered;
 use App\Http\CalendarPage;
 use App\Http\ErrorEnvelope;
 use App\Http\FeatureGate;
@@ -18,7 +19,12 @@ use App\Http\Requests\ImageUploadRequest;
 use App\Http\Requests\StaffPhotoRequest;
 use App\Http\Requests\StaffRequest;
 use App\Infrastructure\Db\BlackoutRecords;
+use App\Infrastructure\Db\BookingsInside;
+use App\Infrastructure\Db\BudgetExceeded;
+use App\Infrastructure\Db\Busy;
 use App\Infrastructure\Db\ImplicitStaffKept;
+use App\Infrastructure\Db\LockedDeactivation;
+use App\Infrastructure\Db\RetriesExhausted;
 use App\Infrastructure\Db\ServiceRecords;
 use App\Infrastructure\Db\ShiftRecords;
 use App\Infrastructure\Db\StaffRecords;
@@ -34,6 +40,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use LogicException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -84,6 +91,14 @@ final readonly class StaffController
 
     public const string DELETED = 'admin/staff.flashes.deleted';
 
+    /** The flash of a deactivation that cancelled the member's bookings, by how many. */
+    public const string DEACTIVATED_CANCELLED = 'admin/staff.flashes.deactivated_cancelled';
+
+    /** The deactivation's 409 over bookings the member holds, by the count, and over a list that changed. */
+    public const string HOLDS = 'admin/staff.refusals.holds_bookings';
+
+    public const string HOLDS_CHANGED = 'admin/staff.refusals.holds_changed';
+
     /**
      * The delete's two 409 refusals: a member some booking names, the implicit one.
      */
@@ -105,6 +120,9 @@ final readonly class StaffController
         private ShiftRecords $shifts,
         private CalendarPage $calendar,
         private Clock $clock,
+        private AdminSession $session,
+        private LockedDeactivation $deactivation,
+        private BookingsAnswered $answered,
     ) {}
 
     public function index(Request $request): Response
@@ -134,21 +152,65 @@ final readonly class StaffController
         return redirect()->to(AdminSession::at($request, self::list().'/'.$id));
     }
 
-    public function update(int $id): RedirectResponse
+    /**
+     * Saves a member. A save that deactivates one who still holds bookings is written only once
+     * the admin has answered for them: with no choice, or over a list that changed, nothing is
+     * written and the answer is the 409 a closure over bookings gives (BookingsAnswered), with
+     * the bookings and the choices, keep them with the member, move them or cancel them.
+     */
+    public function update(int $id): RedirectResponse|JsonResponse
     {
         $this->gate->require(Feature::Staff);
         $request = app(StaffRequest::class);
+        $tenant = $this->current->get();
         $patch = $request->patch();
         $serviceIds = $request->serviceIds();
+        $remedy = $serviceIds === null && array_keys($patch) === ['status'];
+        $done = $remedy ? ($patch['status'] === 'inactive' ? self::DEACTIVATED : self::REACTIVATED) : self::SAVED;
 
-        if (! $this->staff->update($this->current->get(), $id, $patch, $serviceIds)) {
+        if (($patch['status'] ?? null) === 'inactive') {
+            $flash = $this->deactivate($request, $tenant, $id, $patch, $serviceIds, $done);
+
+            if ($flash instanceof JsonResponse) {
+                return $flash;
+            }
+        } elseif ($this->staff->update($tenant, $id, $patch, $serviceIds)) {
+            $flash = ['kind' => 'success', 'message' => StaffRequest::line($done)];
+        } else {
             throw new NotFoundHttpException;
         }
 
-        $remedy = $serviceIds === null && array_keys($patch) === ['status'];
-        $request->session()->flash('flash', ['kind' => 'success', 'message' => StaffRequest::line($remedy ? ($patch['status'] === 'inactive' ? self::DEACTIVATED : self::REACTIVATED) : self::SAVED)]);
+        $request->session()->flash('flash', $flash);
 
         return redirect()->back(fallback: AdminSession::at($request, self::list().'/'.$id));
+    }
+
+    /**
+     * @param  array<string, mixed>  $patch
+     * @param  list<int>|null  $serviceIds
+     * @return array{kind: string, message: string}|JsonResponse
+     */
+    private function deactivate(StaffRequest $request, Tenant $tenant, int $id, array $patch, ?array $serviceIds, string $done): array|JsonResponse
+    {
+        $principal = $this->session->principal($request) ?? throw new LogicException('A member was saved without a principal; the route declares no permission.');
+        $choice = $request->choice();
+        $seen = $choice === null ? null : $request->seen();
+        $this->answered->admit($tenant, $principal, $choice, $seen);
+
+        try {
+            $left = $this->deactivation->save($tenant, $id, $patch, $serviceIds, $seen);
+        } catch (BookingsInside $refused) {
+            return $this->answered->refusal($tenant, $principal, $refused, self::HOLDS, self::HOLDS_CHANGED);
+        } catch (Busy|RetriesExhausted|BudgetExceeded) {
+            // The save lost to another write, or ran out of time, and wrote nothing: press again.
+            return ErrorEnvelope::busy()->toResponse();
+        }
+
+        if ($left === null) {
+            throw new NotFoundHttpException;
+        }
+
+        return $this->answered->landed($tenant, $principal, $choice, $left, $done, self::DEACTIVATED_CANCELLED);
     }
 
     public function destroy(Request $request, int $id): RedirectResponse|JsonResponse

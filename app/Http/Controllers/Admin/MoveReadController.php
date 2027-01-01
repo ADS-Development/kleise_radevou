@@ -58,7 +58,9 @@ use Illuminate\Http\JsonResponse;
  * the members it may be given to, the active members who perform the service, the implicit row
  * never among them. A day the chain cannot be planned for at all, a member override refused or
  * the catalog no longer placing the chain, is that refusal's envelope, as the write would answer
- * it; a booking nobody has is the 404.
+ * it; a booking nobody has is the 404. One exception: where a segment's member is gone, which
+ * segments says, and another member could take it, the day answers with no starts, so the form
+ * offers those members in place of a refusal nobody could act on.
  */
 final class MoveReadController extends Controller
 {
@@ -96,6 +98,10 @@ final class MoveReadController extends Controller
             try {
                 $candidates = $query->candidates($uuid, $day, $staff);
             } catch (BookingUnknown|ChainUnavailable|StaffNotEligible|NoSuchSegment $refused) {
+                if ($refused instanceof ChainUnavailable && $refused->rule === ChainUnavailable::STAFF_GONE && self::reassignable($segments)) {
+                    return self::noStore(new JsonResponse(['date' => $day, 'segments' => $segments, 'starts' => []]));
+                }
+
                 return self::noStore(MoveRefusal::for($refused)->toResponse());
             }
 
@@ -130,9 +136,10 @@ final class MoveReadController extends Controller
 
     /**
      * Per segment of the booking, in chain order: its service, the member it is with now, and
-     * the members it may be given to, by id and name in roster order.
+     * the members it may be given to, by id and name in roster order; gone marks a segment whose
+     * member no longer performs it, deactivated or unassigned.
      *
-     * @return list<array{segment: int, service_id: int, service_name: string, staff_id: int, staff_name: string, members: list<array{id: int, name: string}>}>
+     * @return list<array{segment: int, service_id: int, service_name: string, staff_id: int, staff_name: string, members: list<array{id: int, name: string}>, gone?: true}>
      */
     private static function segments(Tenant $tenant, BookingRecord $record, CalendarRoster $roster, PostgresServiceRepository $services): array
     {
@@ -150,10 +157,28 @@ final class MoveReadController extends Controller
                 'staff_id' => $item->staffId,
                 'staff_name' => $item->staffName,
                 'members' => $service === null ? [] : array_values(array_filter($active, fn (array $member): bool => $service->performedBy($member['id']))),
+                ...($service !== null && ! $service->performedBy($item->staffId) ? ['gone' => true] : []),
             ];
         }
 
         return $segments;
+    }
+
+    /**
+     * Whether every segment whose member is gone has somebody else to go to, so the form can ask
+     * who takes it rather than be told the booking cannot be moved.
+     *
+     * @param  list<array{members: list<array{id: int, name: string}>, gone?: true}>  $segments
+     */
+    private static function reassignable(array $segments): bool
+    {
+        foreach ($segments as $segment) {
+            if (isset($segment['gone']) && $segment['members'] === []) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static function noStore(JsonResponse $response): JsonResponse

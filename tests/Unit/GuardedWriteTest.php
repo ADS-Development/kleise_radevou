@@ -148,6 +148,11 @@ final class GuardedWriteTestWriter implements BookingWriter
         throw new LogicException('A guarded transition re-validates no availability: it moves a booking that already holds its range.');
     }
 
+    public function activeStaff(array $staffIds): never
+    {
+        throw new LogicException('A guarded transition asks for no members.');
+    }
+
     public function availability(): never
     {
         throw new LogicException('A guarded transition reads no masks.');

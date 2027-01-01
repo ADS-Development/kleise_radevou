@@ -14,7 +14,8 @@ use App\Notifications\ClosureCauses;
 use App\Tenancy\Tenant;
 
 /**
- * The cancel of every booking inside a closure just added, one at a time, each through the same
+ * The cancel of every booking a change just written was answered for, a closure's or a member's
+ * deactivation, one at a time, each through the same
  * transition the admin's own buttons run: a request is rejected, any other booking cancelled by
  * the business. Each is its own guarded write, and the closure is already written and stays, so
  * a booking that does not go through is left as it is and answered among those left, and the
@@ -31,8 +32,9 @@ use App\Tenancy\Tenant;
  * exception handler (EachWrite): one booking's broken write must not leave the rest untouched
  * under a closure already written, with nobody told which bookings went.
  *
- * Around each transition the closure is named as the cause, so the customer is told in the
- * closure's words in place of the usual ones.
+ * Where a closure is the cause it is named around each transition, so the customer is told in
+ * the closure's words in place of the usual ones. Another change, a member deactivated, names no
+ * cause, and the customer gets the usual ones.
  */
 final readonly class ClosureCancellations
 {
@@ -51,18 +53,18 @@ final readonly class ClosureCancellations
      * @param  list<BookingRecord>  $bookings
      * @return list<BookingRecord>
      */
-    public function run(Tenant $tenant, Principal $principal, array $bookings, ?string $reason): array
+    public function run(Tenant $tenant, Principal $principal, array $bookings, ?ClosureCause $cause): array
     {
         Checkpoint::reach(self::BEGIN);
 
         $actor = $principal->actor();
-        $cause = new ClosureCause($reason);
+        $reason = $cause?->reason;
         $skipped = [];
 
         foreach ($bookings as $booking) {
             $uuid = $booking->snapshot->uuid;
 
-            $left = $this->each->attempt(fn () => $this->causes->during($uuid, $cause, function () use ($tenant, $booking, $uuid, $actor, $reason): void {
+            $end = function () use ($tenant, $booking, $uuid, $actor, $reason): void {
                 $asRead = BookingAsRead::of($booking);
 
                 if ($booking->snapshot->status === BookingStatus::AwaitingApproval) {
@@ -70,7 +72,9 @@ final readonly class ClosureCancellations
                 } else {
                     $this->transitions->cancel($tenant)->cancel($uuid, $actor, $asRead);
                 }
-            }));
+            };
+
+            $left = $this->each->attempt($cause === null ? $end : fn () => $this->causes->during($uuid, $cause, $end));
 
             if ($left !== null) {
                 $skipped[] = $booking;

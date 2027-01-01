@@ -25,7 +25,7 @@ import type { MoveChoice } from './MoveConfirm';
 export type MoveMember = { id: number; name: string };
 
 /** A segment of the booking as the read answers it: its service, the member it is with now, and who it may be given to. */
-export type MoveSegment = { segment: number; service_id: number; service_name: string; staff_id: number; staff_name: string; members: MoveMember[] };
+export type MoveSegment = { segment: number; service_id: number; service_name: string; staff_id: number; staff_name: string; members: MoveMember[]; gone?: true };
 
 export type Candidate = { start: string; crossings: Crossing[] };
 
@@ -83,6 +83,7 @@ function segmentOf(value: unknown): MoveSegment | null {
         staff_id: segment.staff_id,
         staff_name: typeof segment.staff_name === 'string' ? segment.staff_name : '',
         members: segment.members.filter(isMember),
+        ...(segment.gone === true ? { gone: true as const } : {}),
     };
 }
 

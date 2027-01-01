@@ -257,6 +257,8 @@ final readonly class RescheduleBooking
                 }
             }
 
+            $moving->assertStaffed($writer);
+
             // The customer's move refuses any crossing of the open half as it always has. The
             // business's names every crossing and lands over them only where the warning was
             // accepted; a booked range refuses inside crossings() for both.
