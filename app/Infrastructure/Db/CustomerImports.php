@@ -127,6 +127,8 @@ final readonly class CustomerImports
                 return null;
             }
 
+            // Held first, so a booking being written for one of them is finished and seen below.
+            $db->select(sprintf('select id from %s.customers where import_id = ? order by id for update', $schema), [$id]);
             $removed = $db->delete(
                 sprintf(
                     'delete from %1$s.customers customer using %1$s.customer_imports import where import.id = ? and customer.import_id = import.id'
