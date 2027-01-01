@@ -112,7 +112,7 @@ describe('the bookings screen', () => {
         view.render(<Bookings />);
 
         expect(view.host.querySelector('h1')?.textContent).toBe(words.text('page.title'));
-        expect(view.host.querySelector('.admin-bookings-empty')?.textContent).toBe(words.text('page.empty'));
+        expect(view.host.querySelector('.admin-bookings-empty')?.textContent).toBe(words.text('page.none'));
         expect(view.host.querySelector('.admin-approval-inbox')?.textContent).toBe(words.text('filters.inbox'));
     });
 
@@ -124,6 +124,14 @@ describe('the bookings screen', () => {
         expect(view.host.querySelectorAll('.admin-filter-clear')).toHaveLength(1);
         expect(view.host.querySelector('.admin-filter-bar .admin-filter-clear')).not.toBeNull();
         expect(view.host.querySelector('.admin-bookings-empty button')).toBeNull();
+    });
+
+    it('says a filtered list matches nothing and offers every booking from the empty list itself', () => {
+        inertia.props = { ...propsWith(null), filters: { ...NO_FILTERS, status: 'confirmed', page: 1 }, bookings: { rows: [], total: 0, page: 1, page_size: 25 } };
+        view.render(<Bookings />);
+
+        expect(view.host.querySelector('.admin-bookings-empty')?.textContent).toContain(words.text('page.empty'));
+        expect(view.host.querySelector('.admin-bookings-empty button')?.textContent).toBe(words.text('page.show_all'));
     });
 
     it('reads a page of the list and its query by one partial reload at the screen\'s own path, the URL replaced', () => {

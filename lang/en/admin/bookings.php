@@ -7,7 +7,8 @@
  * the user's. Its Greek twin is lang/el/admin/bookings.php.
  *
  * page is the title and heading, the line of a list that did not load, of a close that could not
- * return to the list, and of a filter that matches nothing.
+ * return to the list, of a filter that matches nothing
+ * with the button that clears it, and of a business with no booking yet.
  *
  * table is the list's card: its title, the count of the rows shown (:count) out of every match
  * (:total), and the column heads.
@@ -57,6 +58,8 @@ return [
         'list_error' => 'The bookings could not be loaded. Check your connection and change a filter to try again.',
         'close_error' => 'The dialog could not return to the list. Check your connection and press Close again.',
         'empty' => 'No bookings match these filters.',
+        'none' => 'There are no bookings yet.',
+        'show_all' => 'Show all bookings',
     ],
     'table' => [
         'title' => 'Bookings',

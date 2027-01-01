@@ -478,6 +478,8 @@ export type BookingsStrings = {
         list_error: string;
         close_error: string;
         empty: string;
+        none: string;
+        show_all: string;
     };
     table: {
         title: string;

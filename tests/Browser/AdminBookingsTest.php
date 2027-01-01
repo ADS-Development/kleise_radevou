@@ -335,22 +335,23 @@ it('filters to one member, pages forward, opens a row, reloads onto the same dia
         ->assertNoJavaScriptErrors();
 });
 
-it('restores the bar from the tab\'s memory on a plain visit, the page number never', function () {
+it('opens every booking from the menu after a filtered visit, and clears a filter that matches nothing from the empty list', function () {
     screenBooking('Elena Customer', 'Elena Papadaki', athensDaysOn(65, 11));
     screenBooking('Nikos Customer', 'Nikos Georgiou', athensDaysOn(66, 11));
-    $nikos = nikosId();
+    $all = adminLine('admin/bookings.table.count', ['count' => '2', 'total' => '2']);
 
     $page = Admin::signedIn($this, 'luna', Admin::owner('luna'));
-    $page->click(navLabel('bookings'))->waitForText(adminLine('admin/bookings.table.count', ['count' => '2', 'total' => '2']));
-    $page->select('#bookings-staff', $nikos)->waitForText(adminLine('admin/bookings.table.count', ['count' => '1', 'total' => '1']));
-    $page->script("sessionStorage.setItem('kr.admin.bookings.filters', JSON.stringify({staff: {$nikos}, status: 42, page: 3}))");
-
-    $page->navigate(Admin::url('luna', '/bookings'))
-        ->waitForText(adminLine('admin/bookings.table.count', ['count' => '1', 'total' => '1']))
-        ->assertValue('#bookings-staff', $nikos)
+    $page->navigate(Admin::url('luna', '/bookings?status=awaiting_approval'))
+        ->waitForText(adminLine('admin/bookings.page.empty'))
+        ->click(navLabel('bookings'))
+        ->waitForText($all)
         ->assertValue('#bookings-status', '')
-        ->assertQueryStringHas('staff', $nikos)
-        ->assertSeeIn('.admin-bookings', 'Nikos Customer');
+        ->navigate(Admin::url('luna', '/bookings?status=awaiting_approval'))
+        ->waitForText(adminLine('admin/bookings.page.empty'))
+        ->click('.admin-bookings-empty__all')
+        ->waitForText($all)
+        ->assertValue('#bookings-status', '')
+        ->assertNoJavaScriptErrors();
 });
 
 /** Makes the booking of the id given a request on an open approval window. */
