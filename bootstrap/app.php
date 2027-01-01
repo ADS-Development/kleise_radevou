@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Cloudflare;
 use App\Http\ErrorEnvelope;
 use App\Http\Middleware\KeepLinkTokensOutOfTheSession;
 use App\Http\Middleware\PublicRoute;
@@ -13,6 +14,7 @@ use App\Http\Middleware\RequiresPaymentSignature;
 use App\Http\Middleware\RequiresPermission;
 use App\Http\Middleware\RequiresPlatformSignature;
 use App\Http\Middleware\RequiresSignIn;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetSiteLocale;
 use App\Http\MissingManageToken;
 use App\Http\PayPages;
@@ -75,6 +77,12 @@ return Application::configure(basePath: dirname(__DIR__))
             RequiresOperator::NAME => RequiresOperator::class,
             SetSiteLocale::NAME => SetSiteLocale::class,
         ]);
+
+        // The visitor's address where Cloudflare stands in front, and nothing else it forwards: the
+        // host and the scheme stay the connection's own.
+        $middleware->trustProxies(at: Cloudflare::RANGES, headers: Request::HEADER_X_FORWARDED_FOR);
+
+        $middleware->append(SecurityHeaders::class);
 
         // The health check is registered in routes/central.php, on the central host alone,
         // rather than through the health option, which would answer on every host. It stays
