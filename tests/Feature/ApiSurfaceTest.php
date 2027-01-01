@@ -33,6 +33,8 @@ use App\Http\Requests\ConsoleTicketsRequest;
 use App\Http\Requests\ContactRequest;
 use App\Http\Requests\CoverRequest;
 use App\Http\Requests\CustomerBlockRequest;
+use App\Http\Requests\CustomerContactRequest;
+use App\Http\Requests\CustomerFileRequest;
 use App\Http\Requests\CustomerNoteRequest;
 use App\Http\Requests\CustomerProfileRequest;
 use App\Http\Requests\CustomerRequest;
@@ -265,9 +267,17 @@ it('names the public surface, the routes behind the manage token and the pages b
         'admin.shifts.days.destroy' => ['permission:manageSettings'],
         'admin.customers' => ['permission:manageBookings'],
         'admin.customers.csv' => ['permission:manageBookings'],
+        'admin.customers.store' => ['permission:manageBookings'],
+        'admin.customers.import' => ['permission:manageBookings'],
+        'admin.customers.import.store' => ['permission:manageBookings'],
+        'admin.customers.import.read' => ['permission:manageBookings'],
+        'admin.customers.import.check' => ['permission:manageBookings'],
+        'admin.customers.import.undo' => ['permission:manageBookings'],
         'admin.customers.show' => ['permission:manageBookings'],
         'admin.customers.export' => ['permission:manageBookings'],
         'admin.customers.erase' => ['permission:manageBookings'],
+        'admin.customers.contact' => ['permission:manageBookings'],
+        'admin.api.customers' => ['permission:manageBookings'],
         'admin.customers.profile' => ['permission:manageBookings'],
         'admin.customers.notes.store' => ['permission:manageBookings'],
         'admin.customers.notes.destroy' => ['permission:manageBookings'],
@@ -395,10 +405,10 @@ it('declares on every admin route one declaration naming one permission or more,
         ->toBe(['admin.login', 'admin.login.attempt', 'admin.logout', 'admin.forgot-password', 'admin.forgot-password.store', 'admin.set-password', 'admin.set-password.malformed', 'admin.set-password.store', 'admin.support.open', 'admin.support.malformed']);
 });
 
-it('names GET /admin/api/availability and the move\'s read as the two routes under /admin/api, and refuses a third', function () {
+it('names GET /admin/api/availability, the move\'s read and the customers offered as the three routes under /admin/api, and refuses a fourth', function () {
     $json = array_filter(adminRoutes(), fn (array $route, string $name): bool => str_starts_with((string) Route::getRoutes()->getByName($name)?->uri(), 'admin/api/'), ARRAY_FILTER_USE_BOTH);
 
-    expect(array_keys($json))->toBe(['admin.api.availability', 'admin.api.bookings.move'])
+    expect(array_keys($json))->toBe(['admin.api.availability', 'admin.api.bookings.move', 'admin.api.customers'])
         ->and($json['admin.api.availability']['methods'])->toBe(['GET', 'HEAD'])
         ->and($json['admin.api.availability']['middleware'])->toContain('permission:manageBookings,viewOwnCalendar')
         ->and($json['admin.api.availability']['gated'])->toBeFalse()
@@ -578,19 +588,29 @@ it('spells the admin surface under the prefix, verb by path: the door, the forgo
         'DELETE /admin/shifts/{id}/days/{date}' => $configures,
         'GET /admin/customers' => $manageBookings,
         'GET /admin/customers/csv' => $manageBookings,
-        'GET /admin/customers/{email}' => $manageBookings,
+        // A customer written down by the business, by hand or from a file, and the customers the
+        // screens offer while one is typed: what it keeps about its customers, never behind the gate.
+        'POST /admin/customers' => $manageBookings,
+        'GET /admin/customers/import' => $manageBookings,
+        'POST /admin/customers/import' => $manageBookings,
+        'POST /admin/customers/import/read' => $manageBookings,
+        'POST /admin/customers/import/check' => $manageBookings,
+        'POST /admin/customers/import/{import}/undo' => $manageBookings,
+        'GET /admin/customers/{customer}' => $manageBookings,
         // The export and the erasure of a customer: data rights and no configuration, so never
         // behind the gate.
-        'GET /admin/customers/{email}/export' => $manageBookings,
-        'POST /admin/customers/{email}/erase' => $manageBookings,
+        'GET /admin/customers/{customer}/export' => $manageBookings,
+        'POST /admin/customers/{customer}/erase' => $manageBookings,
+        'PUT /admin/customers/{customer}/contact' => $manageBookings,
+        'GET /admin/api/customers' => $manageBookings,
         // A customer's profile: what the business keeps about its customer, no configuration of
         // the product, so never behind the gate.
-        'PUT /admin/customers/{email}/profile' => $manageBookings,
+        'PUT /admin/customers/{customer}/profile' => $manageBookings,
         // A customer's notes and the block on their online booking, the same reason.
-        'POST /admin/customers/{email}/notes' => $manageBookings,
-        'DELETE /admin/customers/{email}/notes/{id}' => $manageBookings,
-        'PUT /admin/customers/{email}/block' => $manageBookings,
-        'DELETE /admin/customers/{email}/block' => $manageBookings,
+        'POST /admin/customers/{customer}/notes' => $manageBookings,
+        'DELETE /admin/customers/{customer}/notes/{id}' => $manageBookings,
+        'PUT /admin/customers/{customer}/block' => $manageBookings,
+        'DELETE /admin/customers/{customer}/block' => $manageBookings,
         'GET /admin/reports' => $viewBookings,
         // Reports' Download CSV: the screen under its filters as a file, a read like the page.
         'GET /admin/reports/csv' => $viewBookings,
@@ -802,9 +822,17 @@ it('counts every API route under a limit and counts one page alone, the My booki
         'admin.shifts.days.destroy' => [],
         'admin.customers' => [],
         'admin.customers.csv' => [],
+        'admin.customers.store' => [],
+        'admin.customers.import' => [],
+        'admin.customers.import.store' => [],
+        'admin.customers.import.read' => [],
+        'admin.customers.import.check' => [],
+        'admin.customers.import.undo' => [],
         'admin.customers.show' => [],
         'admin.customers.export' => [],
         'admin.customers.erase' => [],
+        'admin.customers.contact' => [],
+        'admin.api.customers' => [],
         'admin.customers.profile' => [],
         'admin.customers.notes.store' => [],
         'admin.customers.notes.destroy' => [],
@@ -946,6 +974,9 @@ it('takes every admin write\'s form request from the house\'s admin write reques
             'admin.shifts.pattern' => [ShiftPatternRequest::class],
             'admin.shifts.days.update' => [ShiftDayRequest::class],
             'admin.shifts.days.destroy' => [DropDayRequest::class],
+            'admin.customers.store' => [CustomerContactRequest::class],
+            'admin.customers.import.read' => [CustomerFileRequest::class],
+            'admin.customers.contact' => [CustomerContactRequest::class],
             'admin.customers.profile' => [CustomerProfileRequest::class],
             'admin.customers.notes.store' => [CustomerNoteRequest::class],
             'admin.customers.block' => [CustomerBlockRequest::class],

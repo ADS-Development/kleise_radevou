@@ -57,7 +57,7 @@ final readonly class Cancellation
 
         return new Message(
             MessageKey::Cancelled,
-            new Recipient($booking->person()->email),
+            new Recipient($booking->address()),
             CustomerMailLines::line($subject, $language, $business),
             $body.MyBookingsLine::closing($myBookings, $language),
             $booking->uuid,

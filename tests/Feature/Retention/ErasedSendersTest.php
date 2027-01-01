@@ -120,6 +120,6 @@ it('names in its dataset every job that re-reads a booking to mail it, so a send
     expect($senders)->toBe(['SendAcknowledgement', 'SendApprovalNag', 'SendApprovalRequest', 'SendAutoApprovedNotice', 'SendCancellation', 'SendCancellationNotice', 'SendConfirmation', 'SendLatePaymentNotice', 'SendMove', 'SendMoveNotice', 'SendNewBookingNotice', 'SendReminder', 'SendRequestApproved', 'SendRequestExpired', 'SendRequestRejected', 'SendThankYou']);
 
     foreach ($senders as $sender) {
-        expect((string) file_get_contents(dirname(__DIR__, 3).'/app/Jobs/'.$sender.'.php'))->toContain('ErasedBooking::endsHere($booking, $tenant, MessageKey::');
+        expect((string) file_get_contents(dirname(__DIR__, 3).'/app/Jobs/'.$sender.'.php'))->toMatch('/ErasedBooking::(endsHere|unreachable)\(\$booking, \$tenant, MessageKey::/');
     }
 });

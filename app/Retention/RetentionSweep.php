@@ -42,11 +42,12 @@ final readonly class RetentionSweep
         CustomerSessionsLine $customerSessions,
         CustomerProfilesLine $customerProfiles,
         CustomerNotesLine $customerNotes,
+        CustomersLine $customers,
         LapsedSubscribersLine $lapsedSubscribers,
         CheckoutRecordsLine $checkoutRecords,
     ) {
         $this->lines = [$contactMessages, $helpTickets, $supportSessions, $passwordLinks, $platformAudit, $webhookEvents, $paymentEvents];
-        $this->tenantLines = [$bookingCustomers, $bookingMeta, $auditLog, $manageTokens, $customerLinks, $customerSessions, $customerProfiles, $customerNotes];
+        $this->tenantLines = [$bookingCustomers, $bookingMeta, $auditLog, $manageTokens, $customerLinks, $customerSessions, $customerProfiles, $customerNotes, $customers];
         $this->strandedLines = [$lapsedSubscribers, $checkoutRecords];
     }
 

@@ -85,7 +85,7 @@ const TENANT_EXPORT_GONE = 'tenants/luna/gallery-6666666666666666.png';
 /** A gallery path under another tenant's directory, whose file the disk does hold. */
 const TENANT_EXPORT_FOREIGN = 'tenants/pier/gallery-7777777777777777.png';
 
-const TENANT_EXPORT_TABLES = ['settings.json', 'payment_connections.json', 'services.json', 'staff.json', 'service_staff.json', 'shift_patterns.json', 'shift_overrides.json', 'blackouts.json', 'staff_days.json', 'bookings.json', 'customer_profiles.json', 'customer_notes.json', 'audit_log.json'];
+const TENANT_EXPORT_TABLES = ['settings.json', 'payment_connections.json', 'services.json', 'staff.json', 'service_staff.json', 'shift_patterns.json', 'shift_overrides.json', 'blackouts.json', 'staff_days.json', 'customers.json', 'customer_imports.json', 'bookings.json', 'customer_profiles.json', 'customer_notes.json', 'audit_log.json'];
 
 /**
  * A luna with one of each: the five images on the disk, a second member under Elena's name
@@ -129,6 +129,7 @@ function tenantExportFixture(): array
         ['id' => TENANT_EXPORT_IDS['blackout'], 'staff_id' => null, 'date' => '2026-12-25', 'start_time' => null, 'end_time' => null, 'reason' => 'Christmas', ...TENANT_EXPORT_STAMPS],
         ['id' => TENANT_EXPORT_IDS['blackout'] + 1, 'staff_id' => TENANT_EXPORT_IDS['member'], 'date' => '2026-11-10', 'start_time' => '12:00', 'end_time' => '13:00', 'reason' => 'Dentist', ...TENANT_EXPORT_STAMPS],
     ]);
+    DB::table('tenant_luna.customer_imports')->insert(['file_name' => 'pelates.xlsx', 'added' => 1, 'matched' => 0, 'author_actor' => 'user:'.TENANT_EXPORT_IDS['user'], 'author_name' => 'Sam Staff', 'created_at' => '2026-10-19 07:00:00+00:00']);
     DB::table('tenant_luna.staff_days')->insert(['staff_id' => TENANT_EXPORT_IDS['member'], 'day' => '2026-10-20', 'rev' => 4, ...TENANT_EXPORT_STAMPS]);
 
     $ciphertext = Crypt::encryptString(json_encode(['secret_key' => TENANT_EXPORT_SECRET], JSON_THROW_ON_ERROR));
@@ -332,7 +333,7 @@ it('nests each booking\'s items in chain order and its intake rows, names a serv
         ->and($second)->toMatchArray(['linked_user' => 'sam.staff@luna.example', 'email' => 'elena.two@luna.example', 'title' => 'Junior stylist', 'photo_path' => TENANT_EXPORT_IMAGES['photo'], 'colour' => 'purple', 'created_at' => TENANT_EXPORT_STAMPED])
         ->and(tenantExportRow($files['bookings'], 'uuid', $uuid))->toBe([
             'uuid' => $uuid, 'status' => 'confirmed', 'hold_class' => null, 'hold_expires_at' => null,
-            'customer_name' => 'Casey Customer', 'customer_email' => 'casey@example.com', 'customer_phone' => '+30 210 7654321',
+            'customer' => 1, 'customer_name' => 'Casey Customer', 'customer_email' => 'casey@example.com', 'customer_phone' => '+30 210 7654321',
             'total_minor' => 9500, 'currency' => 'EUR', 'payment_mode' => 'online', 'requires_approval' => true, 'on_approval_timeout' => 'expire',
             'approved_at' => '2026-10-18T13:00:00+03:00', 'approved_by' => 'sam.staff@luna.example',
             'rejection_reason' => null, 'payment_ref' => 'cs_test_tenant_export', 'source' => 'hosted', 'channel' => 'instagram', 'language' => 'el',
@@ -351,12 +352,12 @@ it('nests each booking\'s items in chain order and its intake rows, names a serv
         // The fixture's two closures among the demo's own, in date order.
         ->and(array_values(array_filter(array_map(fn (mixed $blackout): array => is_array($blackout) ? [$blackout['staff'], $blackout['date'], $blackout['start_time'], $blackout['reason']] : [null, null, null, null], $files['blackouts']), fn (array $blackout): bool => in_array($blackout[3], ['Dentist', 'Christmas'], true) && in_array($blackout[0], [null, $member], true))))->toBe([[$member, '2026-11-10', '12:00:00', 'Dentist'], [null, '2026-12-25', null, 'Christmas']])
         ->and($files['staff_days'])->toBe([['staff' => $member, 'day' => '2026-10-20', 'rev' => 4, 'created_at' => TENANT_EXPORT_STAMPED, 'updated_at' => TENANT_EXPORT_STAMPED]])
-        ->and($files['customer_profiles'])->toBe([['email' => 'casey@example.com', 'tags' => ['VIP', 'colour'], 'birthday' => '1990-04-12', 'language' => 'el', 'blocked_at' => '2026-10-30T11:00:00+02:00', 'blocked_reason' => 'Two no-shows', 'created_at' => TENANT_EXPORT_STAMPED, 'updated_at' => TENANT_EXPORT_STAMPED]])
+        ->and($files['customer_profiles'])->toBe([['customer' => 1, 'email' => 'casey@example.com', 'tags' => ['VIP', 'colour'], 'birthday' => '1990-04-12', 'language' => 'el', 'blocked_at' => '2026-10-30T11:00:00+02:00', 'blocked_reason' => 'Two no-shows', 'created_at' => TENANT_EXPORT_STAMPED, 'updated_at' => TENANT_EXPORT_STAMPED]])
         // A note's author as the trail names an actor: a user by their address, support by the word
         // alone.
         ->and($files['customer_notes'])->toBe([
-            ['email' => 'casey@example.com', 'body' => 'Allergic to lavender.', 'author' => ['kind' => 'user', 'email' => 'sam.staff@luna.example'], 'author_name' => 'Sam Staff', 'created_at' => '2026-10-19T10:00:00+03:00'],
-            ['email' => 'casey@example.com', 'body' => 'Prefers mornings.', 'author' => ['kind' => 'support'], 'author_name' => 'Support', 'created_at' => '2026-10-31T09:00:00+02:00'],
+            ['customer' => 1, 'email' => 'casey@example.com', 'body' => 'Allergic to lavender.', 'author' => ['kind' => 'user', 'email' => 'sam.staff@luna.example'], 'author_name' => 'Sam Staff', 'created_at' => '2026-10-19T10:00:00+03:00'],
+            ['customer' => 1, 'email' => 'casey@example.com', 'body' => 'Prefers mornings.', 'author' => ['kind' => 'support'], 'author_name' => 'Support', 'created_at' => '2026-10-31T09:00:00+02:00'],
         ])
         ->and($files['payment_connections'])->toBe([['provider' => 'stripe', 'mode' => 'own', 'state' => 'active', 'account_ref' => null, 'last_checked_at' => '2026-11-01T09:00:00+02:00', 'last_check_ok' => true]])
         ->and($files['audit_log'])->toBe([
@@ -449,12 +450,14 @@ it('carries or withholds by name every column of every tenant table the live sch
         'shift_overrides' => [['id'], ['staff_id' => 'staff'], [], $files['shift_overrides']],
         'blackouts' => [['id'], ['staff_id' => 'staff'], [], $files['blackouts']],
         'staff_days' => [[], ['staff_id' => 'staff'], [], $files['staff_days']],
-        'bookings' => [['id', 'manage_token_hash', 'manage_token_sealed'], [], ['items', 'meta'], $files['bookings']],
+        'bookings' => [['id', 'manage_token_hash', 'manage_token_sealed'], ['customer_id' => 'customer'], ['items', 'meta'], $files['bookings']],
         // An item and an intake row are their booking's, nested in it: booking_id is the nesting.
         'booking_items' => [['id', 'booking_id', 'block_span'], ['service_id' => 'service', 'staff_id' => 'staff', 'start_utc' => 'starts_at', 'end_utc' => 'ends_at', 'block_start_utc' => 'block_starts_at', 'block_end_utc' => 'block_ends_at', 'processing_ends_utc' => 'processing_ends_at'], [], $items],
         'booking_meta' => [['booking_id', 'key', 'value'], [], [], []],
-        'customer_profiles' => [[], [], [], $files['customer_profiles']],
-        'customer_notes' => [['id'], ['author_actor' => 'author'], [], $files['customer_notes']],
+        'customers' => [['id', 'phone_tail', 'import_id'], [], ['number'], $files['customers']],
+        'customer_imports' => [['id'], ['author_actor' => 'author'], [], $files['customer_imports']],
+        'customer_profiles' => [[], ['customer_id' => 'customer'], [], $files['customer_profiles']],
+        'customer_notes' => [['id'], ['customer_id' => 'customer', 'author_actor' => 'author'], [], $files['customer_notes']],
         'audit_log' => [['id'], ['booking_id' => 'booking'], [], $files['audit_log']],
         'customer_links' => [['id', 'email', 'token_hash', 'created_at', 'expires_at', 'used_at'], [], [], []],
         'customer_sessions' => [['id', 'email', 'session_hash', 'created_at', 'expires_at', 'revoked_at'], [], [], []],

@@ -13,7 +13,10 @@ use App\Site\SiteLanguage;
  * The body of POST /admin/bookings: the customer and the ordered segments the wizard sends,
  * with the start as one of the availability answer's own machine values, verbatim. It is
  * HoldBody, the same vocabulary the public hold takes, so a start the admin's availability
- * read offered is one this route accepts.
+ * read offered is one this route accepts, with one rule loosened: the address may be left blank,
+ * since a customer on the phone may have none. Two keys say which customer it is: customer_id, one
+ * the business has, and separate, a new one although another has the same address. With neither
+ * the address finds the customer, as it does for the public hold.
  *
  * A refusal is the 400 envelope AdminWriteRequest answers with, the first field's own sentence
  * as its detail, which the wizard shows as an error toast with every answer intact. There is
@@ -25,9 +28,20 @@ use App\Site\SiteLanguage;
  */
 final class NewBookingRequest extends AdminWriteRequest
 {
+    /** The sentence for a customer the business does not have, a key of customers.php. */
+    public const string UNKNOWN = 'admin/customers.refusals.unknown';
+
+    /** The customer of the business's the booking is for, or null where it picked none. */
+    public function customerId(): ?int
+    {
+        return $this->filled('customer_id') ? $this->integer('customer_id') : null;
+    }
+
     protected function prepareForValidation(): void
     {
-        $this->merge(HoldBody::prepared(...$this->only(['customer_name', 'customer_email', 'customer_phone', 'start'])));
+        $fields = HoldBody::prepared(...$this->only(['customer_name', 'customer_email', 'customer_phone', 'start']));
+
+        $this->merge([...$fields, 'customer_email' => HoldBody::orNone($fields['customer_email'] ?? null)]);
     }
 
     /**
@@ -35,7 +49,11 @@ final class NewBookingRequest extends AdminWriteRequest
      */
     public function rules(): array
     {
-        return HoldBody::rules();
+        return [
+            ...HoldBody::addressOptional(),
+            'customer_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'separate' => ['sometimes', 'boolean'],
+        ];
     }
 
     /**
@@ -43,7 +61,12 @@ final class NewBookingRequest extends AdminWriteRequest
      */
     public function messages(): array
     {
-        return HoldBody::messages();
+        return [
+            ...HoldBody::messages(),
+            'customer_id.integer' => StaffRequest::line(self::UNKNOWN),
+            'customer_id.min' => StaffRequest::line(self::UNKNOWN),
+            'separate.boolean' => StaffRequest::line(self::UNKNOWN),
+        ];
     }
 
     /**
@@ -56,6 +79,6 @@ final class NewBookingRequest extends AdminWriteRequest
      */
     public function toHoldRequest(SiteLanguage $tenantDefault): HoldRequest
     {
-        return HoldBody::toHoldRequest($this->validated(), $this->boolean('same_staff'), new Intake(BookingSource::Admin, language: $tenantDefault->value));
+        return HoldBody::toHoldRequest($this->validated(), $this->boolean('same_staff'), new Intake(BookingSource::Admin, language: $tenantDefault->value), $this->customerId(), $this->customerId() === null && $this->boolean('separate'));
     }
 }

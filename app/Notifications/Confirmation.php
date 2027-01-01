@@ -95,7 +95,7 @@ final readonly class Confirmation
 
         return new Message(
             MessageKey::Confirmed,
-            new Recipient($booking->person()->email),
+            new Recipient($booking->address()),
             CustomerMailLines::line('customer-mail.confirmed.subject', $language, $business),
             implode("\n\n", $paragraphs).BookAgainLine::line($bookAgain, $language).MyBookingsLine::closing($myBookings, $language),
             $booking->uuid,

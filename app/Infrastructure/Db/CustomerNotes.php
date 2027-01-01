@@ -11,10 +11,10 @@ use App\Tenancy\Tenant;
 use Illuminate\Database\DatabaseManager;
 
 /**
- * The staff's notes on customers, the customer_notes table: read for one address newest first,
+ * The staff's notes on customers, the customer_notes table: read for one customer newest first,
  * as the page's Notes card lists them, written one at a time with the author's actor and name
- * and the Clock's instant, and removed one at a time where the note is the address's own. The
- * address is matched as citext compares it and stored in lower case, as the profiles' is. Every
+ * and the Clock's instant, and removed one at a time where the note is the customer's own. A
+ * note carries the customer's address beside their id as a profile does, and nothing reads it. Every
  * table is named by the tenant's schema, as the customers' reader names it.
  */
 final readonly class CustomerNotes
@@ -22,20 +22,20 @@ final readonly class CustomerNotes
     public function __construct(private DatabaseManager $db, private Clock $clock) {}
 
     /**
-     * The notes of an address, newest first, the later id first within one instant.
+     * The notes of a customer, newest first, the later id first within one instant.
      *
      * @return list<CustomerNote>
      */
-    public function of(Tenant $tenant, string $email): array
+    public function of(Tenant $tenant, int $customer): array
     {
         $shape = RowShape::of('customer notes', $tenant);
         $rows = $this->db->connection()->select(
             sprintf(
-                'select id, body, author_name, %s as created_at from %s.customer_notes where email = ?::citext order by created_at desc, id desc',
+                'select id, body, author_name, %s as created_at from %s.customer_notes where customer_id = ? order by created_at desc, id desc',
                 SqlText::instantColumn('created_at'),
                 $tenant->schema_name,
             ),
-            [$email],
+            [$customer],
         );
 
         return array_values(array_map(function (mixed $row) use ($shape): CustomerNote {
@@ -46,24 +46,24 @@ final readonly class CustomerNotes
     }
 
     /**
-     * Writes a note on an address under its author's actor and name.
+     * Writes a note on a customer under its author's actor and name.
      */
-    public function add(Tenant $tenant, string $email, string $body, Actor $author, string $name): void
+    public function add(Tenant $tenant, int $customer, string $body, Actor $author, string $name): void
     {
         $this->db->connection()->insert(
-            sprintf('insert into %s.customer_notes (email, body, author_actor, author_name, created_at) values (lower(?), ?, ?, ?, ?::timestamptz)', $tenant->schema_name),
-            [$email, $body, (string) $author, $name, SqlText::instant($this->clock->now())],
+            sprintf('insert into %1$s.customer_notes (customer_id, email, body, author_actor, author_name, created_at) select id, lower(email::text), ?, ?, ?, ?::timestamptz from %1$s.customers where id = ?', $tenant->schema_name),
+            [$body, (string) $author, $name, SqlText::instant($this->clock->now()), $customer],
         );
     }
 
     /**
-     * Removes the note of the id given where it is the address's own; answers whether one was.
+     * Removes the note of the id given where it is the customer's own; answers whether one was.
      */
-    public function remove(Tenant $tenant, string $email, int $id): bool
+    public function remove(Tenant $tenant, int $customer, int $id): bool
     {
         return $this->db->connection()->delete(
-            sprintf('delete from %s.customer_notes where id = ? and email = ?::citext', $tenant->schema_name),
-            [$id, $email],
+            sprintf('delete from %s.customer_notes where id = ? and customer_id = ?', $tenant->schema_name),
+            [$id, $customer],
         ) > 0;
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Db;
 
+use App\Application\Dto\Customer;
 use App\Application\Dto\HoldItem;
 use App\Application\Dto\InsertedHold;
 use App\Application\Dto\Intake;
@@ -147,6 +148,7 @@ final class PostgresBookingWriter implements BookingWriter
 
     public function insertHold(NewHold $hold): InsertedHold
     {
+        $customerId = $this->customerId($hold->customer);
         $rows = $this->connection->select(self::insertBookingSql(), [
             $hold->status->value,
             $hold->holdClass?->value,
@@ -163,6 +165,7 @@ final class PostgresBookingWriter implements BookingWriter
             $hold->intake->source->value,
             $hold->intake->channel?->value,
             $hold->intake->language,
+            $customerId,
         ], false);
 
         [$id, $uuid, $expiresAt, $createdAt] = self::bookingOf($rows);
@@ -176,6 +179,29 @@ final class PostgresBookingWriter implements BookingWriter
         $this->clockReading = $createdAt;
 
         return new InsertedHold($uuid, $expiresAt);
+    }
+
+    /**
+     * The customer the business named for the booking: the one it picked, whose empty address and
+     * phone take what the booking gives, or a new one where it asked for one. Null where it named
+     * neither, as the public page never does, and the row's trigger then finds the customer by the
+     * address (tenant migration 000043).
+     */
+    private function customerId(Customer $customer): ?int
+    {
+        if ($customer->id !== null) {
+            $this->connection->affectingStatement(self::fillCustomerSql(), [$customer->email, $customer->phone, $customer->id]);
+
+            return $customer->id;
+        }
+
+        if (! $customer->separate) {
+            return null;
+        }
+
+        $id = $this->connection->scalar(self::insertCustomerSql(), [$customer->name, $customer->email, $customer->phone], false);
+
+        return is_int($id) ? $id : throw new UnexpectedValueException('The customer insert answered no id.');
     }
 
     public function lockBooking(string $uuid): bool
@@ -362,9 +388,21 @@ final class PostgresBookingWriter implements BookingWriter
     public static function insertBookingSql(): string
     {
         return 'insert into bookings (uuid, status, hold_class, hold_expires_at, customer_name, customer_email, customer_phone,'
-            .' total_minor, currency, payment_mode, requires_approval, on_approval_timeout, manage_token_hash, source, channel, language)'
-            .' values (gen_random_uuid(), ?, ?, now() + make_interval(mins => ?), ?, ?, ?, ?, ?, ?, ?::boolean, ?, ?, ?, ?, ?)'
+            .' total_minor, currency, payment_mode, requires_approval, on_approval_timeout, manage_token_hash, source, channel, language, customer_id)'
+            .' values (gen_random_uuid(), ?, ?, now() + make_interval(mins => ?), ?, ?, ?, ?, ?, ?, ?::boolean, ?, ?, ?, ?, ?, ?)'
             .' returning id, uuid::text, hold_expires_at::text, created_at::text';
+    }
+
+    /** A customer of the business's own naming, before the booking that is theirs. */
+    public static function insertCustomerSql(): string
+    {
+        return 'insert into customers (name, email, phone) values (?, ?, ?) returning id';
+    }
+
+    /** What a picked customer's row still lacks, from the booking; what it holds stands. */
+    public static function fillCustomerSql(): string
+    {
+        return 'update customers set email = coalesce(email, ?), phone = coalesce(phone, ?), updated_at = now() where id = ?';
     }
 
     /**

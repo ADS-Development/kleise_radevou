@@ -22,13 +22,12 @@ use LogicException;
  * the person a customer's page is named by, and the bookings stay as records with their services
  * and times.
  *
- * A customer is the bookings of one address, compared as citext compares bookings.customer_email,
- * as the page's route matches it (CustomerRecords::one). In one transaction, the transaction
- * runner's: the address's bookings locked in id order; refused, writing nothing, while any of them
+ * A customer is a row of the customers table and the bookings that name it. In one transaction, the
+ * transaction runner's: the row locked, then its bookings locked in id order; refused, writing nothing, while any of them
  * is live; then erasure's primitive over every one of them, Erasure, whose own transaction is a
- * savepoint inside this one; then the address's My bookings links and sessions deleted, which carry
- * the address and nothing else, as the same citext compares it; then the address's profile and its
- * notes deleted the same way, the tags, the birthday, the language, the block and every note gone
+ * savepoint inside this one; beside it the My bookings links and sessions of every address the
+ * customer is known by deleted, which carry the address and nothing else; then the profile, the
+ * notes and the customer's own row deleted, the tags, the birthday, the language, the block and every note gone
  * with the person; then one trail row per booking, action customer_erased, the principal's actor,
  * an empty payload. Nothing is mailed and no audit row is touched: the trail never held the person.
  *
@@ -68,33 +67,36 @@ final readonly class CustomerErasure
     ) {}
 
     /**
-     * How many bookings of the address are live now, zero where none is: the count an erasure
+     * How many bookings of the customer are live now, zero where none is: the count an erasure
      * would be refused with, which a customer's page words in its dialog before any press.
      */
-    public function liveCount(Tenant $tenant, string $email): int
+    public function liveCount(Tenant $tenant, int $customer): int
     {
         $live = $this->db->connection()->scalar(
-            sprintf('select count(*) from %s.bookings booking where booking.customer_email = ?::citext and %s', $tenant->schema_name, self::live($tenant->schema_name)),
-            [$email, SqlText::instant($this->clock->now())],
+            sprintf('select count(*) from %s.bookings booking where booking.customer_id = ? and %s', $tenant->schema_name, self::live($tenant->schema_name)),
+            [$customer, SqlText::instant($this->clock->now())],
         );
 
         return self::count($live);
     }
 
     /**
-     * Erases the customer of the address and answers how many bookings lost the person.
+     * Erases the customer and answers how many bookings lost the person.
      *
-     * @throws CustomerUnknown where no booking of the tenant carries the address
-     * @throws CustomerLive where a booking of the address is live, nothing written
+     * @throws CustomerUnknown where the tenant has no such customer
+     * @throws CustomerLive where a booking of the customer's is live, nothing written
      */
-    public function erase(Tenant $tenant, string $email, Actor $actor): int
+    public function erase(Tenant $tenant, int $customer, Actor $actor): int
     {
-        return $this->runner->run($tenant, function (Connection $db) use ($tenant, $email, $actor): int {
+        return $this->runner->run($tenant, function (Connection $db) use ($tenant, $customer, $actor): int {
             $schema = $tenant->schema_name;
             $now = SqlText::instant($this->clock->now());
-            $bookings = $this->locked($db, $tenant, $email);
+            // The customer's own row first: a booking being written for them holds it against this
+            // lock until it commits, and one written after finds nobody.
+            $found = $db->scalar(sprintf('select id from %s.customers where id = ? for update', $schema), [$customer]);
+            $bookings = $this->locked($db, $tenant, $customer);
 
-            if ($bookings === []) {
+            if ($found === null) {
                 throw new CustomerUnknown($tenant->slug);
             }
 
@@ -108,11 +110,19 @@ final readonly class CustomerErasure
                 throw new CustomerLive($live);
             }
 
+            // The links and sessions are an address's: of every one the customer is known by.
+            foreach (['customer_links', 'customer_sessions'] as $table) {
+                $db->delete(sprintf(
+                    'delete from %1$s.%2$s where email in (select email from %1$s.customers where id = ? union select customer_email from %1$s.bookings where customer_id = ?)',
+                    $schema,
+                    $table,
+                ), [$customer, $customer]);
+            }
+
             $erased = $this->erasure->bookings($tenant, $ids);
-            $db->delete(sprintf('delete from %s.customer_links where email = ?::citext', $schema), [$email]);
-            $db->delete(sprintf('delete from %s.customer_sessions where email = ?::citext', $schema), [$email]);
-            $db->delete(sprintf('delete from %s.customer_profiles where email = ?::citext', $schema), [$email]);
-            $db->delete(sprintf('delete from %s.customer_notes where email = ?::citext', $schema), [$email]);
+
+            // The profile and the notes go with the row, by their foreign keys.
+            $db->delete(sprintf('delete from %s.customers where id = ?', $schema), [$customer]);
 
             $rows = [];
 
@@ -120,22 +130,24 @@ final readonly class CustomerErasure
                 $rows[] = [$id, new AuditEntry($uuid, AuditAction::CustomerErased, $actor)];
             }
 
-            AuditRow::writeAll($db, $rows);
+            if ($rows !== []) {
+                AuditRow::writeAll($db, $rows);
+            }
 
             return $erased;
         });
     }
 
     /**
-     * The address's bookings, locked in id order, each id with its uuid.
+     * The customer's bookings, locked in id order, each id with its uuid.
      *
      * @return array<int, string>
      */
-    private function locked(Connection $db, Tenant $tenant, string $email): array
+    private function locked(Connection $db, Tenant $tenant, int $customer): array
     {
         $bookings = [];
 
-        foreach ($db->select(sprintf('select id, uuid::text as uuid from %s.bookings where customer_email = ?::citext order by id for update', $tenant->schema_name), [$email]) as $row) {
+        foreach ($db->select(sprintf('select id, uuid::text as uuid from %s.bookings where customer_id = ? order by id for update', $tenant->schema_name), [$customer]) as $row) {
             if (! is_object($row) || ! isset($row->id, $row->uuid) || ! is_int($row->id) || ! is_string($row->uuid)) {
                 throw new LogicException(sprintf('A booking of tenant "%s" came back without its id and uuid.', $tenant->slug));
             }

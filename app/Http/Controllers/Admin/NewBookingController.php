@@ -13,7 +13,9 @@ use App\Http\AdminSession;
 use App\Http\ApiLines;
 use App\Http\ErrorEnvelope;
 use App\Http\Requests\NewBookingRequest;
+use App\Http\Requests\StaffRequest;
 use App\Infrastructure\Db\Busy;
+use App\Infrastructure\Db\CustomerRecords;
 use App\Infrastructure\Db\Pool;
 use App\Infrastructure\HoldBookingFactory;
 use App\Tenancy\CurrentTenant;
@@ -55,12 +57,19 @@ final readonly class NewBookingController
         private AdminSession $session,
         private HoldBookingFactory $bookings,
         private Languages $languages,
+        private CustomerRecords $customers,
     ) {}
 
     public function __invoke(NewBookingRequest $request): RedirectResponse|JsonResponse
     {
         $principal = $this->session->principal($request) ?? throw new LogicException('The manual booking ran without a principal; its route declares no permission.');
         $tenant = $this->current->get();
+        $picked = $request->customerId();
+
+        // A customer erased since the wizard offered them, or never this business's.
+        if ($picked !== null && $this->customers->one($tenant, $picked) === null) {
+            return (new ErrorEnvelope('customer_unknown', 409, StaffRequest::line(NewBookingRequest::UNKNOWN)))->toResponse();
+        }
 
         try {
             // The booking's language is the tenant default at its create, never the staff

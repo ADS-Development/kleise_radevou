@@ -17,7 +17,7 @@ use LogicException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * POST /admin/customers/{email}/notes and DELETE /admin/customers/{email}/notes/{id}: the Notes
+ * POST /admin/customers/{customer}/notes and DELETE /admin/customers/{customer}/notes/{id}: the Notes
  * card of a customer's page, a note added under the signed-in principal's actor and name, the
  * user's or the support operator's, and a note of the address removed. Under manageBookings and
  * outside the subscription gate, as the profile's save is: what the business keeps about its
@@ -41,39 +41,38 @@ final readonly class CustomerNoteController
         private CustomerNotes $notes,
     ) {}
 
-    public function store(CustomerNoteRequest $request, string $email): RedirectResponse
+    public function store(CustomerNoteRequest $request, string $customer): RedirectResponse
     {
         $tenant = $this->current->get();
-        $this->known($email);
+        $id = $this->known($customer);
         $principal = $this->session->principal($request) ?? throw new LogicException('A note was written without a principal; its route declares a permission.');
 
-        $this->notes->add($tenant, $email, $request->body(), $principal->actor(), $principal->name);
+        $this->notes->add($tenant, $id, $request->body(), $principal->actor(), $principal->name);
 
-        return self::back($request, $email, self::ADDED);
+        return self::back($request, $id, self::ADDED);
     }
 
-    public function destroy(Request $request, string $email, string $id): RedirectResponse
+    public function destroy(Request $request, string $customer, string $note): RedirectResponse
     {
-        $this->known($email);
+        $id = $this->known($customer);
 
-        if (preg_match('/^[1-9][0-9]{0,17}$/', $id) !== 1 || ! $this->notes->remove($this->current->get(), $email, (int) $id)) {
+        if (preg_match('/^[1-9][0-9]{0,17}$/', $note) !== 1 || ! $this->notes->remove($this->current->get(), $id, (int) $note)) {
             throw new NotFoundHttpException;
         }
 
-        return self::back($request, $email, self::REMOVED);
+        return self::back($request, $id, self::REMOVED);
     }
 
-    private function known(string $email): void
+    /** The id of the customer the page is of. */
+    private function known(string $customer): int
     {
-        if ($this->customers->one($this->current->get(), $email) === null) {
-            throw new NotFoundHttpException;
-        }
+        return ($this->customers->named($this->current->get(), $customer) ?? throw new NotFoundHttpException)->id;
     }
 
-    private static function back(Request $request, string $email, string $flash): RedirectResponse
+    private static function back(Request $request, int $id, string $flash): RedirectResponse
     {
         $request->session()->flash('flash', ['kind' => 'success', 'message' => StaffRequest::line($flash)]);
 
-        return redirect()->back(fallback: AdminSession::at($request, CustomerPayload::url($email)));
+        return redirect()->back(fallback: AdminSession::at($request, CustomerPayload::url($id)));
     }
 }

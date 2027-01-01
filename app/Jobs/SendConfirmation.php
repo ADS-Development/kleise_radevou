@@ -75,7 +75,7 @@ final class SendConfirmation implements ShouldBeEncrypted, ShouldQueue
 
             $booking = $bookings->snapshot($tenant, $this->uuid);
 
-            if ($booking === null || ErasedBooking::endsHere($booking, $tenant, MessageKey::Confirmed, $log)) {
+            if ($booking === null || ErasedBooking::unreachable($booking, $tenant, MessageKey::Confirmed, $log)) {
                 return;
             }
 

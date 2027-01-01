@@ -24,7 +24,8 @@ import { FORCED_EDGE } from './input';
 /** The list the cards stand in: as many columns of at least 17.5rem as there is room for, one where there is less. */
 export const CHECK_CARDS = 'grid grid-cols-[repeat(auto-fill,minmax(min(17.5rem,100%),1fr))] gap-x-5 gap-y-3';
 
-const CARD = `flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-notice px-3.5 py-3 ring-[1.5px] ring-border motion-safe:transition motion-safe:duration-200 motion-safe:ease-soft has-enabled:hover:bg-muted has-checked:bg-muted/60 has-checked:ring-2 has-checked:ring-primary ${FORCED_EDGE} forced-colors:has-checked:outline-2 forced-colors:has-checked:-outline-offset-2 forced-colors:has-checked:outline-[Highlight] has-disabled:cursor-not-allowed`;
+/** A choice's card, a box's here and a radio's wherever a question's answers are cards. */
+export const CHOICE_CARD = `flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-notice px-3.5 py-3 ring-[1.5px] ring-border motion-safe:transition motion-safe:duration-200 motion-safe:ease-soft has-enabled:hover:bg-muted has-checked:bg-muted/60 has-checked:ring-2 has-checked:ring-primary ${FORCED_EDGE} forced-colors:has-checked:outline-2 forced-colors:has-checked:-outline-offset-2 forced-colors:has-checked:outline-[Highlight] has-disabled:cursor-not-allowed`;
 
 type Props = {
     /** The box's id, which the name's and the line's ids are spelled from. */
@@ -47,7 +48,7 @@ export function CheckCard({ id, name, description, checked, disabled = false, on
     const descriptionId = `${id}-description`;
 
     return (
-        <label className={cn(CARD, className)}>
+        <label className={cn(CHOICE_CARD, className)}>
             <input
                 type="checkbox"
                 id={id}

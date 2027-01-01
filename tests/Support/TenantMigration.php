@@ -55,6 +55,9 @@ final class TenantMigration
     /** Migration 000041, the trail's index by created_at alone, for the latest rows of the whole trail. */
     public const string TRAIL_BY_TIME = '0001_01_01_000041_add_created_at_index_to_audit_log';
 
+    /** Migration 000043, a customer as a row of their own, the address and the phone optional. */
+    public const string CUSTOMERS = '0001_01_01_000043_create_customers';
+
     public static function takeBack(string $schema, string $name): void
     {
         $migration = require TenantMigrator::path().'/'.$name.'.php';

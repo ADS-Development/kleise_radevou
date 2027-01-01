@@ -64,7 +64,7 @@ final class SendRequestExpired implements ShouldQueue
 
             $booking = $bookings->snapshot($tenant, $this->uuid);
 
-            if ($booking === null || ErasedBooking::endsHere($booking, $tenant, MessageKey::RequestExpired, $log)) {
+            if ($booking === null || ErasedBooking::unreachable($booking, $tenant, MessageKey::RequestExpired, $log)) {
                 return;
             }
 
