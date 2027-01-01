@@ -13,7 +13,8 @@ import { useBookings } from './words';
  * The confirmation every move by the business passes through: the Move form's Save opens it, and
  * a drop on the calendar is to open the same one. It takes what it shows and depends on neither:
  * the booking, the start it goes to, each member change and each crossing, already named. It says
- * what moves from where to where in the tenant's time and each service given to another member. A
+ * what moves from where to where in the tenant's time, or that the time stays as it is where only
+ * the member changes, and each service given to another member. A
  * "Tell the customer" tick box, ticked each time it opens, decides whether the customer is sent
  * the move; where the customer was erased there is nobody to tell, and the box is left out.
  *
@@ -48,6 +49,8 @@ export function MoveConfirm({ open, booking, to, changes, crossings, clock, busy
     const [wasOpen, setWasOpen] = useState(open);
     const tellable = booking.customer_name !== null;
     const closed = crossings.length > 0;
+    const from = formatInstant(startOf(booking), clock);
+    const start = formatInstant(to, clock);
 
     if (open !== wasOpen) {
         setWasOpen(open);
@@ -77,7 +80,7 @@ export function MoveConfirm({ open, booking, to, changes, crossings, clock, busy
                         {words.text('move.confirm.booking', { customer: customerName(booking, words), services: listOf(distinct(booking.items.map((item) => item.service_name)), words.language) })}
                     </p>
                 )}
-                <p className="admin-move-confirm__from-to">{words.text('move.confirm.from_to', { from: formatInstant(startOf(booking), clock), to: formatInstant(to, clock) })}</p>
+                <p className="admin-move-confirm__from-to">{from === start ? words.text('move.confirm.same_time', { start }) : words.text('move.confirm.from_to', { from, to: start })}</p>
                 {changes.length > 0 && (
                     <ul className="flex flex-col gap-1">
                         {changes.map((change) => (
