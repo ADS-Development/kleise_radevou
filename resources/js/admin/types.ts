@@ -615,6 +615,7 @@ export type BookingsStrings = {
             channel: string;
             note: string;
         };
+        blocked_phone: string;
         items: {
             title: string;
             service: string;
@@ -777,6 +778,7 @@ export type CustomersStrings = {
         block: string;
         confirm_title: string;
         confirm_body: string;
+        upcoming: string;
         confirm: string;
         blocking: string;
         pending: string;

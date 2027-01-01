@@ -53,7 +53,7 @@ export const EMAIL_FIELD_LABEL: LineKey = 'details.email';
 export const PHONE_FIELD_LABEL: LineKey = 'details.phone';
 
 /** The address offered under a mistyped one, its :email; its press writes it into the field. */
-export const EMAIL_SUGGESTION: LineKey = 'details.suggest';
+const EMAIL_SUGGESTION: LineKey = 'details.suggest';
 
 /**
  * The note's count line under it, in characters as the server counts them, its :count, and the

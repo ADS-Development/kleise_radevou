@@ -13,6 +13,7 @@ use App\Http\BookingTrail;
 use App\Http\Requests\BookingListRequest;
 use App\Infrastructure\Db\BookingNotes;
 use App\Infrastructure\Db\BookingRecords;
+use App\Infrastructure\Db\CustomerProfiles;
 use App\Tenancy\CurrentTenant;
 use App\Tenancy\Permission;
 use App\Tenancy\Tenant;
@@ -47,6 +48,7 @@ final readonly class BookingListController
         private AdminSession $session,
         private BookingRecords $records,
         private BookingNotes $notes,
+        private CustomerProfiles $profiles,
         private BookingTrail $trail,
         private BookingActions $actions,
         private DatabaseManager $db,
@@ -98,6 +100,7 @@ final readonly class BookingListController
                         'state' => 'found',
                         'booking' => [...BookingPayload::admin($record, $manage), 'movable' => BookingActions::movable($record, $viewer)],
                         'note' => $this->notes->of($tenant, $uuid),
+                        'blocked_phone' => $manage && $record->snapshot->status->awaitsADecision() && $this->profiles->blockedPhone($tenant, $record->snapshot->customer?->phone),
                         'trail' => $this->trail->of($tenant, $uuid),
                         'actions' => $this->actions->for($tenant, $record, $viewer),
                     ];

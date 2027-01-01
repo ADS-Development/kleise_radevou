@@ -286,7 +286,7 @@ it('reads every prop of every route in Greek for a user at el under lang el, and
         + 8 // Opening hours
         + 2 // Online payments
         + 5; // Booking link
-    expect($walked)->toBe(['rows' => 19, 'props' => 56, 'leaves' => 19 * 159 + 10 * 187 + 2 * 189 + $setup + 2 * 155 + 4 * 119 + 47 + 5 * 173 + 2 * 144 + 2 * 97 + 45 + 85 + 2 * 79 + 2 * 91 + 21 + 118]);
+    expect($walked)->toBe(['rows' => 19, 'props' => 56, 'leaves' => 19 * 159 + 10 * 188 + 2 * 189 + $setup + 2 * 156 + 4 * 119 + 47 + 5 * 173 + 2 * 144 + 2 * 97 + 45 + 85 + 2 * 79 + 2 * 91 + 21 + 118]);
 });
 
 it('reads the Calendar in Greek for a user at el under view=day, view=week and view=month, and for a Greek viewer who holds viewOwnCalendar without viewBookings, pinned to her own row', function () {

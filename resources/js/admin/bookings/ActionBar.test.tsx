@@ -47,7 +47,7 @@ function dialog(actions: string[], onAct: Act, options: { busy?: string | null; 
     view.render(
         <WithBookings>
             <BookingDialog
-                state={{ kind: 'detail', detail: { state: 'found', booking: BOOKING, note: null, trail: [], actions } }}
+                state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: BOOKING, note: null, trail: [], actions } }}
                 staffShown
                 clock={CLOCK}
                 onClose={options.onClose ?? (() => {})}
@@ -108,7 +108,7 @@ describe('the action bar', () => {
 
         view.render(
             <WithBookings>
-                <BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: { ...BOOKING, movable: true }, note: null, trail: [], actions: ['approve', 'reject'] } }} staffShown clock={CLOCK} onClose={() => {}} onAct={onAct} />
+                <BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: { ...BOOKING, movable: true }, note: null, trail: [], actions: ['approve', 'reject'] } }} staffShown clock={CLOCK} onClose={() => {}} onAct={onAct} />
             </WithBookings>,
         );
 

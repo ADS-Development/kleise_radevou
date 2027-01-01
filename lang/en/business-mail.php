@@ -54,6 +54,8 @@ return [
     // recipient's links and the one carrying none; once settled before the queue reached it, its
     // own subject, opening and the sentence in place of the links.
     'approval_request' => [
+        // For a reader who manages bookings, where the phone is a blocked customer's.
+        'blocked_phone' => 'Same phone as a customer you blocked. It may be the same person or someone close to them.',
         'waiting' => [
             'subject' => 'A request at :business is waiting for a decision',
             'with_links' => 'A request at :business is waiting for your decision:',

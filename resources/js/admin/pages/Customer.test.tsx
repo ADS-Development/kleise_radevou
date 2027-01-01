@@ -110,7 +110,7 @@ const LATEST = booking('b2');
 const FIRST = booking('b1', { customer_name: 'Casey C.', status: 'cancelled' });
 
 function found(row: Booking, actions: string[]): Detail {
-    return { state: 'found', booking: row, note: null, trail: [], actions };
+    return { state: 'found', blocked_phone: false, booking: row, note: null, trail: [], actions };
 }
 
 const PROFILE: Profile = { tags: ['VIP', 'colour'], birthday: '1988-04-12', language: 'el' };
@@ -1151,6 +1151,7 @@ describe('a customer\'s Online booking', () => {
         typeArea('#customer-block-reason', 'Three no-shows');
         press(q('.admin-customer-block__block'));
         expect(q('.admin-block-prompt')?.textContent).toContain(own.text('block.confirm_body'));
+        expect(q('.admin-block-prompt__upcoming')?.textContent ?? null).toBe(own.choice('block.upcoming', CASEY.upcoming));
         expect(inertia.put).not.toHaveBeenCalled();
 
         press(q('.admin-block-prompt__confirm'));

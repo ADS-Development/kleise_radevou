@@ -10,6 +10,7 @@ use App\Application\Notification\Recipient;
 use App\Domain\Enum\Decision;
 use App\Infrastructure\Db\BookingNotes;
 use App\Infrastructure\Db\BookingReader;
+use App\Infrastructure\Db\CustomerProfiles;
 use App\Infrastructure\Db\SettingsReader;
 use App\Infrastructure\Notification\BusinessDirectories;
 use App\Infrastructure\Notification\Messengers;
@@ -68,7 +69,7 @@ final class SendApprovalRequest implements ShouldQueue
         public readonly string $uuid,
     ) {}
 
-    public function handle(BookingReader $bookings, SettingsReader $settings, BookingNotes $notes, Messengers $messengers, BusinessDirectories $directories, DecisionLinks $links, Languages $languages, LoggerInterface $log): void
+    public function handle(BookingReader $bookings, SettingsReader $settings, BookingNotes $notes, CustomerProfiles $profiles, Messengers $messengers, BusinessDirectories $directories, DecisionLinks $links, Languages $languages, LoggerInterface $log): void
     {
         try {
             $tenant = JobTenant::find($this->tenantId, self::class, $log);
@@ -95,6 +96,7 @@ final class SendApprovalRequest implements ShouldQueue
             // column this could not sign whatever the status said.
             $window = $stillWaiting ? $booking->holdExpiresAt : null;
             $note = $notes->of($tenant, $booking->uuid);
+            $blockedPhone = $stillWaiting && $profiles->blockedPhone($tenant, $booking->customer?->phone);
 
             foreach ($recipients as $recipient) {
                 $decisionLinks = $window === null ? null : ApprovalLinks::for($links, $tenant, $this->uuid, $recipient, $window);
@@ -109,6 +111,7 @@ final class SendApprovalRequest implements ShouldQueue
                     $decisionLinks,
                     $stillWaiting,
                     $note,
+                    $blockedPhone,
                 ));
             }
         } catch (Throwable $failure) {

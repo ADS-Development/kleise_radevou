@@ -214,6 +214,7 @@ return [
             'channel' => 'Channel',
             'note' => 'Note',
         ],
+        'blocked_phone' => 'Same phone as a customer you blocked. It may be the same person or someone close to them.',
         'items' => [
             'title' => 'What was booked',
             'service' => 'Service',

@@ -91,7 +91,7 @@ function dialog(options: { booking?: Booking; staffShown?: boolean } = {}) {
     const booking = options.booking ?? BOOKING;
     view.render(
         <WithBookings>
-            <BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking, note: null, trail: [], actions: ['cancel'] } }} staffShown={options.staffShown ?? true} clock={CLOCK} weekStart={1} onClose={() => {}} onAct={() => {}} />
+            <BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking, note: null, trail: [], actions: ['cancel'] } }} staffShown={options.staffShown ?? true} clock={CLOCK} weekStart={1} onClose={() => {}} onAct={() => {}} />
         </WithBookings>,
     );
 }

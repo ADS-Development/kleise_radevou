@@ -151,6 +151,7 @@ return [
         'block' => 'Block online booking',
         'confirm_title' => 'Block online booking?',
         'confirm_body' => 'This address can no longer book on the booking page; it is told only that booking online is not available. Book now still books it.',
+        'upcoming' => '{1} There is 1 upcoming appointment. Blocking does not cancel it; you can cancel it from the booking.|[2,*] There are :count upcoming appointments. Blocking does not cancel them; you can cancel each from its booking.',
         'confirm' => 'Block',
         'blocking' => 'Blocking',
         'pending' => 'Online booking is being blocked.',

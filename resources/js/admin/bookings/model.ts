@@ -50,7 +50,7 @@ export type TrailEntry = {
  * actions: what this viewer may do to the booking now, BookingActions on the server, in the order the bar shows them.
  * note: the customer's "Anything we should know?", read beside the booking and never inside it, null where they wrote none.
  */
-export type Detail = { state: 'found'; booking: Booking; note: string | null; trail: TrailEntry[]; actions: string[] } | { state: 'missing'; uuid: string };
+export type Detail = { state: 'found'; booking: Booking; note: string | null; blocked_phone: boolean; trail: TrailEntry[]; actions: string[] } | { state: 'missing'; uuid: string };
 
 /**
  * The dialog's words for a booking's source, keys of the shell's section, which Reports reads

@@ -551,6 +551,11 @@ export function BookingDialog({ state, staffShown, clock, weekStart = 1, onClose
             {found !== null && !move.moving && (
                 <div className="@container flex flex-col gap-5">
                     <When booking={found.booking} clock={clock} />
+                    {found.blocked_phone && (
+                        <Notice kind="warning" className="admin-booking-blocked-phone">
+                            {words.text('dialog.blocked_phone')}
+                        </Notice>
+                    )}
                     <Contact booking={found.booking} note={found.note} />
                     <Items booking={found.booking} staffShown={staffShown} clock={clock} />
                     <Trail trail={found.trail} clock={clock} />
