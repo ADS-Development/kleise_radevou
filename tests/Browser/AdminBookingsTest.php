@@ -515,7 +515,7 @@ it('reads each booking as a block on a phone in Greek, a long service name insid
         ->type('#bookings-search', 'nobody-by-this-name')
         ->waitForText(adminLine('admin/bookings.page.empty', [], $el))
         ->assertCount('.admin-bookings', 0)
-        ->assertCount('.admin-bookings-empty button', 0)
+        ->assertCount('.admin-bookings-empty button', 1)
         ->assertCount('.admin-filter-clear', 1)
         ->assertScript(PhoneScripts::NO_SIDEWAYS_SCROLL, true);
     Look::shot($page, 'bookings-390-el-empty');

@@ -166,7 +166,8 @@ it('approves a request, rejects another with a reason, cancels a confirmed booki
         ->click('.admin-booking-action--complete')
         ->waitForText(adminLine(BookingActionController::COMPLETED))
         ->assertSeeIn('.admin-booking-status .admin-chip', adminLine('admin/shell.kit.statuses.completed'))
-        ->assertCount('.admin-booking-actions', 0)
+        ->assertCount('.admin-booking-action--complete', 0)
+        ->assertSeeIn('.admin-booking-actions', adminLine('admin/bookings.actions.reopen'))
         ->assertNoJavaScriptErrors();
 
     expect(DB::table('tenant_luna.bookings')->orderBy('id')->pluck('status')->all())
