@@ -42,6 +42,8 @@ beforeEach(function () {
 
 afterEach(function () {
     dropDemoSchemas();
+    DB::table('users')->delete();
+    DB::table('tenants')->delete();
 });
 
 /**
