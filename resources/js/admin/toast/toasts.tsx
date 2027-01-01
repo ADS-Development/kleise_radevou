@@ -3,6 +3,7 @@ import { Alert, Cross } from '@/components/glyphs';
 import { Button } from '@/components/ui/button';
 import { FORCED_EDGE } from '@/components/ui/input';
 import { useShell } from '@/lib/strings';
+import { headlineOf } from '../../headline';
 import type { Flash } from '../types';
 
 /*
@@ -91,6 +92,21 @@ export function useToasts(): Toasts {
     return toasts;
 }
 
+/** A toast's message, its title above the rest where it has one. */
+function Said({ message }: { message: string }) {
+    const headline = headlineOf(message);
+
+    if (headline === null) {
+        return message;
+    }
+
+    return (
+        <>
+            <strong className="admin-toast__title block font-semibold">{headline.title}</strong> <span className="font-normal">{headline.rest}</span>
+        </>
+    );
+}
+
 /**
  * The toaster stacks above every modal layer, z-50 each, so a toast answering a press made inside
  * a dialog shows over that dialog's backdrop rather than dimmed beneath it, and its Dismiss takes
@@ -105,7 +121,8 @@ export function useToasts(): Toasts {
  * than pushing the button out of the toast. An error toast starts with the alert mark, since a
  * red word on the ink would be too faint to read and the role alone is not seen. The button's
  * focus outline takes the message's own ink, as the theme colour it otherwise reads can be as dark
- * as the fill. Where the system forces its own colours the fill is repainted as the page and the
+ * as the fill. A message of more than one sentence shows its first as a title on a line of its own,
+ * the rest in the regular weight under it. Where the system forces its own colours the fill is repainted as the page and the
  * shadow dropped, so there a toast takes a real line round it.
  */
 function Toaster({ toasts, dismiss }: { toasts: Toast[]; dismiss: (id: number) => void }) {
@@ -121,7 +138,7 @@ function Toaster({ toasts, dismiss }: { toasts: Toast[]; dismiss: (id: number) =
                     className={`admin-toast pointer-events-auto flex items-center gap-2 rounded-inner bg-foreground py-2 pr-2 pl-4 text-body-sm font-semibold text-background shadow-float ${FORCED_EDGE}`}
                 >
                     {toast.kind === 'error' && <Alert />}
-                    <p className="min-w-0 flex-1 py-2 wrap-anywhere">{toast.message}</p>
+                    <p className="min-w-0 flex-1 py-2 wrap-anywhere"><Said message={toast.message} /></p>
                     <Button
                         variant="tertiary"
                         size="small"

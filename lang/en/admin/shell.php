@@ -115,7 +115,7 @@ return [
         ],
     ],
     'boundary' => [
-        'notice' => 'This screen could not be displayed.',
+        'notice' => 'This screen did not open. Refresh the page and try again.',
         'rest' => 'The rest of the dashboard still works: pick another screen from the menu.',
     ],
     'not_found' => [
@@ -233,9 +233,9 @@ return [
     'validation' => [
         'login' => [
             'email_required' => 'Enter the email address you sign in with.',
-            'email_string' => 'Enter the email address as text.',
+            'email_string' => 'Enter the email address you sign in with.',
             'password_required' => 'Enter your password.',
-            'password_string' => 'Enter the password as text.',
+            'password_string' => 'Enter your password.',
         ],
         'set_password' => [
             'too_short' => 'Choose a password of at least :floor characters.',
@@ -253,10 +253,10 @@ return [
             'staff_photo_size' => '{1} A staff photo is at most :n megabyte.|[2,*] A staff photo is at most :n megabytes.',
         ],
         'weekly' => [
-            'list' => 'The weekly hours are a list of windows.',
-            'weekday' => 'Each window names a weekday from 1, Monday, to 7, Sunday.',
-            'times' => 'Each window has a start and an end, times of day such as 09:00.',
-            'order' => 'A window starts before it ends.',
+            'list' => 'The hours were not sent correctly. Refresh the page and try again.',
+            'weekday' => 'The hours were not sent correctly. Refresh the page and try again.',
+            'times' => 'Enter a start and an end time, such as 09:00 and 17:00.',
+            'order' => 'The start time must be before the end time.',
         ],
     ],
     'help' => [
@@ -264,9 +264,9 @@ return [
         'unread' => 'Help, a ticket has a new reply',
     ],
     'refusals' => [
-        'sign_in' => 'That email and password do not match an account at this business.',
-        'too_many' => 'Too many sign-in attempts from this address. Please wait a minute and try again.',
-        'support_link' => 'This support link is not valid.',
+        'sign_in' => 'Wrong email or password. Check them and try again.',
+        'too_many' => 'Too many tries at once. Please wait a minute and try again.',
+        'support_link' => 'This support link is not valid. Ask for a new one.',
     ],
     'flashes' => [
         'signed_out' => 'You have signed out.',

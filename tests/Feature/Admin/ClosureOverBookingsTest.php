@@ -922,7 +922,7 @@ it('reads neither a choice nor a list on a removal', function () {
 });
 
 it('spells the refusals of a choice and of a list in both languages', function () {
-    expect(adminLine(BlackoutRequest::CHOICE))->toBe('The choice is keep, move or cancel, or none at all.')
+    expect(adminLine(BlackoutRequest::CHOICE))->toBe('Choose what happens to the booking: keep, move or cancel it.')
         ->and(adminLine(BlackoutRequest::SEEN, [], SiteLanguage::Greek))->not->toBe(adminLine(BlackoutRequest::SEEN));
 });
 
