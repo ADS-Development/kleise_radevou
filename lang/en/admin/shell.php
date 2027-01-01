@@ -18,7 +18,7 @@
  * on the tenant's clock and :zone that clock, and each feature's name and its gone sentences,
  * :billing the Billing screen's name, which the banner sets as a link or as plain text. boundary is
  * the error boundary's two sentences, not_found the 404 page inside the shell, its title, also its
- * heading, and its sentence, toaster the toast's dismiss and the two sentences a refusal reads
+ * heading, and its sentence, toaster the toast's dismiss and the three sentences a refusal or a lost connection reads
  * where the server worded nothing, and copy the copy controls.
  *
  * kit is the shared control set's words: the status chip's nine labels of a booking's status (a
@@ -126,6 +126,7 @@ return [
         'dismiss' => 'Dismiss',
         'fallback' => 'Something went wrong. Please try again.',
         'not_done' => 'That could not be done. Please try again.',
+        'offline' => 'There is no connection. Check your internet and try again.',
     ],
     'copy' => [
         'copied' => 'Copied to the clipboard.',

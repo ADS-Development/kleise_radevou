@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { HelpBubble } from './help/HelpBubble';
 import { LanguageControl } from './shell/LanguageControl';
 import { NarrowedBanner } from './shell/NarrowedBanner';
@@ -16,7 +16,7 @@ import { clockOf } from '@/lib/format';
 import { useShell } from '@/lib/strings';
 import { cn } from '@/lib/utils';
 import { useWide } from '@/lib/viewport';
-import { NOT_DONE, owningFailure } from '@/lib/visits';
+import { isOwned, NOT_DONE, OFFLINE, owningFailure } from '@/lib/visits';
 import { NewBookingProvider, useNewBooking } from './wizard/NewBooking';
 
 /*
@@ -118,6 +118,29 @@ function useLanguageChoice(): [string | null, (language: string) => void] {
     return [choosing, choose];
 }
 
+/**
+ * Says that a visit got no answer where no screen answers for it: a menu link pressed or a form
+ * sent with no connection did nothing at all before, and the page looked broken. A visit a screen
+ * owns is left to it.
+ */
+function useLostConnection(): void {
+    const toasts = useToasts();
+    const shell = useShell();
+    const say = useRef(() => {});
+    say.current = () => toasts.push('error', shell.text(OFFLINE));
+
+    useEffect(
+        () =>
+            router.on('exception', (event) => {
+                if (!isOwned()) {
+                    event.preventDefault();
+                    say.current();
+                }
+            }),
+        [],
+    );
+}
+
 function useTheme(): [Theme, () => void] {
     const [theme, setTheme] = useState<Theme>(() => readTheme(localStorageOf));
 
@@ -157,6 +180,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     const languages = page.props.languages;
     useDocumentLanguage(page.props.language);
     useColourTheme(page.props.theme);
+    useLostConnection();
 
     const signOut = () => {
         router.post(LOGOUT_URL, {}, { onStart: () => setSigningOut(true), onFinish: () => setSigningOut(false) });
