@@ -723,6 +723,20 @@ export type WizardStrings = {
     unpick: string;
     no_email: string;
     same: { phone_title: string; email_title: string; help: string; other: string; other_help: string; is: string; is_help: string };
+    done: {
+        title: string;
+        say_title: string;
+        say: string;
+        say_staff: string;
+        message: string;
+        written: string;
+        no_email: string;
+        copy: string;
+        copied: string;
+        copy_failed: string;
+        another: string;
+        close: string;
+    };
     create_failed: string;
     refused_segment: string;
     refused_segment_service: string;
@@ -784,6 +798,26 @@ export type CustomersStrings = {
         alike_new: string;
         alike_kept: string;
         error: string;
+    };
+    merge: {
+        open: string;
+        title: string;
+        search: string;
+        help: string;
+        none: string;
+        search_error: string;
+        picked: string;
+        change: string;
+        details: string;
+        no_contact: string;
+        what: string;
+        undone: string;
+        confirm: string;
+        merging: string;
+        cancel: string;
+        error: string;
+        note: string;
+        note_with: string;
     };
     import: {
         title: string;
@@ -950,9 +984,9 @@ export type CustomersStrings = {
         close: string;
     };
     wizard: WizardStrings;
-    validation: { tags: string; birthday: string; language: string; note: string; reason: string };
-    refusals: { unknown: string; live: string };
-    flashes: { added: string; contact_saved: string; erased: string; import_undone: string; import_undone_kept: string; booked: string; profile_saved: string; note_added: string; note_removed: string; blocked: string; unblocked: string };
+    validation: { tags: string; birthday: string; language: string; note: string; reason: string; merge: string };
+    refusals: { unknown: string; live: string; merge_gone: string };
+    flashes: { added: string; contact_saved: string; merged: string; erased: string; import_undone: string; import_undone_kept: string; booked: string; profile_saved: string; note_added: string; note_removed: string; blocked: string; unblocked: string };
 };
 
 /**

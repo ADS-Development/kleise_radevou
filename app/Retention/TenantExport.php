@@ -217,7 +217,7 @@ final readonly class TenantExport
                 'member.number, r.day',
             ),
             'customers' => self::list(
-                ['number' => 'owner.number', ...self::same(['name', 'email', 'phone']), 'kept_at' => self::instant('r.kept_at'), ...self::stamps('r')],
+                ['number' => 'owner.number', ...self::same(['name', 'email', 'phone', 'other_emails']), 'kept_at' => self::instant('r.kept_at'), ...self::stamps('r')],
                 $schema.'.customers r join customer_number owner on owner.id = r.id',
                 'owner.number',
             ),

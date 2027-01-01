@@ -35,6 +35,7 @@ use App\Http\Requests\CoverRequest;
 use App\Http\Requests\CustomerBlockRequest;
 use App\Http\Requests\CustomerContactRequest;
 use App\Http\Requests\CustomerFileRequest;
+use App\Http\Requests\CustomerMergeRequest;
 use App\Http\Requests\CustomerNoteRequest;
 use App\Http\Requests\CustomerProfileRequest;
 use App\Http\Requests\CustomerRequest;
@@ -277,6 +278,7 @@ it('names the public surface, the routes behind the manage token and the pages b
         'admin.customers.export' => ['permission:manageBookings'],
         'admin.customers.erase' => ['permission:manageBookings'],
         'admin.customers.contact' => ['permission:manageBookings'],
+        'admin.customers.merge' => ['permission:manageBookings'],
         'admin.api.customers' => ['permission:manageBookings'],
         'admin.customers.profile' => ['permission:manageBookings'],
         'admin.customers.notes.store' => ['permission:manageBookings'],
@@ -602,6 +604,7 @@ it('spells the admin surface under the prefix, verb by path: the door, the forgo
         'GET /admin/customers/{customer}/export' => $manageBookings,
         'POST /admin/customers/{customer}/erase' => $manageBookings,
         'PUT /admin/customers/{customer}/contact' => $manageBookings,
+        'POST /admin/customers/{customer}/merge' => $manageBookings,
         'GET /admin/api/customers' => $manageBookings,
         // A customer's profile: what the business keeps about its customer, no configuration of
         // the product, so never behind the gate.
@@ -832,6 +835,7 @@ it('counts every API route under a limit and counts one page alone, the My booki
         'admin.customers.export' => [],
         'admin.customers.erase' => [],
         'admin.customers.contact' => [],
+        'admin.customers.merge' => [],
         'admin.api.customers' => [],
         'admin.customers.profile' => [],
         'admin.customers.notes.store' => [],
@@ -977,6 +981,7 @@ it('takes every admin write\'s form request from the house\'s admin write reques
             'admin.customers.store' => [CustomerContactRequest::class],
             'admin.customers.import.read' => [CustomerFileRequest::class],
             'admin.customers.contact' => [CustomerContactRequest::class],
+            'admin.customers.merge' => [CustomerMergeRequest::class],
             'admin.customers.profile' => [CustomerProfileRequest::class],
             'admin.customers.notes.store' => [CustomerNoteRequest::class],
             'admin.customers.block' => [CustomerBlockRequest::class],

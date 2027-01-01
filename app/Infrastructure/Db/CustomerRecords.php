@@ -61,7 +61,7 @@ final readonly class CustomerRecords
     /** The same columns over the customer's own row. */
     private const array OWN = [
         'customer_name' => 'customer.name',
-        'customer_email' => 'customer.email::text',
+        'customer_email' => "concat_ws(' ', customer.email::text, array_to_string(customer.other_emails, ' '))",
         'customer_phone' => 'customer.phone',
     ];
 
@@ -124,7 +124,8 @@ final readonly class CustomerRecords
 
     /**
      * The customer a page's segment names: an id, which every link carries, or an address, which
-     * links did before a customer had an id, and then the oldest customer of that address.
+     * links did before a customer had an id, and then the oldest customer of that address, or the
+     * one a customer of it was joined to.
      */
     public function named(Tenant $tenant, string $key): ?CustomerRecord
     {
@@ -132,7 +133,9 @@ final readonly class CustomerRecords
             return $this->one($tenant, (int) $key);
         }
 
-        return $this->customers($tenant, 'customer.id = (select min(named.id) from '.$tenant->schema_name.'.customers named where named.email = ?::citext)', [$key], 'true', [], 1, 0)[0] ?? null;
+        $where = sprintf('customer.id = coalesce((select min(named.id) from %1$s.customers named where named.email = ?::citext), (select min(joined.id) from %1$s.customers joined where joined.other_emails @> array[?::citext]))', $tenant->schema_name);
+
+        return $this->customers($tenant, $where, [$key, $key], 'true', [], 1, 0)[0] ?? null;
     }
 
     /**
@@ -168,14 +171,14 @@ final readonly class CustomerRecords
 
         $schema = $tenant->schema_name;
         $where = sprintf(
-            'customer.id in (select own.id from %1$s.customers own where own.phone_tail = ? or own.email = ?::citext'
+            'customer.id in (select own.id from %1$s.customers own where own.phone_tail = ? or own.email = ?::citext or own.other_emails @> array[?::citext]'
             .' union select made.customer_id from %1$s.bookings made where right(regexp_replace(made.customer_phone, \'[^0-9]\', \'\', \'g\'), %2$d) = ? or made.customer_email = ?::citext)'
             .' and customer.id is distinct from ?::bigint',
             $schema,
             PhoneNumber::TAIL,
         );
 
-        return $this->customers($tenant, $where, [$tail, $email, $tail, $email, $except], 'true', [], $most, 0);
+        return $this->customers($tenant, $where, [$tail, $email, $email, $tail, $email, $except], 'true', [], $most, 0);
     }
 
     /**

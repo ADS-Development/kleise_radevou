@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\CustomerBlockController;
 use App\Http\Controllers\Admin\CustomerCardController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\CustomerImportController;
+use App\Http\Controllers\Admin\CustomerMergeController;
 use App\Http\Controllers\Admin\CustomerNoteController;
 use App\Http\Controllers\Admin\CustomerProfileController;
 use App\Http\Controllers\Admin\ForgotPasswordController;
@@ -410,6 +411,7 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     // and the customers a few letters or digits could mean, which the wizard asks while it is
     // typed in, JSON over the session as its availability read is.
     Route::put('/customers/{customer}/contact', [CustomerCardController::class, 'update'])->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.contact');
+    Route::post('/customers/{customer}/merge', CustomerMergeController::class)->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.merge');
     Route::get('/api/customers', [CustomerCardController::class, 'offered'])->middleware(RequiresPermission::of(Permission::ManageBookings))->name('api.customers');
     // A customer's profile: the Profile card's tags, birthday and language, written whole under
     // manageBookings and never gated by the subscription, since what the business keeps about

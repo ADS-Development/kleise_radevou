@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useOneWrite } from '@/lib/one-write';
-import { type Contact, ContactFields } from './ContactFields';
+import { ContactFields, contactOf } from './ContactFields';
+import { CustomerMerge } from './CustomerMerge';
 import type { Customer } from './model';
 import { useCustomers } from './words';
 
@@ -13,12 +14,8 @@ import { useCustomers } from './words';
  * PUT {page}/contact. An address learned later goes here and the history stays. A refusal is the
  * server's sentence in an error toast with what was typed kept. Nothing is optimistic: the page's
  * head reads the server's answer, which the page mounts this card afresh on.
+ * Beside Save, the join of another card of the same person.
  */
-
-/** What the card's fields start from. */
-export function contactOf(customer: Customer): Contact {
-    return { name: customer.name, phone: customer.phones?.[0] ?? '', email: customer.email ?? '' };
-}
 
 export function CustomerContactCard({ customer }: { customer: Customer }) {
     const words = useCustomers();
@@ -39,10 +36,11 @@ export function CustomerContactCard({ customer }: { customer: Customer }) {
                 {words.text('contact.title')}
             </h2>
             <ContactFields id="customer-contact" contact={contact} onChange={setContact} customer={customer.id} />
-            <div>
+            <div className="flex flex-wrap gap-2">
                 <Button variant="primary" className="admin-customer-contact__save" disabled={contact.name.trim() === ''} busy={write.inFlight === 'save'} busyLabel={words.text('contact.saving')} onClick={save}>
                     {words.text('contact.save')}
                 </Button>
+                <CustomerMerge customer={customer} />
             </div>
         </Card>
     );

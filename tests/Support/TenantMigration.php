@@ -58,6 +58,9 @@ final class TenantMigration
     /** Migration 000043, a customer as a row of their own, the address and the phone optional. */
     public const string CUSTOMERS = '0001_01_01_000043_create_customers';
 
+    /** Migration 000045, the addresses a joined customer is also known by. */
+    public const string OTHER_EMAILS = '0001_01_01_000045_add_other_emails_to_customers';
+
     public static function takeBack(string $schema, string $name): void
     {
         $migration = require TenantMigrator::path().'/'.$name.'.php';

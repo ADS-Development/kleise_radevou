@@ -23,6 +23,7 @@ beforeEach(function () {
     dropDemoSchemas();
     seedDemo();
     app()->instance(Clock::class, FixedClock::at('2026-11-02 06:00:00'));
+    TenantMigration::takeBack('tenant_luna', TenantMigration::OTHER_EMAILS);
     TenantMigration::takeBack('tenant_luna', TenantMigration::CUSTOMERS);
 });
 

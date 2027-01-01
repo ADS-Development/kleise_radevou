@@ -9,6 +9,7 @@ use App\Application\Dto\CustomerProfile;
 use App\Domain\Customer\SameCustomer;
 use App\Tenancy\Tenant;
 use Illuminate\Database\DatabaseManager;
+use Illuminate\Database\Query\Builder;
 
 /**
  * The customers' profiles, the customer_profiles table: at most one row per customer, by their id.
@@ -163,15 +164,22 @@ final readonly class CustomerProfiles
     }
 
     /**
+     * Every address a blocked customer is known by: the card's own, the ones of a card joined to it
+     * and the ones they booked under, so neither a corrected address nor a join lifts a block.
+     *
      * @return list<string>
      */
     private function blockedEmails(Tenant $tenant): array
     {
-        return array_values(array_filter($this->db->connection()->table($tenant->schema_name.'.customer_profiles', 'profile')
+        $blocked = fn (): Builder => $this->db->connection()->table($tenant->schema_name.'.customer_profiles', 'profile')
             ->join($tenant->schema_name.'.customers as customer', 'customer.id', '=', 'profile.customer_id')
-            ->whereNotNull('profile.blocked_at')
-            ->whereNotNull('customer.email')
-            ->pluck('customer.email')
-            ->all(), is_string(...)));
+            ->whereNotNull('profile.blocked_at');
+
+        return array_values(array_filter([
+            ...$blocked()->pluck('customer.email'),
+            ...$blocked()->selectRaw('unnest(customer.other_emails)::text as email')->pluck('email'),
+            ...$blocked()->join($tenant->schema_name.'.bookings as booking', 'booking.customer_id', '=', 'customer.id')
+                ->whereNotNull('booking.customer_email')->distinct()->pluck('booking.customer_email'),
+        ], is_string(...)));
     }
 }

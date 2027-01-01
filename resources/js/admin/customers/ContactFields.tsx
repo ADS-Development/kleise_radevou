@@ -3,6 +3,7 @@ import { Field } from '@/components/ui/field';
 import { TextInput } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { placed } from '@/lib/strings';
+import type { Customer } from './model';
 import { alikeQueryOf, useOffered } from './offered';
 import { useCustomers } from './words';
 
@@ -15,6 +16,11 @@ import { useCustomers } from './words';
  */
 
 export type Contact = { name: string; phone: string; email: string };
+
+/** What a customer's fields start from. */
+export function contactOf(customer: Customer): Contact {
+    return { name: customer.name, phone: customer.phones?.[0] ?? '', email: customer.email ?? '' };
+}
 
 type Props = {
     /** What the fields' ids are spelled from, one per place. */

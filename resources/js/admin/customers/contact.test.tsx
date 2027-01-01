@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Mounted, mount, press } from '@/components/ui/harness';
 import { ToastProvider } from '@/toast/toasts';
 import { CustomerContactCard } from './CustomerContactCard';
+import { CustomerMerge } from './CustomerMerge';
 import type { Customer } from './model';
 import { NewCustomer } from './NewCustomer';
 import { REST_MS } from './offered';
@@ -102,6 +103,52 @@ describe('New customer', () => {
         expect(fetched).toHaveBeenCalledTimes(1);
         expect(document.querySelector<HTMLAnchorElement>('.admin-customer-alike a')?.getAttribute('href')).toBe('/admin/customers/11');
         expect(document.querySelector<HTMLButtonElement>('.admin-new-customer__add')?.disabled).toBe(false);
+    });
+});
+
+describe('joining another card', () => {
+    const opened = async () => {
+        mounted.render(
+            <ToastProvider>
+                <CustomersProvider words={keyedCustomers()}>
+                    <CustomerMerge customer={MARIOS} />
+                </CustomersProvider>
+            </ToastProvider>,
+        );
+        press(document.querySelector('.admin-customer-merge__open'));
+        await rested();
+    };
+    const confirm = () => document.querySelector<HTMLButtonElement>('.admin-customer-merge__confirm');
+
+    it('offers who shares the phone first, asks whose details stay, and posts the choice', async () => {
+        await opened();
+        expect(String(fetched.mock.calls[0]?.[0])).toContain('except=12');
+        expect(confirm()?.disabled).toBe(true);
+
+        press(document.querySelector('.admin-wizard-hit'));
+        const choices = [...document.querySelectorAll<HTMLInputElement>('input[name="customer-merge-details"]')];
+        expect(choices.map((choice) => choice.checked)).toEqual([true, false]);
+        act(() => choices[1]?.click());
+        press(confirm());
+
+        expect(inertia.post.mock.calls[0]?.slice(0, 2)).toEqual(['/admin/customers/12/merge', { other: 11, details: 'other' }]);
+    });
+
+    it('never offers the customer themselves, and says when a search finds nobody else or does not run', async () => {
+        const words = keyedCustomers();
+        fetched.mockImplementation(async () => new Response(JSON.stringify({ customers: [{ id: 12, name: 'Marios Pappas', email: null, phone: '690 000 4821', last_visit: null }] }), { status: 200 }));
+        await opened();
+        expect(document.querySelector('.admin-wizard-hit')).toBeNull();
+
+        type('#customer-merge-search', 'Marios');
+        await rested();
+        expect(document.querySelector('.admin-wizard-hit')).toBeNull();
+        expect(document.querySelector('.admin-customer-merge')?.textContent).toContain(words.text('merge.none'));
+
+        fetched.mockImplementation(async () => new Response('', { status: 500 }));
+        type('#customer-merge-search', 'Eleni');
+        await rested();
+        expect(document.querySelector('.admin-customer-merge')?.textContent).toContain(words.text('merge.search_error'));
     });
 });
 

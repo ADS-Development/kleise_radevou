@@ -655,7 +655,7 @@ describe('the list\'s Download CSV', () => {
 describe('the customers section', () => {
     it('is typed as the keys of lang/en/admin/customers.php, no more and no fewer', () => {
         expectTypeOf<Shape<typeof ADMIN_LINES_EN.customers>>().toEqualTypeOf<CustomersStrings>();
-        expect(Object.keys(ADMIN_LINES_EN.customers)).toEqual(['page', 'table', 'csv', 'customer', 'tiles', 'profile', 'contact', 'import', 'notes', 'block', 'export', 'erasure', 'wizard', 'validation', 'refusals', 'flashes']);
+        expect(Object.keys(ADMIN_LINES_EN.customers)).toEqual(['page', 'table', 'csv', 'customer', 'tiles', 'profile', 'contact', 'merge', 'import', 'notes', 'block', 'export', 'erasure', 'wizard', 'validation', 'refusals', 'flashes']);
     });
 
     it('leaves no English line of the list on the screen, every word read from the section', () => {
