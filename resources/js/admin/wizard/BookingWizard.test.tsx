@@ -102,7 +102,7 @@ async function settle(): Promise<void> {
 function render(overrides: Partial<Parameters<typeof BookingWizard>[0]> = {}, onClose = vi.fn()): ReturnType<typeof vi.fn> {
     mounted.render(
         <ToastProvider>
-            <BookingWizard prefill={{}} catalog={CATALOG} clock={CLOCK} granularity={5} weekStart={1} entitlements={['staff']} today={TODAY} onClose={onClose} words={wiz} {...overrides} />
+            <BookingWizard prefill={{}} catalog={CATALOG} shop="Luna" clock={CLOCK} granularity={5} weekStart={1} entitlements={['staff']} today={TODAY} onClose={onClose} words={wiz} {...overrides} />
         </ToastProvider>,
     );
 
@@ -117,6 +117,10 @@ function dialog(): HTMLElement {
     }
 
     return frame;
+}
+
+function said(): string {
+    return dialog().querySelector('.admin-wizard-done__say')?.textContent ?? '';
 }
 
 function steps(): HTMLButtonElement[] {
@@ -837,7 +841,7 @@ describe('step 2 and the submission', () => {
         expect(customer?.querySelector('.admin-wizard-source')?.textContent).toBe(wiz.text('source_note', { source: keyedShell().text('shared.sources.admin') }));
     });
 
-    it('sends the customer, the ordered segments and the exact start the answer carried, shows busy with Cancel and the close control disabled, and closes on success', async () => {
+    it('sends the customer, the ordered segments and the exact start the answer carried, shows busy with Cancel and the close control disabled, and on success says what to say on the phone until it is closed', async () => {
         const onClose = render();
         await toCustomer();
         type('.admin-wizard-name', 'Ada North');
@@ -859,7 +863,46 @@ describe('step 2 and the submission', () => {
 
         act(() => options.onSuccess?.());
         act(() => options.onFinish?.());
+        expect(onClose).not.toHaveBeenCalled();
+        expect(dialog().querySelector('.admin-modal__title')?.textContent).toBe(wiz.text('done.title'));
+        // Nobody was chosen for the service, so nobody is named.
+        expect(said()).toContain('[wizard.done.say ');
+        expect(said()).toContain('Tuesday');
+        expect(said()).toContain('Haircut');
+        expect(dialog().querySelector('.admin-wizard-done__who')?.textContent).toBe('Ada Northnot-an-email');
+        expect(dialog().contains(document.activeElement)).toBe(true);
+
+        press(dialog().querySelector('.admin-wizard-close'));
         expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('copies the message for a customer with no email, says when it could not, and starts another booking afresh', async () => {
+        const writeText = vi.fn(async () => undefined);
+        vi.stubGlobal('navigator', { ...navigator, language: 'en-GB', clipboard: { writeText } });
+        const onClose = render();
+        await toCustomer();
+        type('.admin-wizard-name', 'Ada North');
+        press(dialog().querySelector('.admin-wizard-create'));
+        const options = (inertia.post.mock.calls[0] as [string, unknown, Visit])[2];
+        act(() => options.onSuccess?.());
+        act(() => options.onFinish?.());
+
+        expect(dialog().textContent).toContain(wiz.text('done.no_email'));
+        expect(dialog().textContent).toContain(wiz.text('done.written'));
+        const copied = () => dialog().querySelector('.admin-wizard-done__copied')?.textContent;
+
+        await act(async () => press(dialog().querySelector('.admin-wizard-copy')));
+        expect(writeText).toHaveBeenCalledWith(wiz.text('done.message', { shop: 'Luna', say: said() }));
+        expect(copied()).toBe(wiz.text('done.copied'));
+
+        writeText.mockRejectedValueOnce(new Error('denied'));
+        await act(async () => press(dialog().querySelector('.admin-wizard-copy')));
+        expect(copied()).toBe(wiz.text('done.copy_failed'));
+
+        press(dialog().querySelector('.admin-wizard-another'));
+        expect(dialog().querySelector('.admin-wizard-done')).toBeNull();
+        expect(dialog().querySelector('.admin-wizard-service')).not.toBeNull();
+        expect(onClose).not.toHaveBeenCalled();
     });
 
     it('shows a refusal as an error toast naming the failing segment and keeps the wizard open with the slot and every answer intact', async () => {

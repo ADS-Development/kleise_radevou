@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Admin\BookingActionController;
 use App\Http\Controllers\Admin\CustomerController;
-use App\Http\Controllers\Admin\NewBookingController;
 use App\Site\SiteLanguage;
 use Database\Seeders\DemoTenantsSeeder;
 use Illuminate\Support\Facades\DB;
@@ -234,8 +233,9 @@ it('reads the customer\'s tiles, books them from Book now with their fields fill
         ->assertValue('#wizard-customer-email', 'casey@example.com')
         ->assertValue('#wizard-customer-phone', '+30 210 7654321')
         ->click('.admin-wizard-create')
-        ->waitForText(adminLine(NewBookingController::CREATED))
-        ->assertCount('.admin-wizard', 0)
+        ->waitForText(adminLine('admin/customers.wizard.done.say_title'))
+        ->click('.admin-wizard-close')
+        ->assertCount('.admin-wizard-made', 0)
         ->assertPathIs(customersWalkPath())
         ->assertSeeIn($tile('upcoming'), '2')
         ->assertSeeIn('.admin-bookings__count', adminLine('admin/bookings.table.count', ['count' => '4', 'total' => '4']))

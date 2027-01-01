@@ -13,6 +13,7 @@ import { Notice } from '@/components/ui/notice';
 import { Select } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { isoWeekday } from '@/lib/day';
+import { useCopy } from '@/lib/copy';
 import { formatDate, type TenantClock } from '@/lib/format';
 import { dayTitle, weekdayName } from '@/lib/names';
 import { useShell } from '@/lib/strings';
@@ -24,6 +25,7 @@ import { useAvailability } from './availability';
 import { addDays, parseDay } from '../../booking/time';
 import { addSegment, advance, alikeQuery, ANY_STAFF, availabilityQuery, bodyOf, type Catalog, chooseDay, chooseService, chooseSlot, chooseStaff, courtesy, gateOpen, groupsOf, initial, NO_TIMES, performersOf, periodKey, type Prefill, removeSegment, reopen, serviceHint, staffChoiceReal, type State, type Step, STEPS, stripValues, toggleSameStaff, weekOf } from './model';
 import { CustomerStep } from './CustomerStep';
+import { Done, saidOf } from './Done';
 import { Summary } from './Summary';
 
 /*
@@ -33,7 +35,8 @@ import { Summary } from './Summary';
  * the day's times, and posts the create.
  *
  * Nothing is optimistic. Create shows a busy state; success is the server's redirect back with
- * its flash, on which the wizard closes and the page's props arrive re-read, so the list, the
+ * its flash, on which the page's props arrive re-read and the wizard gives way to what to say on the
+ * phone, Done.tsx, closed by hand, so the list, the
  * detail and the calendar invalidate through the reload. A refusal is the envelope answered as
  * itself: its sentence becomes an error toast that stays until dismissed, a conflict naming the
  * segment, and the wizard stays open with every answer intact, the chosen slot included.
@@ -57,6 +60,8 @@ const CREATE_FAILED = 'create_failed' satisfies WizardKey;
 type Props = {
     prefill: Prefill;
     catalog: Catalog;
+    /** The business's name, which the message to copy opens with. */
+    shop: string;
     clock: TenantClock;
     granularity: number;
     weekStart: number;
@@ -82,9 +87,10 @@ function refusalSentence(failure: Failure, state: State, catalog: Catalog, words
     return service === undefined ? words.text('refused_segment', { sentence, n }) : words.text('refused_segment_service', { sentence, n, service: service.name });
 }
 
-export function BookingWizard({ prefill, catalog, clock, granularity, weekStart, entitlements, today, onClose, words }: Props) {
+export function BookingWizard({ prefill, catalog, shop, clock, granularity, weekStart, entitlements, today, onClose, words }: Props) {
     const [state, setState] = useState<State>(() => courtesy(initial(today, prefill), catalog));
     const [creating, setCreating] = useState(false);
+    const [done, setDone] = useState(false);
     const toasts = useToasts();
     const shell = useShell();
     const times = useAvailability(availabilityQuery(state), state.day, clock.timezone, words);
@@ -109,13 +115,22 @@ export function BookingWizard({ prefill, catalog, clock, granularity, weekStart,
                 setCreating(true);
                 owned.onStart();
             },
-            onSuccess: onClose,
+            onSuccess: () => setDone(true),
             onFinish: () => {
                 setCreating(false);
                 owned.onFinish();
             },
         });
     };
+
+    if (done) {
+        const another = () => {
+            setState(courtesy(initial(today), catalog));
+            setDone(false);
+        };
+
+        return <BookingMade state={state} catalog={catalog} shop={shop} clock={clock} granularity={granularity} words={words} onClose={onClose} onAnother={another} />;
+    }
 
     const values = stripValues(state, catalog, clock, words);
 
@@ -220,6 +235,38 @@ export function BookingWizard({ prefill, catalog, clock, granularity, weekStart,
                     <Summary className="@3xl:sticky @3xl:top-0" state={state} catalog={catalog} clock={clock} granularity={granularity} staffReal={staffReal} words={words} />
                 </div>
             </div>
+        </Modal>
+    );
+}
+
+type MadeProps = Pick<Props, 'catalog' | 'shop' | 'clock' | 'granularity' | 'words' | 'onClose'> & { state: State; onAnother: () => void };
+
+/** The dialog once the booking is made: what to say on the phone, and the same as a message to copy. */
+function BookingMade({ state, catalog, shop, clock, granularity, words, onClose, onAnother }: MadeProps) {
+    const said = saidOf(state, catalog, clock, granularity, words);
+    const copied = useCopy(words.text('done.copy_failed'), false);
+
+    return (
+        <Modal
+            open
+            title={words.text('done.title')}
+            className="admin-wizard-made max-w-[37.5rem]"
+            onClose={onClose}
+            footer={
+                <>
+                    <Button className="admin-wizard-copy" onClick={() => copied.copy(words.text('done.message', { shop, say: said }))}>
+                        {words.text('done.copy')}
+                    </Button>
+                    <Button className="admin-wizard-another" onClick={onAnother}>
+                        {words.text('done.another')}
+                    </Button>
+                    <Button variant="primary" className="admin-wizard-close" onClick={onClose}>
+                        {words.text('done.close')}
+                    </Button>
+                </>
+            }
+        >
+            <Done state={state} catalog={catalog} said={said} copied={copied.said === null ? null : copied.failed ? copied.said : words.text('done.copied')} words={words} />
         </Modal>
     );
 }

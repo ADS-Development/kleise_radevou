@@ -316,7 +316,7 @@ export function spanMinutes(state: State, catalog: Catalog, granularity: number)
 }
 
 /** The services the segments hold, in order, a segment with none skipped. */
-function chosenServices(state: State, catalog: Catalog): CatalogService[] {
+export function chosenServices(state: State, catalog: Catalog): CatalogService[] {
     return state.segments.flatMap((segment) => catalog.services.filter((service) => service.id === segment.service));
 }
 
