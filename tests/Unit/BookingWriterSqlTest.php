@@ -84,6 +84,10 @@ it('scopes the reap by staff and range and never by a day column, and skips noth
         ->and(BlockingItems::unblockSql())->not->toContain('skip locked');
 });
 
+it('reads the status of every member of a write holding each row by a key share, in id order', function () {
+    expect(PostgresBookingWriter::activeStaffSql())->toBe('select id, status from staff where id = any(?::bigint[]) order by id for key share');
+});
+
 it('re-validates one item as a plain existence query over blocking items of the staff member, with no FOR UPDATE', function () {
     $overlap = PostgresBookingWriter::overlapSql();
 

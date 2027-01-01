@@ -414,7 +414,7 @@ function holdStartsOffered(TestCase $test, int $cut): array
     return $offered;
 }
 
-it('issues, for one successful two-item hold, the write protocol\'s sequence with the settings, rules, blackouts and items statements between the overlap checks and the insert, the audit insert after the last item insert, the items statement again after it, and no cache access inside the transaction', function () {
+it('issues, for one successful two-item hold, the write protocol\'s sequence with the members\' key share and the settings, rules, blackouts and items statements between the overlap checks and the insert, the audit insert after the last item insert, the items statement again after it, and no cache access inside the transaction', function () {
     $store = new class extends ArrayStore
     {
         /** @var list<int> */
@@ -447,6 +447,7 @@ it('issues, for one successful two-item hold, the write protocol\'s sequence wit
         BlockingItems::unblockSql(),
         PostgresBookingWriter::overlapSql(),
         PostgresBookingWriter::overlapSql(),
+        PostgresBookingWriter::activeStaffSql(),
         ...holdAvailabilityStatements(),
         PostgresBookingWriter::insertBookingSql(),
         PostgresBookingWriter::insertItemSql(),
