@@ -12,6 +12,7 @@ use App\Domain\Booking\TransitionRefusal;
 use App\Domain\Chain\Chain;
 use App\Domain\Enum\BookingStatus;
 use App\Http\ErrorEnvelope;
+use App\Http\ErrorReference;
 use App\Http\Requests\HoldBody;
 use App\Http\Requests\Instant;
 use App\Http\Requests\NewHoldRequest;
@@ -422,7 +423,8 @@ it('walks every key of api.php in Greek under lang=el, each detail the Greek lin
     foreach ($asked as $key => [$ask, $fill]) {
         $line = fn (SiteLanguage $language): string => isset($fill['count'])
             ? apiChoice('api.'.$key, $fill['count'], $language)
-            : apiSentence('api.'.$key, array_map(strval(...), $fill), $language);
+            : apiSentence('api.'.$key, array_map(strval(...), $fill), $language)
+                .('api.'.$key === ErrorEnvelope::SERVER_ERROR_DETAIL ? ' '.siteSentence(ErrorEnvelope::REFERENCE_DETAIL, $language, ['code' => app(ErrorReference::class)->code()]) : '');
         // Each key asks twice; the limits count per minute, and the walk is no flood.
         Cache::flush();
         $greek = $ask('el');

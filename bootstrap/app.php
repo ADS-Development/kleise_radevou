@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\ErrorEnvelope;
+use App\Http\ErrorReference;
 use App\Http\Middleware\KeepLinkTokensOutOfTheSession;
 use App\Http\Middleware\PublicRoute;
 use App\Http\Middleware\RequiresActiveSubscription;
@@ -99,6 +100,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // The Turnstile token, the signup's and the contact form's, is posted once and never
         // flashed back with the input.
         $exceptions->dontFlash(TurnstileGate::FIELD);
+
+        // The code a person reads on the error page or in the envelope, beside the exception in the
+        // log, so support finds the one from the other.
+        $exceptions->context(fn (): array => ['reference' => app(ErrorReference::class)->code()]);
 
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->is('admin/api/*') || $request->is('webhooks/*') || $request->expectsJson(),

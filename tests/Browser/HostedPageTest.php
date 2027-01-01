@@ -1,5 +1,6 @@
 <?php
 
+use App\Site\SiteLanguage;
 use Database\Seeders\DemoTenantsSeeder;
 
 /*
@@ -94,6 +95,6 @@ it('lays the business page out in one 1120px column, its 40px sides inside, on a
 
 it('answers 404 at an unknown subdomain', function () {
     $this->visit(hostedPage('nobody'))
-        ->assertTitle('Not Found')
+        ->assertTitle(siteSentence('errors.not_found.title', SiteLanguage::Greek).' - '.config()->string('site.name'))
         ->assertScript("fetch(location.href, {cache: 'no-store'}).then(response => response.status)", 404);
 });

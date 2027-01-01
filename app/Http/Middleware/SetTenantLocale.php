@@ -97,6 +97,22 @@ final readonly class SetTenantLocale
     }
 
     /**
+     * The language a request to the tenant's host is answered in, for a page given outside the
+     * tenant group, an error's: the tenant is bound while the signed-in user is read, where it is
+     * not bound already.
+     */
+    public function languageAt(Request $request, Tenant $tenant): SiteLanguage
+    {
+        $language = $tenant->locale;
+
+        $this->current->during($tenant, function () use ($request, $tenant, &$language): void {
+            $language = $this->languageOf($request, $tenant);
+        });
+
+        return $language;
+    }
+
+    /**
      * Runs the step with the locale set to the language given, and puts the locale back after it.
      *
      * @template T
