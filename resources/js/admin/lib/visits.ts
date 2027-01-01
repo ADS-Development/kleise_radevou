@@ -2,6 +2,14 @@ import { router } from '@inertiajs/react';
 import { sentenceOf } from '@/lib/sentence';
 import type { ShellWords } from '@/lib/strings';
 
+/** How many visits in flight have a screen that answers for their failure. */
+let owned = 0;
+
+/** Whether a visit in flight has a screen that answers for its failure. */
+export function isOwned(): boolean {
+    return owned > 0;
+}
+
 /*
  * A visit whose failure the screen owns: a response that is not a page, or no response at all,
  * is handed to the screen's own handler instead of the framework's modal. The listeners live
@@ -12,6 +20,7 @@ export function owning(onFailure: (event: Event) => void): { onStart: () => void
 
     return {
         onStart: () => {
+            owned += 1;
             const fail = (event: Event) => {
                 event.preventDefault();
                 onFailure(event);
@@ -19,6 +28,7 @@ export function owning(onFailure: (event: Event) => void): { onStart: () => void
             release = [router.on('invalid', fail), router.on('exception', fail)];
         },
         onFinish: () => {
+            owned -= release.length === 0 ? 0 : 1;
             release.forEach((off) => off());
             release = [];
         },
@@ -32,6 +42,9 @@ export function owning(onFailure: (event: Event) => void): { onStart: () => void
  * holds.
  */
 export const NOT_DONE = 'toaster.not_done';
+
+/** What a press that got no answer at all says, where no screen owns the visit: a menu link, a form's post. */
+export const OFFLINE = 'toaster.offline';
 
 /** A closure in a crossing's way: the business's or the member's, its run of dates (until null for one), its window (null for the whole day) and its reason. */
 export type CrossingClosure = { business: boolean; date: string; until: string | null; start: string | null; end: string | null; reason: string | null };

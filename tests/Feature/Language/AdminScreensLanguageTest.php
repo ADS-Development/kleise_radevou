@@ -265,7 +265,7 @@ it('reads every prop of every route in Greek for a user at el under lang el, and
         $walked['rows']++;
     }
 
-    // Twenty rows and sixty props: shell.php's 171 leaves on every row, its kit's nine
+    // Twenty rows and sixty props: shell.php's 172 leaves on every row, its kit's nine
     // counted lines among them; bookings.php's 189 on twelve (the two Home rows, the Shifts screen and Settings, whose saves of hours list bookings, the Bookings list, a
     // booking opened by its address, a customer's page, the Calendar and the four Staff rows, whose
     // closures card lists bookings and opens the Move form); home.php's 189 on the two Home rows;
@@ -287,7 +287,7 @@ it('reads every prop of every route in Greek for a user at el under lang el, and
         + 8 // Opening hours
         + 2 // Online payments
         + 5; // Booking link
-    expect($walked)->toBe(['rows' => 20, 'props' => 60, 'leaves' => 20 * 171 + 12 * 189 + 2 * 189 + $setup + 3 * 298 + 4 * 120 + 64 + 5 * 179 + 2 * 144 + 2 * 98 + 45 + 88 + 2 * 82 + 2 * 91 + 21 + 118]);
+    expect($walked)->toBe(['rows' => 20, 'props' => 60, 'leaves' => 20 * 172 + 12 * 189 + 2 * 189 + $setup + 3 * 298 + 4 * 120 + 64 + 5 * 179 + 2 * 144 + 2 * 98 + 45 + 88 + 2 * 82 + 2 * 91 + 21 + 118]);
 });
 
 it('reads the Calendar in Greek for a user at el under view=day, view=week and view=month, and for a Greek viewer who holds viewOwnCalendar without viewBookings, pinned to her own row', function () {
@@ -369,7 +369,7 @@ it('reads the shell in the tenant default on the door and the set-password page,
         $walked['leaves'] += count(Arr::dot($shell));
     }
 
-    // Six pages, each the shell's 171 leaves: the door and the set-password page at a default
+    // Six pages, each the shell's 172 leaves: the door and the set-password page at a default
     // of el and at one of en, and the 404 for the user at el and the colleague at en.
-    expect($walked)->toBe(['pages' => 6, 'leaves' => 6 * 171]);
+    expect($walked)->toBe(['pages' => 6, 'leaves' => 6 * 172]);
 });
