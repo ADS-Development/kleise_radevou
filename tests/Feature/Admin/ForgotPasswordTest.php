@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mime\Email;
 use Tests\Support\FixedClock;
 use Tests\TestCase;
@@ -58,6 +59,7 @@ function forgotMails(): array
     assert($transport instanceof ArrayTransport);
     $mails = [];
 
+    /** @var SentMessage $sent */
     foreach ($transport->messages()->all() as $sent) {
         $message = $sent->getOriginalMessage();
         assert($message instanceof Email);

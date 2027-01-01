@@ -8,11 +8,14 @@ use App\Billing\EntitlementResolver;
 use App\Http\AdminNav;
 use App\Http\AdminSession;
 use App\Http\AdminStrings;
+use App\Http\MemberAccess;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetTenantLocale;
 use App\Http\Requests\LoginRequest;
+use App\Models\User;
 use App\Site\Demo;
 use App\Tenancy\CurrentTenant;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -44,6 +47,9 @@ final readonly class LoginController
     /** The one refusal of a pair, a key of lang/{en,el}/admin/shell.php read in the request's language. */
     public const string REFUSED = 'admin/shell.refusals.sign_in';
 
+    /** The refusal of a right pair whose team member is inactive, a key of the same. */
+    public const string INACTIVE = 'admin/shell.refusals.inactive';
+
     /** The sign-in limit's refusal, a key of the same. */
     public const string TOO_MANY = 'admin/shell.refusals.too_many';
 
@@ -55,6 +61,7 @@ final readonly class LoginController
         private CurrentTenant $current,
         private EntitlementResolver $entitlements,
         private Demo $demo,
+        private MemberAccess $access,
     ) {}
 
     public function show(Request $request): InertiaResponse|RedirectResponse
@@ -72,8 +79,18 @@ final readonly class LoginController
     {
         $tenant = $this->current->get();
 
-        if (! Auth::guard('web')->attempt(['tenant_id' => $tenant->id, 'email' => $request->email(), 'password' => $request->password()])) {
-            $refusal = ['email' => __(self::REFUSED)];
+        $inactive = false;
+        $open = function (User $user) use ($tenant, &$inactive): bool {
+            $inactive = ! $this->access->open($tenant, $user->role, $user->id);
+
+            return ! $inactive;
+        };
+
+        $guard = Auth::guard('web');
+        assert($guard instanceof SessionGuard);
+
+        if (! $guard->attemptWhen(['tenant_id' => $tenant->id, 'email' => $request->email(), 'password' => $request->password()], $open)) {
+            $refusal = ['email' => __($inactive ? self::INACTIVE : self::REFUSED)];
 
             if ($this->demo->is($tenant)) {
                 return redirect()->back()->withErrors($refusal);

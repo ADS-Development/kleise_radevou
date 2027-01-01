@@ -302,6 +302,14 @@ it('lets a staff user decide a booking with an item on their own row, and refuse
         ->and(array_map(fn (array $row): mixed => $row['actor'], LunaFixture::trail()))->toBe(['customer', 'user:'.$elena]);
 });
 
+it('refuses a staff user whose own row is inactive, booking on it or not', function () {
+    $uuid = decisionRequested();
+    $elena = addTenantUser('elena@luna.example', 'staff', staff: 'Elena Papadaki');
+    DB::table('tenant_luna.staff')->where('user_id', $elena)->update(['status' => 'inactive']);
+
+    $this->get(decisionLink($uuid, Decision::Approve, $elena))->assertForbidden();
+});
+
 it('admits an owner and a manager to any booking of their tenant, whoever it is on', function () {
     $uuid = decisionRequested();
     $manager = addTenantUser('marina@luna.example', 'manager');

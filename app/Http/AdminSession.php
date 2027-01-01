@@ -44,9 +44,13 @@ final readonly class AdminSession
     /** The request attribute the support read is kept under for the rest of the request. */
     private const string SUPPORT_READ = 'admin.support_principal';
 
+    /** The request attribute, by user, whether their sign-in is open is kept under. */
+    private const string MEMBER_READ = 'admin.member_open';
+
     public function __construct(
         private CurrentTenant $current,
         private SupportSessions $support,
+        private MemberAccess $access,
     ) {}
 
     /**
@@ -67,7 +71,29 @@ final readonly class AdminSession
 
         $user = $request->user('web');
 
-        return $user instanceof User && $user->tenant_id === $this->current->get()->id ? Principal::user($user) : null;
+        return $user instanceof User && $this->admits($request, $user) ? Principal::user($user) : null;
+    }
+
+    /**
+     * Whether the web guard's user is one of this tenant whose sign-in is open, MemberAccess. The
+     * answer is kept on the request for its user, as the support read is, for one read of the
+     * member's row a request.
+     */
+    private function admits(Request $request, User $user): bool
+    {
+        $tenant = $this->current->get();
+
+        if ($user->tenant_id !== $tenant->id) {
+            return false;
+        }
+
+        $key = self::MEMBER_READ.'.'.$user->id;
+
+        if (! $request->attributes->has($key)) {
+            $request->attributes->set($key, $this->access->open($tenant, $user->role, $user->id));
+        }
+
+        return $request->attributes->get($key) === true;
     }
 
     /**

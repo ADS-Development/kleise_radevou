@@ -172,7 +172,7 @@ export type ShellStrings = {
         weekly: { list: string; weekday: string; times: string; order: string };
     };
     help: { name: string; unread: string };
-    refusals: { sign_in: string; too_many: string; too_many_links: string; support_link: string };
+    refusals: { sign_in: string; inactive: string; too_many: string; too_many_links: string; support_link: string };
     flashes: { signed_out: string; password_set: string; link_expired: string };
 };
 

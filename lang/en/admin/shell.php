@@ -283,6 +283,7 @@ return [
     ],
     'refusals' => [
         'sign_in' => 'That email and password do not match an account at this business.',
+        'inactive' => 'Your account is inactive. Please talk to the manager of the business.',
         'too_many' => 'Too many sign-in attempts. Please wait a few minutes and try again.',
         'too_many_links' => 'Too many link requests. Please wait an hour and try again, and look for the emails already sent to you.',
         'support_link' => 'This support link is not valid.',
