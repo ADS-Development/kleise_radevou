@@ -267,14 +267,14 @@ it('searches the customer\'s email only for a viewer the whitelist shows it to, 
     );
 
     expect(BookingPayload::searchable(false))->toBe(['customer_name'])
-        ->and(BookingPayload::searchable(true))->toBe(['customer_name', 'customer_email'])
+        ->and(BookingPayload::searchable(true))->toBe(['customer_name', 'customer_email', 'customer_phone'])
         ->and($uuidsOf(false, 'hidden@'))->toBe([])
         ->and($uuidsOf(false, 'north'))->toBe([$hidden])
         ->and($uuidsOf(true, 'hidden@'))->toBe([$hidden])
         ->and(app(BookingRecords::class)->page($tenant, new BookingFilter(search: 'hidden@'))['records'])->toBe([]);
 
     $this->actingAs(bookingsOwner())->get(tenantUrl('luna', '/admin/bookings?search=hidden%40'))
-        ->assertInertia(fn (Assert $page) => $page->where('options.searchable', ['customer_name', 'customer_email'])->where('bookings.total', 1));
+        ->assertInertia(fn (Assert $page) => $page->where('options.searchable', ['customer_name', 'customer_email', 'customer_phone'])->where('bookings.total', 1));
 });
 
 it('classifies every live column for the admin\'s audience: a manager\'s view names every column but the withheld ones', function () {

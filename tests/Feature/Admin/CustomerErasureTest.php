@@ -23,7 +23,7 @@ use Tests\TestCase;
 pest()->use(DatabaseTruncation::class);
 
 /*
- * The erasure of one customer from their page, through POST /admin/customers/{email}/erase: in one
+ * The erasure of one customer from their page, through POST /admin/customers/{customer}/erase: in one
  * transaction, erasure's primitive over every booking of the address as citext compares it, the
  * address's My bookings links and sessions deleted, and one trail row per booking, action
  * customer_erased, the user as the actor and the payload empty; refused as a 409 naming the count
@@ -353,7 +353,7 @@ it('passes the erasure\'s first assertion through the route: the booking rows st
 
     $after = customerErasureTables();
     $ids = array_column($erased, 'id');
-    $person = array_flip(['customer_name', 'customer_email', 'customer_phone', 'manage_token_hash', 'manage_token_sealed']);
+    $person = array_flip(['customer_name', 'customer_email', 'customer_phone', 'customer_id', 'manage_token_hash', 'manage_token_sealed']);
     $nulled = array_map(fn (array $row): array => in_array($row['id'], $ids, true) ? [...$row, ...array_map(fn (): mixed => null, $person)] : $row, $before['bookings']);
     $written = count($before['audit_log']);
 
@@ -558,7 +558,7 @@ it('runs the primitive, the deletes of the links, the sessions, the profile and 
     customerErasureAccess(CUSTOMER_ERASURE_EMAIL);
     customerErasureProfile(CUSTOMER_ERASURE_EMAIL);
 
-    // Each statement that writes one of the seven tables records the transaction it ran in, the
+    // Each statement that writes one of the eight tables records the transaction it ran in, the
     // top-level one, which a savepoint shares and a transaction of its own does not.
     DB::unprepared(<<<'SQL'
         create table tenant_luna.erasure_probe (seq bigserial primary key, tbl text not null, op text not null, txid bigint not null);
@@ -574,6 +574,7 @@ it('runs the primitive, the deletes of the links, the sessions, the profile and 
         create trigger erasure_probe after insert or update or delete on tenant_luna.customer_sessions for each statement execute function tenant_luna.erasure_probe();
         create trigger erasure_probe after insert or update or delete on tenant_luna.customer_profiles for each statement execute function tenant_luna.erasure_probe();
         create trigger erasure_probe after insert or update or delete on tenant_luna.customer_notes for each statement execute function tenant_luna.erasure_probe();
+        create trigger erasure_probe after insert or update or delete on tenant_luna.customers for each statement execute function tenant_luna.erasure_probe();
         create trigger erasure_probe after insert or update or delete on tenant_luna.audit_log for each statement execute function tenant_luna.erasure_probe();
         SQL);
 
@@ -581,7 +582,7 @@ it('runs the primitive, the deletes of the links, the sessions, the profile and 
 
     $probed = customerErasureTexts("select tbl || ' ' || op as statement, txid::text as txid from tenant_luna.erasure_probe order by tbl, op");
 
-    expect(array_column($probed, 'statement'))->toBe(['audit_log INSERT', 'booking_meta DELETE', 'bookings UPDATE', 'customer_links DELETE', 'customer_notes DELETE', 'customer_profiles DELETE', 'customer_sessions DELETE'])
+    expect(array_column($probed, 'statement'))->toBe(['audit_log INSERT', 'booking_meta DELETE', 'bookings UPDATE', 'customer_links DELETE', 'customer_notes DELETE', 'customer_profiles DELETE', 'customer_sessions DELETE', 'customers DELETE'])
         ->and(array_unique(array_column($probed, 'txid')))->toHaveCount(1);
 });
 

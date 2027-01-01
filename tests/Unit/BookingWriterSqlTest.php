@@ -93,11 +93,11 @@ it('re-validates one item as a plain existence query over blocking items of the 
     )->and(strtolower($overlap))->not->toContain('for update');
 });
 
-it('inserts the booking with a server-made uuid and an expiry the TTL after the server clock, the timeout policy copied, the source, the channel and the language named, returning both with the clock reading, every item blocking with its processing end, and the note as its own row', function () {
+it('inserts the booking with a server-made uuid and an expiry the TTL after the server clock, the timeout policy copied, the source, the channel, the language and the customer named, returning both with the clock reading, every item blocking with its processing end, and the note as its own row', function () {
     expect(PostgresBookingWriter::insertBookingSql())->toBe(
         'insert into bookings (uuid, status, hold_class, hold_expires_at, customer_name, customer_email, customer_phone,'
-        .' total_minor, currency, payment_mode, requires_approval, on_approval_timeout, manage_token_hash, source, channel, language)'
-        .' values (gen_random_uuid(), ?, ?, now() + make_interval(mins => ?), ?, ?, ?, ?, ?, ?, ?::boolean, ?, ?, ?, ?, ?)'
+        .' total_minor, currency, payment_mode, requires_approval, on_approval_timeout, manage_token_hash, source, channel, language, customer_id)'
+        .' values (gen_random_uuid(), ?, ?, now() + make_interval(mins => ?), ?, ?, ?, ?, ?, ?, ?::boolean, ?, ?, ?, ?, ?, ?)'
         .' returning id, uuid::text, hold_expires_at::text, created_at::text',
     )->and(PostgresBookingWriter::insertMetaSql())->toBe(
         'insert into booking_meta (booking_id, key, value) values (?, ?, ?)',

@@ -77,6 +77,14 @@ function customersWalkBooking(string $name, string $email, DateTimeImmutable $st
     return $uuid;
 }
 
+/** The page of the customer who booked as casey@example.com, by their id. */
+function customersWalkPath(): string
+{
+    $id = DB::table('tenant_luna.customers')->where('email', 'casey@example.com')->value('id');
+
+    return '/admin/customers/'.(is_int($id) ? (string) $id : throw new LogicException('Casey has no row.'));
+}
+
 it('opens Customers from the rail, searches, opens a customer, opens a booking over the customer\'s page and cancels it', function () {
     customersWalkBooking('Casey C.', 'Casey@Example.com', athensDaysOn(61));
     $latest = customersWalkBooking('Casey Customer', 'casey@example.com', athensDaysOn(63));
@@ -100,7 +108,7 @@ it('opens Customers from the rail, searches, opens a customer, opens a booking o
 
     $page->click('.admin-customers .admin-customers__name')
         ->waitForText('casey@example.com')
-        ->assertPathIs('/admin/customers/casey%40example.com')
+        ->assertPathIs(customersWalkPath())
         ->assertSeeIn('.admin-customer-head h1', 'Casey Customer')
         ->assertSeeIn('.admin-customer-head__email', 'casey@example.com')
         ->assertSeeIn('.admin-bookings__count', adminLine('admin/bookings.table.count', ['count' => '2', 'total' => '2']))
@@ -109,7 +117,7 @@ it('opens Customers from the rail, searches, opens a customer, opens a booking o
     $page->click('.admin-bookings__row:first-child .admin-row-select')
         ->waitForText(adminLine('admin/bookings.dialog.items.title'))
         ->assertSeeIn('.admin-modal__title', 'Casey Customer')
-        ->assertPathIs('/admin/customers/casey%40example.com')
+        ->assertPathIs(customersWalkPath())
         ->assertQueryStringMissing('booking')
         ->assertSeeIn('.admin-booking-status .admin-chip', adminLine('admin/shell.kit.statuses.confirmed'))
         ->click('.admin-booking-action--cancel')
@@ -118,7 +126,7 @@ it('opens Customers from the rail, searches, opens a customer, opens a booking o
         ->waitForText(adminLine(BookingActionController::CANCELLED))
         ->assertSeeIn('.admin-booking-status .admin-chip', adminLine('admin/shell.kit.statuses.cancelled'))
         ->assertCount('.admin-booking-actions', 0)
-        ->assertPathIs('/admin/customers/casey%40example.com')
+        ->assertPathIs(customersWalkPath())
         ->assertQueryStringMissing('booking');
 
     $page->click('.admin-booking-close')
@@ -128,7 +136,7 @@ it('opens Customers from the rail, searches, opens a customer, opens a booking o
     // The dialog was the page's own state: a reload lands on the customer's page with none open.
     $page->refresh()
         ->waitForText(adminLine('admin/bookings.table.count', ['count' => '2', 'total' => '2']))
-        ->assertPathIs('/admin/customers/casey%40example.com')
+        ->assertPathIs(customersWalkPath())
         ->assertCount('.admin-modal__frame', 0)
         ->assertSeeIn('.admin-bookings__row .admin-chip', adminLine('admin/shell.kit.statuses.cancelled'))
         ->assertNoJavaScriptErrors();
@@ -146,7 +154,7 @@ it('erases a customer from their page: refused while a booking is live, the book
         ->waitForText(adminLine('admin/customers.table.count', ['count' => '2', 'total' => '2']))
         ->click('.admin-customers__row:first-child .admin-customers__name')
         ->waitForText(adminLine('admin/customers.erasure.title'))
-        ->assertPathIs('/admin/customers/casey%40example.com')
+        ->assertPathIs(customersWalkPath())
         ->assertSeeIn('.admin-customer-danger__what', adminLine('admin/customers.erasure.what'));
 
     // A booking still to come: the dialog names it and says to cancel first, and offers no erasure.
@@ -196,7 +204,7 @@ it('reads the customer\'s tiles, books them from Book now with their fields fill
     $tile = fn (string $id): string => '.admin-customer-glance__figure--'.$id.' strong';
 
     $page = Admin::signedIn($this, 'luna', Admin::owner('luna'));
-    $page->navigate(Admin::url('luna', '/customers/casey%40example.com'))
+    $page->navigate(Admin::url('luna', substr(customersWalkPath(), 6)))
         ->waitForText(adminLine('admin/customers.tiles.title'))
         ->assertSeeIn($tile('upcoming'), '1')
         ->assertSeeIn($tile('completed'), '1')
@@ -228,7 +236,7 @@ it('reads the customer\'s tiles, books them from Book now with their fields fill
         ->click('.admin-wizard-create')
         ->waitForText(adminLine(NewBookingController::CREATED))
         ->assertCount('.admin-wizard', 0)
-        ->assertPathIs('/admin/customers/casey%40example.com')
+        ->assertPathIs(customersWalkPath())
         ->assertSeeIn($tile('upcoming'), '2')
         ->assertSeeIn('.admin-bookings__count', adminLine('admin/bookings.table.count', ['count' => '4', 'total' => '4']))
         ->assertNoJavaScriptErrors();
@@ -240,14 +248,14 @@ it('saves the customer\'s profile from the Profile card, the head showing the ta
     customersWalkBooking('Casey Customer', 'casey@example.com', athensDaysOn(5));
 
     $page = Admin::signedIn($this, 'luna', Admin::owner('luna'));
-    $page->navigate(Admin::url('luna', '/customers/casey%40example.com'))
+    $page->navigate(Admin::url('luna', substr(customersWalkPath(), 6)))
         ->waitForText(adminLine('admin/customers.profile.title'))
         ->assertCount('.admin-customer-head__chips', 0)
         ->type('#customer-tags', 'VIP, colour, vip')
         ->select('#customer-language', 'el')
         ->click('.admin-customer-profile__save')
         ->waitForText(adminLine('admin/customers.flashes.profile_saved'))
-        ->assertPathIs('/admin/customers/casey%40example.com')
+        ->assertPathIs(customersWalkPath())
         ->assertValue('#customer-tags', 'VIP, colour')
         ->assertValue('#customer-language', 'el')
         ->assertSeeIn('.admin-customer-head__chips', 'VIP')

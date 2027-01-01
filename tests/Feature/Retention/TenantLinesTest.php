@@ -402,14 +402,14 @@ function tenantSweepPast(Tenant $tenant): array
 /**
  * What the sweep printed for one schema whose lines moved the counts given, in the lines' order.
  *
- * @param  array{int, int, int, int, int, int, int, int}  $counts
+ * @param  array{int, int, int, int, int, int, int, int, int}  $counts
  * @return list<string>
  */
 function tenantSweepPrinted(string $schema, array $counts): array
 {
     $printed = [];
 
-    foreach (['bookings', 'booking_meta', 'audit_log', 'bookings', 'customer_links', 'customer_sessions', 'customer_profiles', 'customer_notes'] as $index => $table) {
+    foreach (['bookings', 'booking_meta', 'audit_log', 'bookings', 'customer_links', 'customer_sessions', 'customer_profiles', 'customer_notes', 'customers'] as $index => $table) {
         $printed[] = sprintf('%s.%s: %d %s swept.', $schema, $table, $counts[$index], $counts[$index] === 1 ? 'row' : 'rows');
     }
 
@@ -452,15 +452,15 @@ it('runs the tenant lines after the central ones, every line over each schema in
 
     expect($swept)->toBe(['code' => 0, 'output' => implode("\n", [
         ...TENANT_SWEEP_CENTRAL,
-        ...tenantSweepPrinted('tenant_luna', [1, 0, 1, 1, 1, 1, 0, 0]),
-        ...tenantSweepPrinted('tenant_bravo', [1, 0, 1, 1, 1, 1, 0, 0]),
-        ...tenantSweepPrinted('tenant_aria', [1, 0, 1, 1, 1, 1, 0, 0]),
+        ...tenantSweepPrinted('tenant_luna', [1, 0, 1, 1, 1, 1, 0, 0, 1]),
+        ...tenantSweepPrinted('tenant_bravo', [1, 0, 1, 1, 1, 1, 0, 0, 1]),
+        ...tenantSweepPrinted('tenant_aria', [1, 0, 1, 1, 1, 1, 0, 0, 1]),
         ...TENANT_SWEEP_STRANDED,
     ])])
         ->and(tenantSweepLogged($this->log))->toBe([
-            'info "luna" "bookings" 1', 'info "luna" "booking_meta" 0', 'info "luna" "audit_log" 1', 'info "luna" "bookings" 1', 'info "luna" "customer_links" 1', 'info "luna" "customer_sessions" 1', 'info "luna" "customer_profiles" 0', 'info "luna" "customer_notes" 0',
-            'info "bravo" "bookings" 1', 'info "bravo" "booking_meta" 0', 'info "bravo" "audit_log" 1', 'info "bravo" "bookings" 1', 'info "bravo" "customer_links" 1', 'info "bravo" "customer_sessions" 1', 'info "bravo" "customer_profiles" 0', 'info "bravo" "customer_notes" 0',
-            'info "aria" "bookings" 1', 'info "aria" "booking_meta" 0', 'info "aria" "audit_log" 1', 'info "aria" "bookings" 1', 'info "aria" "customer_links" 1', 'info "aria" "customer_sessions" 1', 'info "aria" "customer_profiles" 0', 'info "aria" "customer_notes" 0',
+            'info "luna" "bookings" 1', 'info "luna" "booking_meta" 0', 'info "luna" "audit_log" 1', 'info "luna" "bookings" 1', 'info "luna" "customer_links" 1', 'info "luna" "customer_sessions" 1', 'info "luna" "customer_profiles" 0', 'info "luna" "customer_notes" 0', 'info "luna" "customers" 1',
+            'info "bravo" "bookings" 1', 'info "bravo" "booking_meta" 0', 'info "bravo" "audit_log" 1', 'info "bravo" "bookings" 1', 'info "bravo" "customer_links" 1', 'info "bravo" "customer_sessions" 1', 'info "bravo" "customer_profiles" 0', 'info "bravo" "customer_notes" 0', 'info "bravo" "customers" 1',
+            'info "aria" "bookings" 1', 'info "aria" "booking_meta" 0', 'info "aria" "audit_log" 1', 'info "aria" "bookings" 1', 'info "aria" "customer_links" 1', 'info "aria" "customer_sessions" 1', 'info "aria" "customer_profiles" 0', 'info "aria" "customer_notes" 0', 'info "aria" "customers" 1',
         ])
         ->and(array_slice($this->log->records, 0, 7))->toBe(array_map(
             fn (string $table): array => ['level' => 'info', 'message' => 'Retention sweep', 'context' => ['table' => $table, 'count' => 0]],
@@ -517,6 +517,7 @@ it('runs each tenant line as one statement in a transaction of its own over its 
         'begin', 'delete from '.$name.'.customer_sessions', 'commit',
         'begin', 'delete from '.$name.'.customer_profiles', 'commit',
         'begin', 'delete from '.$name.'.customer_notes', 'commit',
+        'begin', 'delete from '.$name.'.customers', 'commit',
     ];
 
     // The stranded rows follow the tenant lines: the lapsed subscribers read by the rows due a
@@ -542,8 +543,8 @@ it('sweeps nothing a second time in the same instant, every tenant line counting
 
     expect(tenantSweepAt('2026-11-02 09:00:00')['code'])->toBe(0)
         ->and(tenantSweepLogged($this->log))->toBe([
-            'info "luna" "bookings" 0', 'info "luna" "booking_meta" 0', 'info "luna" "audit_log" 0', 'info "luna" "bookings" 0', 'info "luna" "customer_links" 0', 'info "luna" "customer_sessions" 0', 'info "luna" "customer_profiles" 0', 'info "luna" "customer_notes" 0',
-            'info "bravo" "bookings" 0', 'info "bravo" "booking_meta" 0', 'info "bravo" "audit_log" 0', 'info "bravo" "bookings" 0', 'info "bravo" "customer_links" 0', 'info "bravo" "customer_sessions" 0', 'info "bravo" "customer_profiles" 0', 'info "bravo" "customer_notes" 0',
+            'info "luna" "bookings" 0', 'info "luna" "booking_meta" 0', 'info "luna" "audit_log" 0', 'info "luna" "bookings" 0', 'info "luna" "customer_links" 0', 'info "luna" "customer_sessions" 0', 'info "luna" "customer_profiles" 0', 'info "luna" "customer_notes" 0', 'info "luna" "customers" 0',
+            'info "bravo" "bookings" 0', 'info "bravo" "booking_meta" 0', 'info "bravo" "audit_log" 0', 'info "bravo" "bookings" 0', 'info "bravo" "customer_links" 0', 'info "bravo" "customer_sessions" 0', 'info "bravo" "customer_profiles" 0', 'info "bravo" "customer_notes" 0', 'info "bravo" "customers" 0',
         ])
         ->and(DB::table('tenant_luna.bookings')->where('id', $past['erased'])->value('customer_email'))->toBeNull();
 
@@ -582,8 +583,8 @@ it('stops at a tenant line that throws, the earlier lines\' work in that schema 
 
     expect(tenantSweepAt('2026-11-03 09:00:00')['code'])->toBe(0)
         ->and(tenantSweepLogged($this->log))->toBe([
-            'info "luna" "bookings" 0', 'info "luna" "booking_meta" 0', 'info "luna" "audit_log" 0', 'info "luna" "bookings" 0', 'info "luna" "customer_links" 1', 'info "luna" "customer_sessions" 1', 'info "luna" "customer_profiles" 0', 'info "luna" "customer_notes" 0',
-            'info "bravo" "bookings" 1', 'info "bravo" "booking_meta" 0', 'info "bravo" "audit_log" 1', 'info "bravo" "bookings" 1', 'info "bravo" "customer_links" 1', 'info "bravo" "customer_sessions" 1', 'info "bravo" "customer_profiles" 0', 'info "bravo" "customer_notes" 0',
+            'info "luna" "bookings" 0', 'info "luna" "booking_meta" 0', 'info "luna" "audit_log" 0', 'info "luna" "bookings" 0', 'info "luna" "customer_links" 1', 'info "luna" "customer_sessions" 1', 'info "luna" "customer_profiles" 0', 'info "luna" "customer_notes" 0', 'info "luna" "customers" 1',
+            'info "bravo" "bookings" 1', 'info "bravo" "booking_meta" 0', 'info "bravo" "audit_log" 1', 'info "bravo" "bookings" 1', 'info "bravo" "customer_links" 1', 'info "bravo" "customer_sessions" 1', 'info "bravo" "customer_profiles" 0', 'info "bravo" "customer_notes" 0', 'info "bravo" "customers" 1',
         ]);
 });
 
@@ -632,11 +633,11 @@ function tenantSweepAddresses(Tenant $tenant, string $table): array
 it('removes a profile and its notes with the last booking that carried the address, in the run that takes that booking\'s customer, and keeps those of an address a booking still carries', function () {
     $old = new DateTimeImmutable('2024-01-01 09:00:00', new DateTimeZone('UTC'));
     $last = tenantSweepRow($this->luna, 'bookings', 'completed', $old);
-    DB::table('tenant_luna.bookings')->where('id', $last)->update(['customer_email' => 'old@example.com']);
+    DB::table('tenant_luna.bookings')->where('id', $last)->update(['customer_name' => 'Casey Customer', 'customer_email' => 'old@example.com', 'customer_id' => null]);
     $kept = tenantSweepRow($this->luna, 'bookings', 'completed', $old);
-    DB::table('tenant_luna.bookings')->where('id', $kept)->update(['customer_email' => 'kept@example.com']);
+    DB::table('tenant_luna.bookings')->where('id', $kept)->update(['customer_name' => 'Casey Customer', 'customer_email' => 'kept@example.com', 'customer_id' => null]);
     $recent = tenantSweepRow($this->luna, 'bookings', 'confirmed', new DateTimeImmutable('2026-11-01 09:00:00', new DateTimeZone('UTC')));
-    DB::table('tenant_luna.bookings')->where('id', $recent)->update(['customer_email' => 'kept@example.com']);
+    DB::table('tenant_luna.bookings')->where('id', $recent)->update(['customer_name' => 'Casey Customer', 'customer_email' => 'kept@example.com', 'customer_id' => null]);
 
     // gone@ is an address no booking carries any more, one erased before this run.
     foreach (['old@example.com', 'kept@example.com', 'gone@example.com'] as $email) {

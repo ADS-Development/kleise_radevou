@@ -17,7 +17,7 @@ use Tests\TestCase;
 pest()->use(DatabaseTruncation::class);
 
 /*
- * The export of one customer's data from their page, through GET /admin/customers/{email}/export:
+ * The export of one customer's data from their page, through GET /admin/customers/{customer}/export:
  * one JSON document in UTF-8, downloaded as customer-{slug}-{date}.json with the tenant's today,
  * holding every booking of the address as citext compares it in any status and nothing of another
  * address, no hash, token, sealed value or serial id; one customer_exported trail row per booking,
@@ -500,7 +500,7 @@ it('matches the address as the customer\'s page and its erasure match it, on the
 
     expect($routes->getByName('admin.customers.export')?->wheres)->toBe($routes->getByName('admin.customers.show')?->wheres)
         ->and($routes->getByName('admin.customers.export')?->wheres)->toBe($routes->getByName('admin.customers.erase')?->wheres)
-        ->and($routes->getByName('admin.customers.export')?->uri())->toBe('admin/customers/{email}/export');
+        ->and($routes->getByName('admin.customers.export')?->uri())->toBe('admin/customers/{customer}/export');
 });
 
 it('carries the address\'s profile and its notes, oldest first, each instant on the tenant\'s clock and each author by the name they wrote under, and nothing of another address\'s', function () {

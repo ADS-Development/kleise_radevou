@@ -79,7 +79,7 @@ function customersBooking(string $email, string $name, array $starts, ?string $p
 /**
  * A customer as plain fields, the visits spelled in UTC.
  *
- * @return array{email: string, names: list<string>, phones: list<string>, first: string, last: ?string, bookings: int, upcoming: int, completed: int, no_shows: int, cancelled: int}
+ * @return array{email: ?string, names: list<string>, phones: list<string>, first: ?string, last: ?string, bookings: int, upcoming: int, completed: int, no_shows: int, cancelled: int}
  */
 function customersPlain(CustomerRecord $customer): array
 {
@@ -87,7 +87,7 @@ function customersPlain(CustomerRecord $customer): array
         'email' => $customer->email,
         'names' => $customer->names,
         'phones' => $customer->phones,
-        'first' => $customer->firstVisit->format(DateTimeInterface::RFC3339),
+        'first' => $customer->firstVisit?->format(DateTimeInterface::RFC3339),
         'last' => $customer->lastVisit?->format(DateTimeInterface::RFC3339),
         'bookings' => $customer->bookings,
         'upcoming' => $customer->upcoming,
@@ -100,7 +100,7 @@ function customersPlain(CustomerRecord $customer): array
 /**
  * The page the reader answers for a filter, each customer as its plain fields.
  *
- * @return array{total: int, customers: list<array{email: string, names: list<string>, phones: list<string>, first: string, last: ?string, bookings: int, upcoming: int, completed: int, no_shows: int, cancelled: int}>}
+ * @return array{total: int, customers: list<array{email: ?string, names: list<string>, phones: list<string>, first: ?string, last: ?string, bookings: int, upcoming: int, completed: int, no_shows: int, cancelled: int}>}
  */
 function customersRead(CustomerFilter $filter = new CustomerFilter): array
 {
@@ -113,11 +113,19 @@ function customersRead(CustomerFilter $filter = new CustomerFilter): array
  * The addresses a search answers, searching the columns given.
  *
  * @param  list<string>  $columns
- * @return list<string>
+ * @return list<?string>
  */
 function customersFound(string $search, array $columns): array
 {
     return array_column(customersRead((new CustomerFilter(search: $search))->searchingIn($columns))['customers'], 'email');
+}
+
+/** The page of luna's one customer. */
+function customersOnlyUrl(): string
+{
+    $id = DB::table('tenant_luna.customers')->value('id');
+
+    return CustomerPayload::url(is_int($id) ? $id : throw new LogicException('Luna has no customer.'));
 }
 
 /**
@@ -160,7 +168,7 @@ it('counts the tiles of a customer against now: upcoming in confirmed, awaiting 
     // An hour on, the 12:30 booking has passed: it leaves Upcoming and becomes the last visit.
     customersNow('2026-11-12 13:30');
 
-    expect($tiles(customersPlain(app(CustomerRecords::class)->one(LunaFixture::tenant(), 'casey@example.com') ?? throw new LogicException('casey'))))
+    expect($tiles(customersPlain(app(CustomerRecords::class)->named(LunaFixture::tenant(), 'casey@example.com') ?? throw new LogicException('casey'))))
         ->toBe(['email' => 'casey@example.com', 'last' => '2026-11-12T10:30:00+00:00', 'bookings' => 12, 'upcoming' => 2, 'completed' => 1, 'no_shows' => 1, 'cancelled' => 2]);
 
     $this->actingAs(customersOwner())->get(tenantUrl('luna', '/admin/customers/casey%40example.com'))
@@ -306,7 +314,7 @@ it('reads one customer by an address as citext compares it, and none for an addr
     customersBooking('Casey@Example.com', 'Casey C.', ['2026-11-03 10:00']);
     customersBooking('casey@example.com', 'Casey Customer', ['2026-11-20 10:00']);
     customersBooking('a/b@example.test', 'Slash Customer', ['2026-11-04 10:00']);
-    $one = fn (string $email): ?array => ($customer = app(CustomerRecords::class)->one(LunaFixture::tenant(), $email)) === null ? null : customersPlain($customer);
+    $one = fn (string $email): ?array => ($customer = app(CustomerRecords::class)->named(LunaFixture::tenant(), $email)) === null ? null : customersPlain($customer);
 
     expect($one('CASEY@EXAMPLE.COM'))->toBe(['email' => 'casey@example.com', 'names' => ['Casey Customer', 'Casey C.'], 'phones' => ['+30 210 7654321'], 'first' => '2026-11-03T08:00:00+00:00', 'last' => null, 'bookings' => 2, 'upcoming' => 2, 'completed' => 0, 'no_shows' => 0, 'cancelled' => 0])
         ->and($one('a/b@example.test')['names'] ?? null)->toBe(['Slash Customer'])
@@ -329,8 +337,8 @@ it('leaves an erased booking out of its customer, out of the count and out of ev
         ]])
         ->and(customersFound('Casey C.', ['customer_name']))->toBe([])
         ->and(customersFound('Dee', ['customer_name', 'customer_email']))->toBe([])
-        ->and(app(CustomerRecords::class)->one(LunaFixture::tenant(), 'dee@example.test'))->toBeNull()
-        ->and(app(CustomerRecords::class)->one(LunaFixture::tenant(), 'casey@example.com')?->bookings)->toBe(1);
+        ->and(app(CustomerRecords::class)->named(LunaFixture::tenant(), 'dee@example.test'))->toBeNull()
+        ->and(app(CustomerRecords::class)->named(LunaFixture::tenant(), 'casey@example.com')?->bookings)->toBe(1);
 
     $this->actingAs(customersOwner())->get(tenantUrl('luna', '/admin/customers'))
         ->assertOk()
@@ -350,24 +358,25 @@ it('renders the list through the payload class with the query read back from the
     customersBooking('Casey@Example.com', 'Casey C.', ['2026-11-03 10:00'], '+30 210 1111111', 'cancelled');
     customersBooking('casey@example.com', 'Casey Customer', ['2026-11-20 10:00'], '+30 210 2222222');
     customersBooking('ada@example.test', 'Ada North', ['2026-12-01 10:00'], null);
+    $ids = DB::table('tenant_luna.customers')->selectRaw('id, lower(email::text) as address')->pluck('id', 'address')->all();
 
     $this->actingAs(customersOwner())->get(tenantUrl('luna', '/admin/customers'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('Customers')
             ->where('filters', ['search' => '', 'page' => 1])
-            ->where('searchable', ['customer_name', 'customer_email'])
+            ->where('searchable', ['customer_name', 'customer_email', 'customer_phone'])
             ->where('customers.total', 2)->where('customers.page', 1)->where('customers.page_size', 25)
             ->where('customers.rows', [
                 [
-                    'name' => 'Ada North', 'names' => ['Ada North'], 'email' => 'ada@example.test', 'phones' => [],
+                    'id' => $ids['ada@example.test'], 'name' => 'Ada North', 'names' => ['Ada North'], 'email' => 'ada@example.test', 'phones' => [],
                     'first_visit' => '2026-12-01T08:00:00+00:00', 'last_visit' => null,
-                    'bookings' => 1, 'upcoming' => 1, 'completed' => 0, 'no_shows' => 0, 'cancelled' => 0, 'url' => '/admin/customers/ada%40example.test', 'tags' => [], 'blocked' => false,
+                    'bookings' => 1, 'upcoming' => 1, 'completed' => 0, 'no_shows' => 0, 'cancelled' => 0, 'url' => CustomerPayload::url($ids['ada@example.test']), 'tags' => [], 'blocked' => false,
                 ],
                 [
-                    'name' => 'Casey Customer', 'names' => ['Casey Customer', 'Casey C.'], 'email' => 'casey@example.com',
+                    'id' => $ids['casey@example.com'], 'name' => 'Casey Customer', 'names' => ['Casey Customer', 'Casey C.'], 'email' => 'casey@example.com',
                     'phones' => ['+30 210 2222222', '+30 210 1111111'],
                     'first_visit' => '2026-11-03T08:00:00+00:00', 'last_visit' => null,
-                    'bookings' => 2, 'upcoming' => 1, 'completed' => 0, 'no_shows' => 0, 'cancelled' => 1, 'url' => '/admin/customers/casey%40example.com', 'tags' => [], 'blocked' => false,
+                    'bookings' => 2, 'upcoming' => 1, 'completed' => 0, 'no_shows' => 0, 'cancelled' => 1, 'url' => CustomerPayload::url($ids['casey@example.com']), 'tags' => [], 'blocked' => false,
                 ],
             ])
             ->where('nav.6', ['key' => 'customers', 'label' => navLabel('customers'), 'url' => '/admin/customers', 'group' => navLabel('groups.business'), 'pending' => null, 'current' => true])
@@ -407,15 +416,15 @@ it('reads a search that is not UTF-8 or holds a NUL as no search on the list and
 
 it('withholds the email and the phones from a viewer without manageBookings exactly where the whitelist class names their columns contact', function () {
     customersBooking('hidden@example.test', 'Ada North', ['2026-11-03 10:00']);
-    $customer = app(CustomerRecords::class)->one(LunaFixture::tenant(), 'hidden@example.test');
+    $customer = app(CustomerRecords::class)->named(LunaFixture::tenant(), 'hidden@example.test');
     assert($customer instanceof CustomerRecord);
     $viewer = array_keys(CustomerPayload::admin($customer, false, CustomerProfile::none()));
     $manager = array_keys(CustomerPayload::admin($customer, true, CustomerProfile::none()));
     sort($viewer);
     sort($manager);
 
-    expect($viewer)->toBe(['blocked', 'bookings', 'cancelled', 'completed', 'first_visit', 'last_visit', 'name', 'names', 'no_shows', 'tags', 'upcoming', 'url'])
-        ->and($manager)->toBe(['blocked', 'bookings', 'cancelled', 'completed', 'email', 'first_visit', 'last_visit', 'name', 'names', 'no_shows', 'phones', 'tags', 'upcoming', 'url'])
+    expect($viewer)->toBe(['blocked', 'bookings', 'cancelled', 'completed', 'first_visit', 'id', 'last_visit', 'name', 'names', 'no_shows', 'tags', 'upcoming', 'url'])
+        ->and($manager)->toBe(['blocked', 'bookings', 'cancelled', 'completed', 'email', 'first_visit', 'id', 'last_visit', 'name', 'names', 'no_shows', 'phones', 'tags', 'upcoming', 'url'])
         ->and(array_keys(array_intersect(CustomerPayload::COLUMNS, BookingPayload::CONTACT)))->toBe(['email', 'phones'])
         ->and(array_values(array_unique(CustomerPayload::COLUMNS)))->toBe(['customer_name', 'customer_email', 'customer_phone']);
 });
@@ -458,7 +467,7 @@ it('renders an address\'s page as citext matches it, headed by the most recent n
             ->where('customer.names', ['Casey Customer', 'Casey C.'])
             ->where('customer.email', 'casey@example.com')
             ->where('customer.bookings', 3)
-            ->where('customer.url', '/admin/customers/casey%40example.com')
+            ->where('customer.url', customersOnlyUrl())
             ->where('bookings.total', 3)->where('bookings.page', 1)->where('bookings.page_size', 25)
             ->where('bookings.rows', fn (Collection $rows): bool => $rows->pluck('uuid')->all() === [$latest, $chain, $first])
             ->where('bookings.rows.0.customer_email', 'casey@example.com')
@@ -476,11 +485,11 @@ it('renders an address\'s page as citext matches it, headed by the most recent n
         ->assertInertia(fn (Assert $page) => $page->where('bookings.page', 1)->has('bookings.rows', 3));
 });
 
-it('admits a slash before the at sign, the address rule of the hold admitting one, its page linked with the slash encoded', function () {
+it('admits a slash before the at sign, the address rule of the hold admitting one, its page still opened by the address, the slash encoded', function () {
     customersBooking('a/b@example.test', 'Slash Customer', ['2026-11-03 10:00']);
 
     $this->actingAs(customersOwner())->get(tenantUrl('luna', '/admin/customers'))
-        ->assertInertia(fn (Assert $page) => $page->where('customers.rows.0.url', '/admin/customers/a%2Fb%40example.test'));
+        ->assertInertia(fn (Assert $page) => $page->where('customers.rows.0.url', customersOnlyUrl()));
 
     $this->get(tenantUrl('luna', '/admin/customers/a%2Fb%40example.test'))
         ->assertOk()
