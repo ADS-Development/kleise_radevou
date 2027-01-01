@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { classify, type Notice } from './api';
+import { classifyRead, type Notice } from './api';
 import { dayShown, type Availability, type AvailabilityDay } from './availability';
 import { BackIcon, OnwardIcon } from './icons';
 import { NoticeRegion } from './NoticeRegion';
+import { RetryRead } from './RetryRead';
 import { periodOf, periodsOf, type Period, type PeriodName } from './periods';
 import { ZoneLine } from './Summary';
 import { formatDay, formatDayFace, formatTime, wallClockOf } from './time';
@@ -120,6 +121,7 @@ export function WhenStep({ timezone, availability, window, selectedDay, chosenSt
         <div className="kr-booking__step" aria-busy={availability.isFetching}>
             <NoticeRegion notice={primary} />
             <NoticeRegion notice={stale} />
+            <RetryRead data={availability.data} error={availability.error} />
             <SlotList
                 timezone={timezone}
                 availability={availability}
@@ -151,7 +153,7 @@ export function useListNotices(availability: AvailabilityState, lead: Notice | n
     const { data, error } = availability;
     const failed = error !== null && error !== undefined;
     const empty = data === undefined;
-    const failureNotice = useMemo<Notice | null>(() => (failed && empty ? classify(error) : null), [failed, empty, error]);
+    const failureNotice = useMemo<Notice | null>(() => (failed && empty ? classifyRead(error) : null), [failed, empty, error]);
 
     return { primary: lead ?? failureNotice, stale: failed && !empty ? STALE_NOTICE : null };
 }

@@ -80,6 +80,9 @@ export const TRANSPORT_SENTENCE: LineKey = 'wire.transport';
  */
 export const UNWORDED_SENTENCE: LineKey = 'wire.unworded';
 
+/** The same for a list that was asked for and did not come, where nothing was being done. */
+export const UNREAD_SENTENCE: LineKey = 'wire.unread';
+
 export const MAX_ATTEMPTS = 3;
 
 /**
@@ -206,6 +209,16 @@ export function classify(error: unknown): Notice {
     const tone = error.status >= 500 ? 'alert' : 'polite';
 
     return error.detail === null ? { key: UNWORDED_SENTENCE, tone } : { text: error.detail, tone };
+}
+
+/**
+ * The same for a read: an answer that carried no sentence says that something did not load rather
+ * than that something was not done.
+ */
+export function classifyRead(error: unknown): Notice {
+    const notice = classify(error);
+
+    return 'key' in notice && notice.key === UNWORDED_SENTENCE ? { ...notice, key: UNREAD_SENTENCE } : notice;
 }
 
 /**
