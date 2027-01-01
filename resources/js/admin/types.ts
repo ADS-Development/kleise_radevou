@@ -224,6 +224,7 @@ export type HomeStrings = {
         rescheduled: { customer: string; user: string; removed: string; support: string; support_removed: string; system: string };
         completed: StaffShapes;
         no_show: StaffShapes;
+        reopened: StaffShapes;
         expired: { approval: string; checkout: string; payment: string; other: string };
         customer_erased: string;
         customer_exported: string;
@@ -239,6 +240,7 @@ export type HomeStrings = {
             rescheduled: { customer: string; user: string; removed: string; support: string; support_removed: string; system: string };
             completed: StaffShapes;
             no_show: StaffShapes;
+            reopened: StaffShapes;
             expired: { approval: string; checkout: string; payment: string; other: string };
             unknown: string;
         };
@@ -457,13 +459,14 @@ export type CalendarStrings = {
     validation: { colour_by: string };
 };
 
-/** The five actions the dialog's bar knows by name, each a key of a group of the bookings section. */
+/** The six actions the dialog's bar knows by name, each a key of a group of the bookings section. */
 type BookingActionWords = {
     approve: string;
     reject: string;
     cancel: string;
     complete: string;
     no_show: string;
+    reopen: string;
 };
 
 /**
@@ -634,6 +637,7 @@ export type BookingsStrings = {
             rejected: string;
             completed: string;
             no_show: string;
+            reopened: string;
             rescheduled: string;
             customer_erased: string;
             customer_exported: string;
@@ -662,6 +666,7 @@ export type BookingsStrings = {
         cancelled: string;
         completed: string;
         no_show: string;
+        reopened: string;
         moved: string;
     };
 };
@@ -882,7 +887,7 @@ export type ServicesStrings = {
         needs_name: string;
     };
     staff: { title: string; ticked: string; inactive: string; window: string; no_hours: string; read_only: string; edit_hours: string; see_hours: string };
-    danger: { title: string; delete: string; deleting: string; deactivate: string; deactivating: string };
+    danger: { title: string; delete: string; deleting: string; deactivate: string; deactivating: string; ask: string; warning: string; pending: string };
     validation: {
         name: string;
         description: string;
@@ -1014,6 +1019,9 @@ export type StaffStrings = {
         deleting: string;
         deactivate: string;
         deactivating: string;
+        ask: string;
+        warning: string;
+        pending: string;
     };
     view: {
         email: string;

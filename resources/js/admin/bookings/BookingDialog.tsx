@@ -71,6 +71,7 @@ const ACTIONS: Readonly<Record<string, BookingsKey>> = {
     rejected: 'trail.actions.rejected',
     completed: 'trail.actions.completed',
     no_show: 'trail.actions.no_show',
+    reopened: 'trail.actions.reopened',
     rescheduled: 'trail.actions.rescheduled',
     customer_erased: 'trail.actions.customer_erased',
     customer_exported: 'trail.actions.customer_exported',

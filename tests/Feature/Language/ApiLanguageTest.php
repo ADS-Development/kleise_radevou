@@ -356,6 +356,8 @@ it('walks every key of api.php in Greek under lang=el, each detail the Greek lin
         'envelope.not_rejectable' => $refusal(TransitionRefusal::NotRejectable),
         'envelope.not_confirmed' => $refusal(TransitionRefusal::NotConfirmed),
         'envelope.too_early' => $refusal(TransitionRefusal::TooEarly),
+        'envelope.not_marked' => $refusal(TransitionRefusal::NotMarked),
+        'envelope.slot_taken' => $refusal(TransitionRefusal::SlotTaken),
         'status.bad_request' => fn (): never => throw new BadRequestHttpException,
         'status.unauthenticated' => fn (): never => throw new AuthenticationException,
         'status.forbidden' => fn (): never => throw new AccessDeniedHttpException,

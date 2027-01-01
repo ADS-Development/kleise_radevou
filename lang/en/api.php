@@ -40,6 +40,8 @@ return [
         'not_rejectable' => 'That request is not waiting to be rejected any more.',
         'not_confirmed' => 'Only a confirmed booking can be marked completed or a no-show.',
         'too_early' => 'That booking has not started yet, so it cannot be marked completed or a no-show.',
+        'not_marked' => 'That booking is not marked completed or a no-show, so there is nothing to undo.',
+        'slot_taken' => 'Another booking has taken that time since, so this one cannot go back to confirmed.',
         'unaccepted_warning' => 'That time is outside the staff member\'s working hours or on a closure. Confirm the warning to move the booking there anyway.',
         'blocked' => 'Booking online is not available.',
     ],

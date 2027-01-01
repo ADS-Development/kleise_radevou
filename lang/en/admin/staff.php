@@ -41,7 +41,8 @@
  * megabytes in words, by StaffPhotoRequest::MAX_KILOBYTES), an empty catalog, an inactive service
  * (:service), Save, its busy word and why it is disabled.
  *
- * danger is the Danger zone: its title, the delete with its busy word and the remedy with its; the
+ * danger is the Danger zone: its title, the delete with its busy word and the remedy with its, and
+ * the confirm a delete asks first, its question, its warning and its line while it is in flight; the
  * implicit member's zone reads refusals.implicit.
  *
  * view is the read-only page without the staff feature: the facts' labels and the words for a fact
@@ -174,6 +175,9 @@ return [
         'deleting' => 'Deleting',
         'deactivate' => 'Deactivate them instead',
         'deactivating' => 'Deactivating',
+        'ask' => 'Delete this staff member?',
+        'warning' => 'Their hours and closures are deleted with them. This cannot be undone.',
+        'pending' => 'The deletion is on its way. This closes as soon as the server answers.',
     ],
     'view' => [
         'email' => 'Email',

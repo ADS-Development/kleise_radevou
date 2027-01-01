@@ -529,11 +529,11 @@ it('reads every sentence a Recent activity row can be spelled by in Greek throug
         $read++;
     }
 
-    // The table's own count: 94 sentences, the activity group's 98 leaves less its title, its
+    // The table's own count: 102 sentences, the activity group's 106 leaves less its title, its
     // empty line, its link and its row's layout, each read once.
     expect($read)->toBe(count(HomeActivity::sentences()))
         ->and($read)->toBe(count(Arr::dot((array) __('admin/home.activity', [], 'el'))) - 4)
-        ->and($read)->toBe(94);
+        ->and($read)->toBe(102);
 });
 
 it('shows a user at el each shape of actor\'s row and an erased customer\'s in Greek, the row\'s key filled through the translator, the page carrying the Greek home section', function () {

@@ -209,6 +209,11 @@ final class PostgresBookingWriter implements BookingWriter
         BlockingItems::unblock($this->connection, [$this->lockedId()]);
     }
 
+    public function blockItems(): void
+    {
+        BlockingItems::block($this->connection, $this->lockedId());
+    }
+
     public function deleteItems(): void
     {
         $this->connection->affectingStatement(self::deleteItemsSql(), [$this->lockedId()]);

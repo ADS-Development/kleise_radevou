@@ -32,7 +32,7 @@ use LogicException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
- * The booking dialog's five actions under /admin: ordinary form posts, each calling its use case
+ * The booking dialog's six actions under /admin: ordinary form posts, each calling its use case
  * with the principal's actor, the signed-in user's or support's, and answering an Inertia redirect
  * back with a flash. None of them is gated by the subscription: the booking lifecycle never is.
  *
@@ -41,7 +41,7 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  * reassigned between the render and the press: the principal is read back by the session on this
  * request, and ApproverScope holds one without manageBookings to their own staff row. A press
  * outside that scope is a 403, the same answer the route gives a missing permission. Cancel,
- * complete and no-show declare manageBookings, which carries no scope.
+ * complete, no-show and reopen, which takes either back, declare manageBookings, which carries no scope.
  *
  * What the use case answers is the flash. Success is a sentence saying what happened, a key of
  * lang/{locale}/admin/bookings.php's flashes worded in the request's language, the user's; a
@@ -51,7 +51,7 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  * that asked, and the server's answer reaches it through the reload rather than through anything
  * the client assumed.
  *
- * The move is the sixth, under manageBookings as cancel is and answering its success as cancel
+ * The move is the seventh, under manageBookings as cancel is and answering its success as cancel
  * does. Its refusals are the manual booking's way rather than a flash, the envelope at its status,
  * MoveRefusal's code with what it names beside it (the segment, the rule, the crossings), because
  * the Move form and the drag have something better to do with them than show a sentence: put the
@@ -70,6 +70,8 @@ final readonly class BookingActionController
     public const string COMPLETED = 'admin/bookings.flashes.completed';
 
     public const string NO_SHOW = 'admin/bookings.flashes.no_show';
+
+    public const string REOPENED = 'admin/bookings.flashes.reopened';
 
     public const string MOVED = 'admin/bookings.flashes.moved';
 
@@ -114,6 +116,13 @@ final readonly class BookingActionController
         $principal = $this->signedIn($request);
 
         return $this->answer($request, $uuid, self::NO_SHOW, fn () => $this->transitions->markOutcome($this->current->get())->mark($uuid, BookingOutcome::NoShow, $principal->actor()));
+    }
+
+    public function reopen(Request $request, string $uuid): RedirectResponse
+    {
+        $principal = $this->signedIn($request);
+
+        return $this->answer($request, $uuid, self::REOPENED, fn () => $this->transitions->undoOutcome($this->current->get())->undo($uuid, $principal->actor()));
     }
 
     /**

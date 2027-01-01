@@ -93,6 +93,10 @@ final readonly class ErrorEnvelope
 
     public const string TOO_EARLY_DETAIL = 'api.envelope.too_early';
 
+    public const string NOT_MARKED_DETAIL = 'api.envelope.not_marked';
+
+    public const string SLOT_TAKEN_DETAIL = 'api.envelope.slot_taken';
+
     public const string UNACCEPTED_WARNING_DETAIL = 'api.envelope.unaccepted_warning';
 
     /** The hold's refusal of an address the business blocked from booking online. */
@@ -251,7 +255,9 @@ final readonly class ErrorEnvelope
             TransitionRefusal::NotApprovable,
             TransitionRefusal::NotRejectable,
             TransitionRefusal::NotConfirmed,
-            TransitionRefusal::TooEarly => 409,
+            TransitionRefusal::TooEarly,
+            TransitionRefusal::NotMarked,
+            TransitionRefusal::SlotTaken => 409,
             TransitionRefusal::WindowClosed => 403,
             TransitionRefusal::PaymentRequired => 402,
         };
@@ -277,6 +283,8 @@ final readonly class ErrorEnvelope
             TransitionRefusal::NotRejectable => self::NOT_REJECTABLE_DETAIL,
             TransitionRefusal::NotConfirmed => self::NOT_CONFIRMED_DETAIL,
             TransitionRefusal::TooEarly => self::TOO_EARLY_DETAIL,
+            TransitionRefusal::NotMarked => self::NOT_MARKED_DETAIL,
+            TransitionRefusal::SlotTaken => self::SLOT_TAKEN_DETAIL,
         };
     }
 

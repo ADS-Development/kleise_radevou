@@ -965,6 +965,7 @@ describe('the detail page', () => {
 
         render(propsWith({ kind: 'detail', id: 2 }));
         press(document.querySelector('.admin-staff-delete'));
+        press(document.querySelector('.admin-staff-delete-prompt__confirm'));
         const [, , remove] = lastVisit(inertia.delete);
         start(remove);
         fail(remove, { status: 409, data: { code: 'referenced', data: { detail: 'referenced-refusal-token' } } });
@@ -1342,6 +1343,7 @@ describe('the staff section', () => {
 
         render(propsWith({ kind: 'detail', id: 2 }));
         press(document.querySelector('.admin-staff-delete'));
+        press(document.querySelector('.admin-staff-delete-prompt__confirm'));
         const [, , removing] = lastVisit(inertia.delete);
         start(removing);
         expect(text('.admin-staff-delete')).toBe(staff.text('danger.deleting'));

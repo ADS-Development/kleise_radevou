@@ -101,6 +101,7 @@ return [
         'cancel' => 'Cancel booking',
         'complete' => 'Completed',
         'no_show' => 'No-show',
+        'reopen' => 'Undo',
     ],
     'busy' => [
         'approve' => 'Approving',
@@ -108,6 +109,7 @@ return [
         'cancel' => 'Cancelling',
         'complete' => 'Marking completed',
         'no_show' => 'Marking no-show',
+        'reopen' => 'Undoing',
     ],
     'reject' => [
         'title' => 'Reject this request',
@@ -234,6 +236,7 @@ return [
             'rejected' => 'Rejected',
             'completed' => 'Completed',
             'no_show' => 'Marked no-show',
+            'reopened' => 'Outcome undone',
             'rescheduled' => 'Rescheduled',
             'customer_erased' => 'Customer erased',
             'customer_exported' => 'Customer data exported',
@@ -285,6 +288,7 @@ return [
         'cancelled' => 'Booking cancelled.',
         'completed' => 'Booking marked completed.',
         'no_show' => 'Booking marked as a no-show.',
+        'reopened' => 'Booking confirmed again. Mark it once more when you are ready.',
         'moved' => 'Booking moved.',
     ],
 ];

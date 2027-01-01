@@ -92,6 +92,9 @@ describe('the action bar', () => {
         dialog(['cancel', 'complete', 'no-show'], onAct);
         expect(buttons()).toEqual([words.text('actions.cancel'), words.text('actions.complete'), words.text('actions.no_show')]);
 
+        dialog(['reopen'], onAct);
+        expect(buttons()).toEqual([words.text('actions.reopen')]);
+
         // A name the client does not know is still the server's decision, rendered verbatim.
         dialog(['refund'], onAct);
         expect(buttons()).toEqual(['refund']);

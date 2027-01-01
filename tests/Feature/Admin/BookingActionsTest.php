@@ -265,7 +265,7 @@ it('lists the actions allowed now from the facts the guards read, per booking an
         ->and(actionsShown($this, $owner, $lapsed))->toBe(['cancel'])
         ->and(actionsShown($this, $owner, $begun))->toBe(['cancel', 'complete', 'no-show'])
         ->and(actionsShown($this, $owner, $ahead))->toBe(['cancel'])
-        ->and(actionsShown($this, $owner, $completed))->toBe([]);
+        ->and(actionsShown($this, $owner, $completed))->toBe(['reopen']);
 });
 
 it('shows a booking awaiting its payment on the calendar, the list and the dialog with cancel offered and approve and reject absent, and refuses a decision pressed on it with the guard\'s sentence', function () {

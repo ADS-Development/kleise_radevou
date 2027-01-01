@@ -332,6 +332,7 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     Route::post('/bookings/{uuid}/cancel', [BookingActionController::class, 'cancel'])->whereUuid('uuid')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('bookings.cancel');
     Route::post('/bookings/{uuid}/no-show', [BookingActionController::class, 'noShow'])->whereUuid('uuid')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('bookings.no-show');
     Route::post('/bookings/{uuid}/complete', [BookingActionController::class, 'complete'])->whereUuid('uuid')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('bookings.complete');
+    Route::post('/bookings/{uuid}/reopen', [BookingActionController::class, 'reopen'])->whereUuid('uuid')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('bookings.reopen');
     // Home's To mark: a selection of bookings marked completed or a no-show at once, under the
     // same permission as the dialog's two buttons and ungated as they are.
     Route::post('/bookings/mark', MarkOutcomesController::class)->middleware(RequiresPermission::of(Permission::ManageBookings))->name('bookings.mark');
