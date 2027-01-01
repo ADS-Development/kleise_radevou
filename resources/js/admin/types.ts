@@ -824,6 +824,7 @@ export type ServicesStrings = {
         minutes_gap: string;
         online: string;
         not_online: string;
+        nobody: string;
     };
     modes: { free: string; online: string; onsite: string };
     timeouts: { expire: string; auto_approve: string };
@@ -983,6 +984,9 @@ export type StaffStrings = {
         status: string;
         online: string;
         online_help: string;
+        implicit_aside: string;
+        me_ask: string;
+        me_add: string;
         implicit_online_help: string;
         title: string;
         title_help: string;

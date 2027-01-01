@@ -68,8 +68,8 @@ const COLOUR: Service = { ...HAIRCUT, id: 9, name: 'Colour', duration_min: 60, p
 const PERM: Service = { ...HAIRCUT, id: 12, name: 'Perm', status: 'inactive' };
 
 const ROSTER: Member[] = [
-    { id: 1, name: 'Elena Papadaki', active: true, service_ids: [9], windows: [{ weekday: 1, start: '09:00', end: '13:00' }] },
-    { id: 2, name: 'Nikos Georgiou', active: false, service_ids: [7, 9], windows: [] },
+    { id: 1, name: 'Elena Papadaki', active: true, is_implicit: false, service_ids: [9], windows: [{ weekday: 1, start: '09:00', end: '13:00' }] },
+    { id: 2, name: 'Nikos Georgiou', active: false, is_implicit: false, service_ids: [7, 9], windows: [] },
 ];
 
 function propsWith(view: View, services: Service[], roster: Member[] = ROSTER, entitlements: string[] = ['staff'], categories: string[] = []): Record<string, unknown> {
@@ -214,6 +214,22 @@ describe('the catalog', () => {
 
         press(document.querySelector('.admin-services__row:nth-child(3) .admin-row-select'));
         expect(lastVisit(inertia.get)[0]).toBe('/admin/services/12');
+    });
+});
+
+describe('the business row beside a team', () => {
+    const BUSINESS: Member = { id: 5, name: 'Luna Studio', active: true, is_implicit: true, service_ids: [7, 9], windows: [] };
+
+    it('says on the list that nobody performs an active service only the business row is linked to, and offers the members alone to tick', () => {
+        render(propsWith({ kind: 'list' }, [HAIRCUT, COLOUR, PERM], [BUSINESS, ...ROSTER]));
+        expect([...document.querySelectorAll('.admin-services__nobody')].map((line) => line.textContent)).toEqual([words.text('table.nobody')]);
+        expect(document.querySelector('.admin-services__row:nth-child(1) .admin-services__nobody')).not.toBeNull();
+
+        render(propsWith({ kind: 'detail', id: 7 }, [HAIRCUT], [BUSINESS, ...ROSTER]));
+        expect(document.querySelectorAll('.admin-staff-checklist__tick')).toHaveLength(2);
+
+        render(propsWith({ kind: 'list' }, [HAIRCUT, COLOUR], [BUSINESS]));
+        expect(document.querySelector('.admin-services__nobody')).toBeNull();
     });
 });
 
@@ -489,7 +505,7 @@ describe('saving', () => {
     });
 
     it('starts a new service ticked to the roster\'s one row, which the server links it to, so an untouched checklist sends nothing and an untick is sent', () => {
-        const alone: Member[] = [{ id: 1, name: 'Luna Studio', active: true, service_ids: [7], windows: [] }];
+        const alone: Member[] = [{ id: 1, name: 'Luna Studio', active: true, is_implicit: true, service_ids: [7], windows: [] }];
         const landed: Member[] = [{ ...alone[0]!, service_ids: [7, 42] }];
 
         render(propsWith({ kind: 'create' }, [HAIRCUT], alone, ['staff']));

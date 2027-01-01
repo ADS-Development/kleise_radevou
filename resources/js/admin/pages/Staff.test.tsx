@@ -640,6 +640,33 @@ describe('the list screen', () => {
     });
 });
 
+describe('the business row beside a team', () => {
+    it('says on the business\'s own row that it takes no bookings while a member is active, and says nothing where none is', () => {
+        render(propsWith({ kind: 'detail', id: 1 }));
+        expect(text('.admin-staff-aside')).toContain(staff.text('form.implicit_aside'));
+
+        render(propsWith({ kind: 'detail', id: 1 }, [LUNA, NIKOS]));
+        expect(document.querySelector('.admin-staff-aside')).toBeNull();
+        render(propsWith({ kind: 'detail', id: 2 }));
+        expect(document.querySelector('.admin-staff-aside')).toBeNull();
+    });
+
+    it('offers the viewer, on a new member, to add themselves with the account they have, and offers it no more once a member is linked to them', () => {
+        render(propsWith({ kind: 'create' }));
+        expect(text('.admin-staff-me')).toContain(staff.text('form.me_ask'));
+
+        press(document.querySelector('.admin-staff-me__add'));
+        expect([value('#staff-name'), value('#staff-email'), value('#staff-user')]).toEqual(['Alex Owner', 'owner@luna.example', staff.text('form.user_option', { user: 'Alex Owner', address: 'owner@luna.example' })]);
+        expect(document.querySelector('.admin-staff-me')).toBeNull();
+
+        press(document.querySelector('.admin-staff-save'));
+        expect(inertia.post.mock.calls.at(-1)?.[1]).toMatchObject({ name: 'Alex Owner', email: 'owner@luna.example', user_id: 11 });
+
+        render(propsWith({ kind: 'create' }, [LUNA, { ...ELENA, user_id: 11 }]));
+        expect(document.querySelector('.admin-staff-me')).toBeNull();
+    });
+});
+
 describe('the detail page', () => {
     it('spaces a waiting state under its page header as the loaded form is spaced', () => {
         render(propsWith({ kind: 'detail', id: 99 }));

@@ -195,7 +195,9 @@ final readonly class StaffRecords
 
     /**
      * Inserts a member after the last one in the roster's order, with their links, and answers
-     * the id. The member starts with no pattern, their hours set on Shifts.
+     * the id. The member starts with no pattern, their hours set on Shifts, except the first
+     * active one: from then on the business's own row takes no bookings (BusinessRow), so that
+     * member starts on the business's usual hours and the shop stays as open as it was.
      *
      * @param  array<string, mixed>  $columns
      * @param  list<int>  $serviceIds
@@ -204,8 +206,13 @@ final readonly class StaffRecords
     {
         return $this->db->connection()->transaction(function () use ($tenant, $columns, $serviceIds): int {
             $sort = $this->table($tenant, 'staff')->max('sort');
+            $first = ($columns['status'] ?? 'active') === 'active' && ! $this->table($tenant, 'staff')->where('is_implicit', false)->where('status', 'active')->exists();
             $id = $this->table($tenant, 'staff')->insertGetId([...$columns, 'sort' => (is_int($sort) ? $sort : 0) + 1]);
             $this->services->replaceMemberServices($tenant, $id, $serviceIds);
+
+            if ($first) {
+                WeeklyPattern::replace($this->db->connection(), $tenant->schema_name.'.', $id, $this->week($tenant));
+            }
 
             return $id;
         });

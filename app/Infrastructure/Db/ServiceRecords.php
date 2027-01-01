@@ -155,7 +155,7 @@ final readonly class ServiceRecords
      * usual week, the windows of their pattern, in the roster's order. The section that renders
      * this decides whether it is shown at all; the rows are the rows.
      *
-     * @return list<array{id: int, name: string, active: bool, service_ids: list<int>, windows: list<array{weekday: int, start: string, end: string}>}>
+     * @return list<array{id: int, name: string, active: bool, is_implicit: bool, service_ids: list<int>, windows: list<array{weekday: int, start: string, end: string}>}>
      */
     public function roster(Tenant $tenant): array
     {
@@ -169,12 +169,13 @@ final readonly class ServiceRecords
 
         $roster = [];
 
-        foreach ($this->db->connection()->table($tenant->schema_name.'.staff')->orderBy('sort')->orderBy('id')->get(['id', 'name', 'status']) as $member) {
+        foreach ($this->db->connection()->table($tenant->schema_name.'.staff')->orderBy('sort')->orderBy('id')->get(['id', 'name', 'status', 'is_implicit']) as $member) {
             $id = self::int($member->id);
             $roster[] = [
                 'id' => $id,
                 'name' => self::string($member->name),
                 'active' => $member->status === 'active',
+                'is_implicit' => $member->is_implicit === true,
                 'service_ids' => $links[$id] ?? [],
                 'windows' => $patterns[$id]['windows'] ?? [],
             ];

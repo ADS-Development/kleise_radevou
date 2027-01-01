@@ -21,7 +21,9 @@ import { forgetting, onField } from './refusal';
  * none allowed, drawn and read in the Staff screen's words. Changing or removing a member, or
  * setting their hours, is that screen's, a line with its link says. The add comes back to Home
  * re-read, the list longer, the form blank again and the focus on its name, ready for the next
- * member. While the step is open with no member the footer offers Skip for now and no primary;
+ * member. While no member is linked to the viewer, the form offers them to add themselves, their
+ * name filled in and the add linked to their own user, so an owner who serves customers is a
+ * member with the one account they have. While the step is open with no member the footer offers Skip for now and no primary;
  * once a member exists, or the step was skipped, the wizard's Next, so a step closed with no
  * member can still be walked past. While the add is in flight the primary is busy, so the wizard
  * holds its other moves. A name typed or a service ticked counts as an unsaved edit.
@@ -33,7 +35,7 @@ export const TEAM_URL = '/admin/setup/team';
 /** The Staff screen, where a member is changed or removed. */
 const STAFF_SCREEN = '/admin/staff';
 
-type MemberRow = { id: number; name: string; service_ids: number[] };
+type MemberRow = { id: number; name: string; user_id: number | null; service_ids: number[] };
 
 type TeamData = { members: MemberRow[]; services: CatalogService[] };
 
@@ -43,13 +45,13 @@ export type TeamStepStrings = { name: string; help: string; empty: string; no_se
 type StepWords = Strings<KeysOf<TeamStepStrings>>;
 
 /** What the step's form asks for. */
-type Draft = { name: string; service_ids: number[] };
+type Draft = { name: string; user_id: number | null; service_ids: number[] };
 
-type DraftField = keyof Draft;
+type DraftField = 'name' | 'service_ids';
 
 const DRAWN: Record<string, DraftField> = { name: 'name', service_ids: 'service_ids' };
 
-const BLANK: Draft = { name: '', service_ids: [] };
+const BLANK: Draft = { name: '', user_id: null, service_ids: [] };
 
 /** The page as Home carries it to the step: the Staff screen's words, and setup with each step's fact. */
 type Props = SharedProps & { strings: { staff?: StaffStrings }; setup?: Setup };
@@ -60,7 +62,7 @@ export function TeamStep() {
     const staff = staffWordsOf(props.strings, useShell().language);
     const closed = props.setup?.steps.some((fact) => fact.key === 'team' && isClosed(fact)) ?? false;
 
-    return data === null ? null : <TeamPanel data={data} words={words} next={setup.text('next')} staff={staff} closed={closed} />;
+    return data === null ? null : <TeamPanel data={data} words={words} next={setup.text('next')} staff={staff} closed={closed} me={props.auth.user} />;
 }
 
 /** A member's services by name, in the catalog's order. */
@@ -85,9 +87,9 @@ function touched(draft: Draft): boolean {
     return draft.name !== '' || draft.service_ids.length > 0;
 }
 
-type PanelProps = { data: TeamData; words: StepWords; next: string; staff: StaffWords; closed: boolean };
+type PanelProps = { data: TeamData; words: StepWords; next: string; staff: StaffWords; closed: boolean; me: Props['auth']['user'] };
 
-function TeamPanel({ data, words, next, staff, closed }: PanelProps) {
+function TeamPanel({ data, words, next, staff, closed, me }: PanelProps) {
     const [draft, setDraft] = useState(BLANK);
     const [refused, setRefused] = useState<Partial<Record<DraftField, string>>>({});
     const { inFlight, visit } = useOneWrite<'add'>({ add: words.text('wait') });
@@ -148,6 +150,14 @@ function TeamPanel({ data, words, next, staff, closed }: PanelProps) {
                         add();
                     }}
                 >
+                    {me !== null && me.id !== null && draft.user_id === null && !data.members.some((member) => member.user_id === me.id) && (
+                        <p className="admin-setup-team__me text-sm text-muted-foreground">
+                            {staff.text('form.me_ask')}{' '}
+                            <Button variant="link" className="admin-setup-team__me-add" onClick={() => setDraft((current) => ({ ...current, name: me.name, user_id: me.id }))}>
+                                {staff.text('form.me_add')}
+                            </Button>
+                        </p>
+                    )}
                     <Field id="staff-name" label={staff.text('form.name')} error={refused.name ?? null}>
                         {(control) => (
                             <TextInput
