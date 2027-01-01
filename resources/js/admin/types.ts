@@ -385,6 +385,7 @@ export type CalendarStrings = {
         scheduled: string;
         all: string;
         me: string;
+        inactive: string;
         picked: string;
     };
     legend: {
@@ -399,7 +400,7 @@ export type CalendarStrings = {
         gap: string;
         hint: string;
     };
-    badges: { pending: string; payment: string; closure: string; noted: string };
+    badges: { pending: string; payment: string; closure: string; outside: string; noted: string };
     grid: {
         block: string;
         block_erased: string;
@@ -415,6 +416,7 @@ export type CalendarStrings = {
     };
     day: {
         other_bookings: string;
+        inactive: string;
         not_working: string;
         no_hours_ahead: string;
         next_working: string;

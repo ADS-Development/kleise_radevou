@@ -479,7 +479,7 @@ it('redirects the retired My calendar address to the Calendar by its route name 
     $this->actingAs($elena)->get(tenantUrl('luna', '/admin/calendar'))->assertOk();
 });
 
-it('resolves Scheduled staff on the server from the hours in force: Week everyone with hours on a day of the range, Day everyone with hours that day, nobody on a day nobody works, and a closure adds nobody', function () {
+it('resolves Scheduled staff on the server from the hours in force and the bookings held: Week everyone with hours on a day of the range, Day everyone with hours that day and whoever holds a booking on it, nobody on a day nobody works, and a closure adds nobody', function () {
     $monday = calendared([['Haircut', 'Elena Papadaki', '2026-11-02 10:00', 45]], 'Mo Monday');
     $nikosMonday = calendared([['Beard trim', 'Nikos Georgiou', '2026-11-02 12:00', 30]], 'Ni Off');
     $saturday = calendared([['Beard trim', 'Nikos Georgiou', '2026-11-07 12:00', 30]], 'Sa Turday');
@@ -495,10 +495,9 @@ it('resolves Scheduled staff on the server from the hours in force: Week everyon
 
     expect(calendarMembers($week))->toBe(['Elena Papadaki', 'Nikos Georgiou'])
         ->and(calendarUuids($week['bookings']))->toBe([$monday, $nikosMonday, $saturday])
-        ->and(calendarMembers($mon))->toBe(['Elena Papadaki'])
-        // Nikos holds no hours on Monday, so his booking that day is not drawn under Scheduled
-        // staff.
-        ->and(calendarUuids($mon['bookings']))->toBe([$monday])
+        // Nikos holds no hours on Monday but holds a booking on it, so he is there with it.
+        ->and(calendarMembers($mon))->toBe(['Elena Papadaki', 'Nikos Georgiou'])
+        ->and(calendarUuids($mon['bookings']))->toBe([$monday, $nikosMonday])
         ->and(calendarMembers($sat))->toBe(['Nikos Georgiou'])
         ->and(calendarUuids($sat['bookings']))->toBe([$saturday])
         ->and($sun['who'])->toBe('scheduled')
@@ -506,6 +505,69 @@ it('resolves Scheduled staff on the server from the hours in force: Week everyon
         ->and($sun['hours'])->toBe([])
         ->and($sun['bookings'])->toBe([])
         ->and($closed['members'])->toBe([]);
+});
+
+it('keeps a booking in every view once its member is deactivated, the member shown as inactive, and offers them to Who whoever is picked', function (string $from, string $to) {
+    $elena = LunaFixture::id('staff', 'Elena Papadaki');
+    $nikos = LunaFixture::id('staff', 'Nikos Georgiou');
+    $uuid = calendared([['Beard trim', 'Nikos Georgiou', '2026-11-05 12:00', 30]], 'Ni Kept');
+    DB::table('tenant_luna.staff')->where('id', $nikos)->update(['status' => 'inactive']);
+    $range = ['from' => $from, 'to' => $to];
+    $window = fn (array $query): array => (array) data_get($this->actingAs(calendarOwner())->get(tenantUrl('luna', '/admin/calendar?'.http_build_query([...$range, ...$query])))->assertOk()->viewData('page'), 'props.window');
+    $gone = ['id' => $nikos, 'name' => 'Nikos Georgiou', 'inactive' => true];
+    $here = ['id' => $elena, 'name' => 'Elena Papadaki'];
+
+    foreach ([[], ['who' => 'all']] as $query) {
+        $shown = $window($query);
+
+        expect($shown['members'])->toBe([$here, $gone])
+            ->and($shown['inactive'])->toBe([$gone])
+            ->and(data_get($shown, 'bookings.*.uuid'))->toBe([$uuid])
+            // No day to come is one he works, so none is named.
+            ->and(array_key_exists($nikos, (array) $shown['next_working']))->toBeFalse();
+    }
+
+    $picked = $window(['staff' => (string) $elena]);
+
+    expect($picked['members'])->toBe([$here])
+        ->and($picked['inactive'])->toBe([$gone])
+        ->and($picked['bookings'])->toBe([])
+        ->and($window(['staff' => (string) $nikos])['members'])->toBe([$gone]);
+})->with([
+    'Day' => ['2026-11-05', '2026-11-06'],
+    'Week' => ['2026-11-02', '2026-11-09'],
+    'Month' => ['2026-10-26', '2026-12-07'],
+]);
+
+it('keeps a booking on a day its member\'s hours were taken off, for every status that keeps or kept its time, and brings nobody for one that came to nothing', function (string $status, bool $kept) {
+    $uuid = calendared([['Beard trim', 'Nikos Georgiou', '2026-11-05 12:00', 30]], 'Ni Shifted', $status);
+    DB::table('tenant_luna.shift_overrides')->insert(['staff_id' => LunaFixture::id('staff', 'Nikos Georgiou'), 'date' => '2026-11-05', 'windows' => '[]']);
+
+    $day = calendarWindow($this, calendarOwner(), ['from' => '2026-11-05', 'to' => '2026-11-06']);
+
+    expect(calendarMembers($day))->toBe($kept ? ['Elena Papadaki', 'Nikos Georgiou'] : ['Elena Papadaki'])
+        ->and(calendarUuids($day['bookings']))->toBe($kept ? [$uuid] : []);
+})->with([
+    'confirmed' => ['confirmed', true],
+    'awaiting approval' => ['awaiting_approval', true],
+    'completed' => ['completed', true],
+    'no-show' => ['no_show', true],
+    'cancelled' => ['cancelled', false],
+    'rejected' => ['rejected', false],
+    'expired' => ['expired', false],
+]);
+
+it('tells a viewer pinned to their own row of no inactive colleague', function () {
+    $nikos = LunaFixture::id('staff', 'Nikos Georgiou');
+    $member = User::query()->findOrFail(addTenantUser('elena@luna.example', 'staff', staff: 'Elena Papadaki'));
+    calendared([['Beard trim', 'Nikos Georgiou', '2026-11-05 12:00', 30]], 'Ni Private');
+    DB::table('tenant_luna.staff')->where('id', $nikos)->update(['status' => 'inactive']);
+
+    $page = $this->actingAs($member)->get(tenantUrl('luna', '/admin/calendar?from=2026-11-02&to=2026-11-09&who=all'))->assertOk();
+
+    expect(data_get($page->viewData('page'), 'props.pinned'))->toBeTrue()
+        ->and(data_get($page->viewData('page'), 'props.window.inactive'))->toBe([])
+        ->and((string) $page->getContent())->not->toContain('Nikos Georgiou');
 });
 
 it('answers All staff as every active member and every booking, Me as the own row, and a picked list as the ids that exist, inactive members included and the implicit row never', function () {
@@ -610,9 +672,14 @@ it('carries no closures of a row the screen does not draw: a colleague\'s servic
         ->and($closuresOf(calendarOwner(), ['staff' => $elena]))->toBe([])
         ->and($closuresOf(calendarOwner(), ['who' => 'scheduled']))->toBe([]);
 
-    // All staff draws every row, a member no longer active among them, whose hours it does not
-    // carry: theirs are the closures sent.
+    // All staff draws every row. A member no longer active who still holds a booking is a member
+    // there, his closures with his hours; once his booking is cancelled his hours are not carried
+    // and its block is still drawn, so the closures are sent.
     DB::table('tenant_luna.staff')->where('id', $nikos)->update(['status' => 'inactive']);
+
+    expect($closuresOf(calendarOwner(), ['who' => 'all']))->toBe([]);
+
+    DB::table('tenant_luna.bookings')->update(['status' => 'cancelled']);
 
     expect($closuresOf(calendarOwner(), ['who' => 'all']))->toBe([$nikos => ['2026-11-02' => [['start' => '11:00', 'end' => '12:00', 'reason' => 'Dentist', 'business' => false]]]]);
 });

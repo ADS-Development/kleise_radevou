@@ -24,7 +24,7 @@ const CLOCK = { timezone: 'Europe/Athens', dateFormat: 'd/m/Y', timeFormat: 'H:i
 const STAFF: Colouring = { by: 'staff', palette: true, categories: [], own: [] };
 
 function chip(overrides: Partial<Chip> = {}): Chip {
-    return { uuid: 'a', start: '2026-11-03T10:00:00', customer: 'Ada North', status: 'confirmed', staffId: 2, category: null, badge: null, noted: false, inside: false, movable: false, segments: [0], ...overrides };
+    return { uuid: 'a', start: '2026-11-03T10:00:00', customer: 'Ada North', status: 'confirmed', staffId: 2, category: null, badge: null, noted: false, inside: false, outside: false, movable: false, segments: [0], ...overrides };
 }
 
 let view: Mounted;
@@ -161,7 +161,7 @@ describe('a booking chip', () => {
     });
 
     it('marks a note and a closure holding the booking\'s time, no word of either on the chip, each named and titled', () => {
-        show(<BookingChip chip={chip({ noted: true, inside: true })} colouring={STAFF} clock={CLOCK} onOpen={() => undefined} />);
+        show(<BookingChip chip={chip({ noted: true, inside: true, outside: false })} colouring={STAFF} clock={CLOCK} onOpen={() => undefined} />);
 
         const noted = chipEl()?.querySelector('.admin-calendar-chip__noted');
         const inside = chipEl()?.querySelector('.admin-calendar-chip__inside');
@@ -187,7 +187,7 @@ describe('a booking chip', () => {
     });
 
     it('cut short is its start time alone, struck where the customer would be, its marks read out and not drawn, its whole name kept', () => {
-        show(<BookingChip chip={chip({ status: 'cancelled', noted: true, inside: true })} colouring={STAFF} clock={CLOCK} onOpen={() => undefined} short />);
+        show(<BookingChip chip={chip({ status: 'cancelled', noted: true, inside: true, outside: false })} colouring={STAFF} clock={CLOCK} onOpen={() => undefined} short />);
 
         expect(chipEl()?.querySelector('.admin-calendar-chip__customer')).toBeNull();
         expect(chipEl()?.querySelector('.admin-calendar-chip__time')?.textContent).toBe('10:00');

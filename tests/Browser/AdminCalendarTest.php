@@ -1492,6 +1492,52 @@ it('opens Day as a column per scheduled member under one axis, each hatched outs
     expect(is_string($windows) ? json_decode($windows, true) : null)->toEqual([['start' => '09:00', 'end' => '13:00']]);
 });
 
+it('keeps a booking in Day, Week and Month once its member is deactivated, their column and row saying so and Who offering them, and keeps and marks one left outside hours that were cut or taken off', function () {
+    $days = calendarNextWednesday();
+    $wednesday = calendarDay($days);
+    $elena = LunaFixture::id('staff', 'Elena Papadaki');
+    $nikos = LunaFixture::id('staff', 'Nikos Georgiou');
+    calendarBooking('Cora Cut', 'confirmed', 'Elena Papadaki', '17:00', days: $days);
+    $left = calendarBooking('Bo South', 'confirmed', 'Nikos Georgiou', '11:00', 'Beard trim', days: $days);
+    DB::table('tenant_luna.staff')->where('id', $nikos)->update(['status' => 'inactive']);
+    // Elena's day now ends half an hour into Cora's booking.
+    DB::table('tenant_luna.shift_overrides')->insert(['staff_id' => $elena, 'date' => $wednesday, 'windows' => json_encode([['start' => '09:00', 'end' => '17:30']], JSON_THROW_ON_ERROR)]);
+    $inactive = adminLine('admin/calendar.day.inactive');
+    $outside = adminLine('admin/calendar.badges.outside');
+
+    $page = Admin::signedIn($this, 'luna', Admin::owner('luna'))
+        ->navigate(Admin::url('luna', Admin::CALENDAR.'?view=day&date='.$wednesday))
+        ->waitForText(calendarBlock('Bo South', 'Beard trim'));
+
+    $page->assertSeeIn(calendarColumn($nikos).' .admin-calendar-head__inactive', $inactive)
+        ->assertSeeIn(calendarColumn($nikos), calendarBlock('Bo South', 'Beard trim'))
+        ->assertSeeIn(calendarColumn($elena).' .admin-calendar-block--outside', $outside)
+        ->assertSeeIn(calendarColumn($elena).' .admin-calendar-head__hours', '09:00-17:30');
+
+    // Who offers him after the active member, and picking him alone keeps his column.
+    $page->click('.admin-calendar-who')
+        ->assertSeeIn('.admin-calendar-who__member[data-staff-id="'.$nikos.'"] .admin-calendar-who__inactive', adminLine('admin/calendar.who.inactive'))
+        ->click('.admin-calendar-who__member[data-staff-id="'.$elena.'"]')
+        ->wait(1);
+    $page->assertNotPresent(calendarColumn($elena))
+        ->assertSeeIn(calendarColumn($nikos), calendarBlock('Bo South', 'Beard trim'))
+        ->assertSeeIn('.admin-calendar-who', 'Nikos Georgiou')
+        ->click('.admin-calendar-who__preset[data-who="scheduled"]');
+
+    // Her hours taken off the day whole, the booking stays, in Week and in Month too.
+    DB::table('tenant_luna.shift_overrides')->where('staff_id', $elena)->update(['windows' => '[]']);
+
+    foreach (['day' => '.admin-calendar-block', 'week' => '.admin-calendar-week .admin-calendar-chip', 'month' => '.admin-calendar-chip'] as $view => $drawn) {
+        $page->navigate(Admin::url('luna', Admin::CALENDAR.'?view='.$view.'&date='.$wednesday))->waitForText('Cora Cut');
+        $page->assertScript("[...document.querySelectorAll('".$drawn."')].filter((each) => /Cora Cut|Bo South/.test(each.textContent)).length", 2);
+    }
+
+    $page->navigate(Admin::url('luna', Admin::CALENDAR.'?view=week&date='.$wednesday))->waitForText('Bo South');
+    $page->assertSeeIn('.admin-calendar-week__person[data-row="member-'.$nikos.'"]', $inactive)
+        ->assertPresent('.admin-calendar-chip[data-uuid="'.$left.'"]')
+        ->assertNoJavaScriptErrors();
+});
+
 it('adds a closure of three days from a Day column\'s Closure here, its date prefilled and Until picked, the same hours on each, and draws it on all three days', function () {
     $days = calendarNextWednesday();
     $wednesday = calendarDay($days);

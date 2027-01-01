@@ -118,6 +118,34 @@ final readonly class BookingRecords
         return $this->records($tenant, array_values($rows));
     }
 
+    /**
+     * The staff rows holding a booking of the window that counts: an item whose staff-occupied
+     * range overlaps it, as window() measures one, on a booking that keeps its time (AHEAD) or
+     * kept it, completed or missed. A booking cancelled, rejected or expired, and a checkout not
+     * yet finished, hold nobody's row. Whoever is asked for plays no part: this is what tells
+     * the Calendar whom it may not leave out.
+     *
+     * @return list<int>
+     */
+    public function holders(Tenant $tenant, CalendarWindow $window): array
+    {
+        ['from' => $from, 'until' => $until] = $window->range($tenant->zone());
+        $shape = RowShape::of('booking_items', $tenant);
+
+        return array_values(array_map(
+            fn (object $row): int => $shape->int($row->staff_id),
+            $this->db->connection()->table($tenant->schema_name.'.booking_items', 'item')
+                ->join($tenant->schema_name.'.bookings as booking', 'booking.id', '=', 'item.booking_id')
+                ->whereIn('booking.status', array_map(fn (BookingStatus $status): string => $status->value, [...self::AHEAD, BookingStatus::Completed, BookingStatus::NoShow]))
+                ->whereRaw('item.block_start_utc < ?::timestamptz', [SqlText::instant($until)])
+                ->whereRaw('greatest(item.block_end_utc, item.processing_ends_utc) > ?::timestamptz', [SqlText::instant($from)])
+                ->distinct()
+                ->orderBy('item.staff_id')
+                ->get(['item.staff_id'])
+                ->all(),
+        ));
+    }
+
     public function one(Tenant $tenant, string $uuid): ?BookingRecord
     {
         if (! SqlText::isUuid($uuid)) {

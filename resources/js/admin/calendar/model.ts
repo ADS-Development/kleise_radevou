@@ -33,7 +33,8 @@ export type CalendarItem = BookingItem & {
 /** noted: whether the customer wrote a note, the words left to the dialog; absent reads as none. */
 export type CalendarBooking = Omit<Booking, 'items'> & { items: CalendarItem[]; noted?: boolean };
 
-export type Member = { id: number; name: string };
+/** inactive: a member no longer active, who is shown while they hold a booking; absent on everyone else. */
+export type Member = { id: number; name: string; inactive?: true };
 
 /** Whom the Calendar shows: the three presets and a picked set. */
 export type Who = 'scheduled' | 'all' | 'me' | 'picked';
@@ -63,6 +64,8 @@ export type NextWorking = { date: string; windows: HoursWindow[] } | null;
  * the closures, per row and per date, of a row whose bookings are drawn but which hours does not
  * cover, the implicit row's, so a block on it can tell whether a closure holds it. closed_days
  * names the dates the business is closed all day, which Month hatches; absent reads as none.
+ * inactive lists the members no longer active who hold a booking in the range, whoever is shown,
+ * so Who can offer them; absent reads as none.
  */
 export type Window = {
     from: string;
@@ -70,6 +73,7 @@ export type Window = {
     who: Who;
     staff: number[];
     members: Member[];
+    inactive?: Member[];
     implicit: number | null;
     hours: Record<string, Record<string, DayHours>> | [];
     next_working: Record<string, NextWorking> | [];
@@ -157,6 +161,17 @@ export function applicableFilters(remembered: CalendarFilters, entitlements: rea
 }
 
 /**
+ * The members Who offers one by one: the active ones, then every inactive one the window names,
+ * holding a booking in the range or shown, so a booking left with someone who has gone can always
+ * be found by who it is with.
+ */
+export function offeredOf(active: readonly Member[], window: Pick<Window, 'members' | 'inactive'>): Member[] {
+    const gone = [...(window.inactive ?? []), ...window.members.filter((member) => member.inactive === true)];
+
+    return [...active, ...gone.filter((member, at) => !active.some((each) => each.id === member.id) && gone.findIndex((each) => each.id === member.id) === at)];
+}
+
+/**
  * The trigger's summary of the chosen set, 3.1: the preset's name, a picked member's name, or the
  * first picked member's name and how many more, in roster order. Each sentence is whole.
  */
@@ -186,9 +201,11 @@ export function shownRows(window: Pick<Window, 'who' | 'members' | 'implicit'>):
     return window.who === 'all' ? null : [...window.members.map((member) => member.id), ...(window.implicit === null ? [] : [window.implicit])];
 }
 
-/** The member a slot hands the wizard, 3.1: the one member shown where exactly one is, else none. */
+/** The member a slot hands the wizard, 3.1: the one member shown where exactly one is and is active, else none. */
 export function slotStaffOf(members: readonly Member[]): number | null {
-    return members.length === 1 ? (members[0]?.id ?? null) : null;
+    const only = members.length === 1 ? members[0] : undefined;
+
+    return only === undefined || only.inactive === true ? null : only.id;
 }
 
 
@@ -290,7 +307,8 @@ function badgeOf(status: string): Badge | null {
  * clock with no zone, the only form the grid is handed. minutes is the block's length, for
  * the time-range rule. staffId is the item's, the gap inheriting its parent's. badge is the
  * booking's where it is one of the two badged statuses, and a gap's is always null. inside marks
- * a block whose service a closure holds (insideClosure), a gap's always false.
+ * a block whose service a closure holds (insideClosure), and outside one whose service its
+ * member's hours do not hold (outsideHours) where no closure does; a gap's are always false.
  */
 export type Block = {
     id: string;
@@ -310,6 +328,7 @@ export type Block = {
     /** Whether this viewer may move the booking now, the server's BookingActions::movable, false where the payload says nothing. */
     movable: boolean;
     inside: boolean;
+    outside: boolean;
 };
 
 export const GAP_TITLE: CalendarKey = 'grid.gap';
@@ -388,7 +407,7 @@ export function blocksOf(bookings: readonly CalendarBooking[], staff: readonly n
                 status: booking.status,
                 segment: item.sort,
                 movable: booking.movable === true,
-                inside: HELD.includes(booking.status) && insideClosure(closed, item, timezone),
+                ...marksOf(booking.status, [item], closed, timezone),
             });
 
             const processing = item.processing_ends_utc;
@@ -409,6 +428,7 @@ export function blocksOf(bookings: readonly CalendarBooking[], staff: readonly n
                     segment: item.sort,
                     movable: booking.movable === true,
                     inside: false,
+                    outside: false,
                 });
             }
         }
@@ -462,12 +482,64 @@ export function insideClosure(closed: Closed, item: Pick<CalendarItem, 'staff_id
     return false;
 }
 
+/** A member's working time on a date as spans of the tenant's wall clock, windows that touch read as one. */
+function workedOn(day: Pick<DayHours, 'windows'>, date: string): { start: string; end: string }[] {
+    const spans: { start: string; end: string }[] = [];
+
+    for (const window of [...day.windows].sort((a, b) => (a.start < b.start ? -1 : 1))) {
+        const { start, end } = closureSpanOf({ ...window, reason: null, business: false }, date);
+        const last = spans[spans.length - 1];
+
+        if (last !== undefined && start <= last.end) {
+            last.end = end > last.end ? end : last.end;
+        } else {
+            spans.push({ start, end });
+        }
+    }
+
+    return spans;
+}
+
+/**
+ * Whether a service falls outside its member's hours, wholly or in part: on some date it touches,
+ * its own range is not held whole by the hours in force. A row whose hours the window does not
+ * carry, the implicit row's, says nothing. Worked out as the blocks are drawn, as insideClosure is.
+ */
+export function outsideHours(closed: Closed, item: Pick<CalendarItem, 'staff_id' | 'start' | 'end'>, timezone: string): boolean {
+    const listed = closed.hours as Partial<Record<string, Partial<Record<string, DayHours>>>>;
+    const start = wallOf(item.start, timezone);
+    const end = wallOf(item.end, timezone);
+
+    for (let date = start.slice(0, 10); date <= end.slice(0, 10); date = addDays(date, 1)) {
+        const day = listed[String(item.staff_id)]?.[date];
+        const midnight = `${date}T00:00:00`;
+        const next = `${addDays(date, 1)}T00:00:00`;
+        const from = start > midnight ? start : midnight;
+        const to = end < next ? end : next;
+
+        if (day !== undefined && from < to && !workedOn(day, date).some((span) => span.start <= from && to <= span.end)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/** The two marks of a booking that still keeps its time, off the services drawn: a closure holds one, or, where none does, the hours do not. */
+function marksOf(status: string, items: readonly CalendarItem[], closed: Closed, timezone: string): { inside: boolean; outside: boolean } {
+    const held = HELD.includes(status);
+    const inside = held && items.some((item) => insideClosure(closed, item, timezone));
+
+    return { inside, outside: held && !inside && items.some((item) => outsideHours(closed, item, timezone)) };
+}
+
 /**
  * A booking as one chip of a cell, the line a day or a row's day lists it by. start is the
  * tenant's wall clock, with no zone, of the item it is drawn at: what a cell orders by and the
- * time the chip prints. staffId and category are that item's, for Colour by. badge, noted and
- * inside are its marks: a request or an approved booking awaiting payment, a note the customer
- * wrote, and a closure holding the time of a booking that still keeps it. segments are the items
+ * time the chip prints. staffId and category are that item's, for Colour by. badge, noted,
+ * inside and outside are its marks: a request or an approved booking awaiting payment, a note the
+ * customer wrote, and a closure holding the time of a booking that still keeps it, or else its
+ * member's hours not holding it. segments are the items
  * it stands for, by their place in the booking's chain: what a drag onto another row hands over.
  */
 export type Chip = {
@@ -480,6 +552,7 @@ export type Chip = {
     badge: Badge | null;
     noted: boolean;
     inside: boolean;
+    outside: boolean;
     movable: boolean;
     segments: number[];
 };
@@ -501,7 +574,7 @@ function chipOf(booking: CalendarBooking, items: readonly CalendarItem[], timezo
         category: first.category ?? null,
         badge: badgeOf(booking.status),
         noted: booking.noted === true,
-        inside: HELD.includes(booking.status) && items.some((item) => insideClosure(closed, item, timezone)),
+        ...marksOf(booking.status, items, closed, timezone),
         movable: booking.movable === true,
         segments: items.map((item) => item.sort),
     };
@@ -745,7 +818,7 @@ export function slotHeightOf(granularity: number | null | undefined): string {
  * Day as member columns: one column per member the window answers, each with that member's hours
  * of the day, their next working day where they have none, and their blocks; then, with at least
  * one member column, one trailing column for the bookings drawn on a row with no column of its
- * own (the implicit row's, an inactive member's under All staff), on a day that has such a
+ * own (the implicit row's, a cancelled one of an inactive member's under All staff), on a day that has such a
  * booking alone, so no booking drops out of Day. The implicit member is never a column, and a Day
  * with no member column is the one time grid, never a lone column of the other bookings. A date
  * the window does not cover, the window still holding the range before while the new one is read,
@@ -927,6 +1000,9 @@ function windowsLine(windows: readonly HoursWindow[], clock: TenantClock): strin
 
 /** A member's head with no hours on the date shown, whichever date it is. */
 export const NOT_WORKING_THIS_DAY: CalendarKey = 'day.not_working';
+
+/** What a member no longer active reads in place of their hours. */
+export const INACTIVE_MEMBER: CalendarKey = 'day.inactive';
 
 /** A column head's hours: the day's windows, or the sentence saying there are none. */
 export function headHoursOf(hours: DayHours, clock: TenantClock, words: CalendarWords): string {

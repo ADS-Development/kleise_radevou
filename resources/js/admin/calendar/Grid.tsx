@@ -9,7 +9,7 @@ import { formatDate, formatTimeOfDay, type TenantClock } from '@/lib/format';
 import { weekdayName } from '@/lib/names';
 import { useShell } from '@/lib/strings';
 import type { Language } from '../../booking/language';
-import { BlockBadge, InsideMarker } from './Badge';
+import { BlockBadge, TimeMarker } from './Badge';
 import { type Block, blockFillOf, blockHueOf, businessHoursOf, type ClosureBlock, closureBlocksOf, type Colouring, type DayColumn, dayAxisOf, type Drop, nextLineOf, scrollTimeOf, slotDurationOf, slotHeightOf, struckOf, TIMED_MINUTES, type View, wallOf } from './model';
 import { useCalendarWords, useClosureWords } from './words';
 
@@ -144,6 +144,7 @@ function eventOf(block: Block, colouring: Colouring, draggable: boolean): EventI
             block.kind === 'gap' ? 'admin-calendar-gap' : 'admin-calendar-block',
             ...(block.badge === null ? [] : [`admin-calendar-block--${block.badge}`]),
             ...(block.inside ? ['admin-calendar-block--inside'] : []),
+            ...(block.outside ? ['admin-calendar-block--outside'] : []),
             ...(block.kind === 'booking' && struckOf(block.status) ? ['admin-calendar-block--struck'] : []),
             ...(block.minutes <= SHORT_MINUTES ? ['admin-calendar-block--short'] : []),
         ],
@@ -215,13 +216,14 @@ function bodyOf(clock: TenantClock) {
         }
 
         const { block } = extended;
-        const pills = block.inside && block.badge !== null;
+        const pills = (block.inside || block.outside) && block.badge !== null;
         const struck = block.kind === 'booking' && struckOf(block.status);
 
         return (
             <div className={`admin-calendar-block__body @container overflow-hidden ${block.kind === 'gap' ? 'text-xs leading-[14px] text-muted-foreground' : 'text-xs'}`}>
                 <div className={`admin-calendar-block__title truncate ${block.kind === 'gap' ? '' : 'font-semibold'}${block.minutes <= SHORT_MINUTES ? ' leading-[14px]' : ''}${struck ? ' line-through' : ''}`}>
-                    {block.inside && <InsideMarker beside={pills} />}
+                    {block.inside && <TimeMarker marked="inside" beside={pills} />}
+                    {block.outside && <TimeMarker marked="outside" beside={pills} />}
                     {block.badge !== null && <BlockBadge badge={block.badge} fitted />}
                     {block.title}
                 </div>
@@ -586,6 +588,8 @@ function DayColumns({ columns, date, colouring, clock, shared, scrollTime, scale
             <div ref={row} className="admin-calendar-columns__row fc-scroller flex max-h-(--admin-calendar-box) overflow-x-auto overflow-y-auto">
                 {columns.map((column, at) => {
                     const member = column.member;
+                    // Nothing new lands on the other bookings' column or on a member no longer active.
+                    const open = member !== null && member.inactive !== true;
                     const idle = column.hours !== null && column.hours.windows.length === 0;
                     const next = idle ? nextLineOf(column.next, clock, words) : null;
                     const closures = column.hours === null ? [] : closureBlocksOf(column.hours, date, clock, column.key, closed);
@@ -616,7 +620,7 @@ function DayColumns({ columns, date, colouring, clock, shared, scrollTime, scale
                                     businessHours={column.hours === null ? false : businessHoursOf(column.hours, date)}
                                     slotLabelContent={(arg: SlotLabelContentArg) => (at === 0 ? formatTimeOfDay(timeOf(arg.date), clock) : '')}
                                     events={[...closures.map(closureEventOf), ...column.blocks.map((block) => eventOf(block, colouring, onDrop !== undefined))]}
-                                    droppable={onDrop !== undefined && member !== null}
+                                    droppable={onDrop !== undefined && open}
                                     eventAllow={member === null ? () => false : undefined}
                                     eventLeave={(arg: EventLeaveArg) => {
                                         leaving.current = arg.revert;
@@ -624,7 +628,7 @@ function DayColumns({ columns, date, colouring, clock, shared, scrollTime, scale
                                     eventReceive={received(member)}
                                     eventDragStart={held.start}
                                     eventDragStop={held.stop}
-                                    selectable={onSlot !== undefined && member !== null}
+                                    selectable={onSlot !== undefined && open}
                                     select={(arg: DateSelectArg) => {
                                         if (member !== null) {
                                             onSlot?.(utcDayOf(arg.start), member.id);
