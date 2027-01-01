@@ -79,7 +79,7 @@ final class DemoHoursSeeder extends Seeder
                 $blackouts += $this->blackout($schema, $name === null ? null : $this->staffId($schema, $slug, $name), $date, $start, $end, $reason);
             }
 
-            $this->command->line($added === 0 && $blackouts === 0
+            $this->command?->line($added === 0 && $blackouts === 0
                 ? sprintf('Hours of "%s" are already in place; nothing changed.', $slug)
                 : sprintf('Hours of "%s": %d windows and %d blackouts added.', $slug, $added, $blackouts));
         }

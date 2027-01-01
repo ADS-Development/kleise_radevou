@@ -40,7 +40,7 @@ function besideTheProbe(string $uri, Closure $action): void
  * any two requests: the session cookie and the date.
  *
  * @param  TestResponse<Response>  $response
- * @return array{int, array<string, mixed>, string|false}
+ * @return array{int, array<mixed>, string|false}
  */
 function fingerprint(TestResponse $response): array
 {

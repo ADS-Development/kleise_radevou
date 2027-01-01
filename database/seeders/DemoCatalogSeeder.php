@@ -140,7 +140,7 @@ final class DemoCatalogSeeder extends Seeder
                 }
             }
 
-            $this->command->line($this->added === ['staff' => 0, 'services' => 0, 'assignments' => 0]
+            $this->command?->line($this->added === ['staff' => 0, 'services' => 0, 'assignments' => 0]
                 ? sprintf('Catalog of "%s" is already in place; nothing changed.', $slug)
                 : sprintf('Catalog of "%s": %d staff, %d services and %d assignments added.', $slug, $this->added['staff'], $this->added['services'], $this->added['assignments']));
         }

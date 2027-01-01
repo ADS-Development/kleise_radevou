@@ -66,7 +66,7 @@ final class DemoTenantsSeeder extends Seeder
             '--owner-email' => sprintf('owner@%s.example', $demo['slug']),
             '--owner-password' => 'password',
             '--features' => $demo['features'],
-        ], $this->command->getOutput());
+        ], $this->command?->getOutput());
 
         if ($code !== 0) {
             throw new RuntimeException(sprintf('Provisioning the demo tenant "%s" failed with exit code %d.', $demo['slug'], $code));
@@ -107,6 +107,6 @@ final class DemoTenantsSeeder extends Seeder
 
     private function say(string $line): void
     {
-        $this->command->line($line);
+        $this->command?->line($line);
     }
 }

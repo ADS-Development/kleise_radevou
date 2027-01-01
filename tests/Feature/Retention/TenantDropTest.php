@@ -175,7 +175,7 @@ function dropHoldings(int $tenantId, string $schema, string $customer): array
  */
 function dropFiles(string $slug): array
 {
-    return array_values(Storage::disk(TenantImages::DISK)->allFiles('tenants/'.$slug));
+    return Storage::disk(TenantImages::DISK)->allFiles('tenants/'.$slug);
 }
 
 /** A logger bound afresh, so a case reads what was logged after this point alone. */
