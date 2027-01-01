@@ -229,6 +229,7 @@ function GuestLayout({ branded, children }: { branded: boolean; children: ReactN
     // is read as possibly absent here.
     const props: Partial<GuestProps> = usePage().props;
     useDocumentLanguage(props.language);
+    useLostConnection();
 
     return (
         <>
@@ -252,6 +253,7 @@ export function ConsoleLayout({ children }: { children: ReactNode }) {
     const [theme, toggleTheme] = useTheme();
     const [signingOut, setSigningOut] = useState(false);
     const operator = page.props.operator;
+    useLostConnection();
 
     const signOut = () => {
         router.post(CONSOLE_LOGOUT_URL, {}, { onStart: () => setSigningOut(true), onFinish: () => setSigningOut(false) });
