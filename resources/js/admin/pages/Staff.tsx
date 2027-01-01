@@ -20,7 +20,7 @@ import { BookingsProvider, bookingsWordsOf } from '@/bookings/words';
 import { SearchField } from '@/components/ui/search-field';
 import type { StaffColour } from '@/lib/hue';
 import { closurePath, type ClosureWho } from '@/staff/BlackoutsCard';
-import { DeactivationDialog, useClosureAdd } from '@/staff/BookingsInside';
+import { ChangeDialog, useClosureAdd } from '@/staff/BookingsInside';
 import { Closures } from '@/staff/Closures';
 import { ColoursCard } from '@/staff/ColoursCard';
 import { FeatureGone } from '@/shell/NarrowedBanner';
@@ -394,7 +394,7 @@ export default function Staff() {
                     }
                 </ListDetail>
                 <BookingsProvider words={bookings}>
-                    <DeactivationDialog leaving={leaving} clock={clock} weekStart={props.settings.week_start} />
+                    <ChangeDialog asking={leaving} change="deactivation" clock={clock} weekStart={props.settings.week_start} />
                 </BookingsProvider>
             </div>
         </StaffProvider>

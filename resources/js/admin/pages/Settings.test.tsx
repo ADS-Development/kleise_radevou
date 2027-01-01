@@ -1448,6 +1448,33 @@ describe('Emails', () => {
 });
 
 describe('Opening hours', () => {
+    it('asks about the bookings the new week would leave outside it, keeps the week as edited on Back, and saves it again with the answer', () => {
+        render(propsWith({ entitlements: [], roster: [IMPLICIT] }));
+        press(document.querySelector('.admin-weekly__day[data-weekday="5"] .admin-weekly__add'));
+        press(document.querySelector('.admin-settings-hours-save'));
+        const [, body, first] = lastVisit(inertia.put);
+        const refusal = { status: 409, data: { code: 'bookings_inside', data: { detail: 'outside-token', choices: ['keep'], bookings: [{ uuid: 'b1', status: 'confirmed' }] } } };
+        start(first);
+        fail(first, refusal);
+
+        expect(text('.admin-hours .admin-inside__detail')).toBe('outside-token');
+        press(document.querySelector('.admin-inside__back'));
+        expect(document.querySelector('.admin-hours')).toBeNull();
+        expect(fridayWindows()).toBe(1);
+
+        press(document.querySelector('.admin-settings-hours-save'));
+        const [, , second] = lastVisit(inertia.put);
+        start(second);
+        fail(second, refusal);
+        press(document.querySelector('.admin-inside__keep'));
+        const [url, answered, visit] = lastVisit(inertia.put);
+        expect(url).toBe('/admin/opening-hours');
+        expect(answered).toEqual({ ...(body as object), choice: 'keep', seen: [{ uuid: 'b1', status: 'confirmed' }] });
+        start(visit);
+        land(visit, propsWith({ entitlements: [], roster: [IMPLICIT] }));
+        expect(document.querySelector('.admin-hours')).toBeNull();
+    });
+
     it('renders the weekly editor over the implicit week with its own Save, which sends the whole week to the route naming no member and re-seeds on the answer', () => {
         render(propsWith({ entitlements: [], roster: [IMPLICIT] }));
         expect(document.querySelectorAll('.admin-weekly__day')).toHaveLength(7);

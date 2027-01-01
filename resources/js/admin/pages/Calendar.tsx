@@ -242,6 +242,7 @@ function CalendarDayEditor({ member, date, props, words, onClose }: { member: Me
             source={hours.source}
             patternWindows={hours.pattern}
             clock={clockOf(props)}
+            weekStart={props.settings.week_start}
             granularity={props.settings.granularity}
             words={words}
             onClose={onClose}

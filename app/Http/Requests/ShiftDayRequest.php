@@ -13,11 +13,16 @@ use Illuminate\Contracts\Validation\Validator;
  * starting before it ends and no two overlapping; an empty list is not working that day. The
  * screen offers two windows in the granularity's steps; the server takes any list so shaped.
  *
+ * Beside them the choice over the bookings the day would leave outside the hours
+ * (AnswersBookings), its refusals the staff section's.
+ *
  * The refusals are keys of lang/en/admin/shifts.php under validation (its Greek twin
  * lang/el/admin/shifts.php), in the request's language, the user's.
  */
 final class ShiftDayRequest extends AdminWriteRequest
 {
+    use AnswersBookings;
+
     public const string FIELD = 'windows';
 
     public const string LIST = 'admin/shifts.validation.day_list';
@@ -37,6 +42,7 @@ final class ShiftDayRequest extends AdminWriteRequest
             self::FIELD => ['present', 'array', 'list'],
             self::FIELD.'.*.start' => ['required', 'string', 'regex:'.WeeklyWindows::TIME],
             self::FIELD.'.*.end' => ['required', 'string', 'regex:'.WeeklyWindows::END_TIME],
+            ...$this->answerRules(),
         ];
     }
 
@@ -55,6 +61,7 @@ final class ShiftDayRequest extends AdminWriteRequest
             self::FIELD.'.*.end.required' => self::TIMES,
             self::FIELD.'.*.end.string' => self::TIMES,
             self::FIELD.'.*.end.regex' => self::TIMES,
+            ...BlackoutRequest::ANSWERS,
         ]);
     }
 

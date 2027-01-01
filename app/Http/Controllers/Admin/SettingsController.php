@@ -14,6 +14,7 @@ use App\Http\AdminStrings;
 use App\Http\BookingLinks;
 use App\Http\BusinessImages;
 use App\Http\CountryNames;
+use App\Http\HoursAnswered;
 use App\Http\PaymentsSection;
 use App\Http\Requests\ColourByRequest;
 use App\Http\Requests\CoverRequest;
@@ -38,6 +39,7 @@ use App\Tenancy\TenantUrls;
 use Illuminate\Container\Attributes\Config;
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Database\DatabaseManager;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -138,12 +140,13 @@ final readonly class SettingsController
         private Translator $translator,
         private CountryNames $countries,
         private BusinessImages $images,
+        private HoursAnswered $hours,
         #[Config('site.contact_address')] private string $support,
     ) {}
 
     public function show(Request $request): Response
     {
-        AdminStrings::need($request, self::SECTION, PaymentsController::SECTION, BillingController::SECTION, self::EMAILS);
+        AdminStrings::need($request, self::SECTION, PaymentsController::SECTION, BillingController::SECTION, self::EMAILS, BookingListController::SECTION);
         $tenant = $this->current->get();
         $settings = $this->reader->read($tenant);
         $slug = Slug::of($tenant->slug);
@@ -271,10 +274,20 @@ final readonly class SettingsController
         return redirect()->back(fallback: AdminSession::at($request, self::path()));
     }
 
-    public function updateOpeningHours(OpeningHoursRequest $request): RedirectResponse
+    public function updateOpeningHours(OpeningHoursRequest $request): RedirectResponse|JsonResponse
     {
-        $this->staff->replaceWeek($this->current->get(), $request->windows());
-        $request->session()->flash('flash', ['kind' => 'success', 'message' => SettingsRequest::line(self::HOURS_SAVED)]);
+        $write = function () use ($request): bool {
+            $this->staff->replaceWeek($this->current->get(), $request->windows());
+
+            return true;
+        };
+        $flash = $this->hours->save($request, null, $request->choice(), $request->seen(), $write, self::HOURS_SAVED);
+
+        if ($flash instanceof JsonResponse) {
+            return $flash;
+        }
+
+        $request->session()->flash('flash', $flash);
 
         return redirect()->back(fallback: AdminSession::at($request, self::path()));
     }

@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { type ReactNode, useId, useState } from 'react';
+import { BookingsProvider, bookingsWordsOf } from '@/bookings/words';
 import { Chevron } from '@/components/glyphs';
 import { Initials } from '@/components/initials';
 import { Button } from '@/components/ui/button';
@@ -20,7 +21,7 @@ import { DayEditor } from '@/shifts/DayEditor';
 import { hoursOf, type ShiftWords } from '@/shifts/words';
 import { dateMinutes, datesOf, dayOf, memberMinutes, patternOf, type ShiftClosure, type ShiftDay, type ShiftMember, type ShiftPattern, type ShiftTotals, type ShiftWeek } from '@/shifts/model';
 import { PatternEditor } from '@/shifts/PatternEditor';
-import type { AdminStrings, SharedProps, ShiftsStrings } from '@/types';
+import type { AdminStrings, BookingsStrings, SharedProps, ShiftsStrings } from '@/types';
 import { addDays, todayIn } from '../../booking/time';
 
 /*
@@ -69,7 +70,7 @@ import { addDays, todayIn } from '../../booking/time';
 type ListedMember = ShiftMember & { is_implicit: boolean };
 
 type ShiftsProps = SharedProps & {
-    strings: AdminStrings & { shifts: ShiftsStrings };
+    strings: AdminStrings & { shifts: ShiftsStrings; bookings?: BookingsStrings };
     members: ListedMember[];
     week: ShiftWeek;
     days: ShiftDay[];
@@ -378,6 +379,7 @@ function Editors({ props, dates, editing, patterning, words, clock, onClose }: E
                 source={day.source}
                 patternWindows={day.pattern}
                 clock={clock}
+                weekStart={props.settings.week_start}
                 granularity={props.settings.granularity}
                 words={words}
                 onClose={onClose}
@@ -476,7 +478,11 @@ export default function Shifts() {
                     </Card>
                 )}
             </div>
-            {props.editable && <Editors props={props} dates={dates} editing={editing} patterning={patterning} words={words} clock={clock} onClose={close} />}
+            {props.editable && (
+                <BookingsProvider words={bookingsWordsOf(props.strings, shell.language)}>
+                    <Editors props={props} dates={dates} editing={editing} patterning={patterning} words={words} clock={clock} onClose={close} />
+                </BookingsProvider>
+            )}
         </>
     );
 }
