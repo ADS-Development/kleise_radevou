@@ -36,6 +36,8 @@ use App\Http\Controllers\Console\LoginController as ConsoleLoginController;
 use App\Http\Controllers\MyBookingsController;
 use App\Http\Controllers\Site\ContactController;
 use App\Http\ErrorEnvelope;
+use App\Http\ErrorPage;
+use App\Http\ErrorReference;
 use App\Http\ManagedBooking;
 use App\Http\Middleware\HandleCentralInertiaRequests;
 use App\Http\Middleware\SetTenantLocale;
@@ -183,6 +185,10 @@ class AppServiceProvider extends ServiceProvider
         // And for the bookings a new closure is cancelling: the bulk cancel names each one's
         // cause and the customer's listeners read it inside the same call, for one request only.
         $this->app->scoped(ClosureCauses::class);
+
+        // And for the code a failure is known by: the log line, the error page and the envelope of
+        // one request name the same one.
+        $this->app->scoped(ErrorReference::class);
 
         // The one clock outside a test. A use case that needs the current instant takes the
         // port, and a test binds an instant of its own in its place.
@@ -344,6 +350,9 @@ class AppServiceProvider extends ServiceProvider
         // central root view is the signup's frame, the same header and footer around the Inertia
         // root.
         View::composer(['site.layout', HandleCentralInertiaRequests::ROOT_VIEW], ChromeComposer::class);
+
+        // The error pages read their words, their shop and their one button off the request.
+        View::composer(ErrorPage::VIEW, ErrorPage::class);
 
         RateLimiter::for('login', fn (Request $request): Limit => Limit::perMinute(self::LOGIN_REQUESTS_PER_MINUTE)
             ->by((string) $request->ip())
