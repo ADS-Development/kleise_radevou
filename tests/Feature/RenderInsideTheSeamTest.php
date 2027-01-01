@@ -255,6 +255,9 @@ it('names in its dataset every sender of a tenant message, so a sender added lat
         $senders[] = basename($path, '.php');
     }
 
+    // The two that try a refused message again carry it already written and render nothing:
+    // SendAgainTest is theirs.
+    $senders = array_values(array_diff($senders, ['SendAgain', 'SendPlatformAgain']));
     sort($senders);
 
     $named = array_values(array_unique(array_map(fn (array $sender): string => $sender[0], ritsSenders())));
