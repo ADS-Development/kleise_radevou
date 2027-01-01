@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Browser\Support;
 
 use App\Tenancy\TenantUrls;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Pest\Browser\Api\Webpage;
 use Tests\Browser\BrowserTestCase;
@@ -36,11 +37,30 @@ final class Console
      */
     public static function signIn(BrowserTestCase $test, string $email, string $password)
     {
-        // A code is taken once, and a test may sign in twice within the half minute one lasts.
-        DB::table('operators')->update(['totp_step' => null]);
+        self::readyForACode();
 
-        return self::typePassword($test, $email, $password)
-            ->waitForText('Enter your code')
+        return self::typeCode(self::typePassword($test, $email, $password));
+    }
+
+    /**
+     * Every operator ready to sign in with the test's authenticator app: one the command added has
+     * none yet, and a code is taken once, while a test may sign in twice within its half minute.
+     */
+    public static function readyForACode(): void
+    {
+        DB::table('operators')->whereNull('totp_secret')->update(['totp_secret' => Crypt::encryptString(ConsoleCode::SECRET)]);
+        DB::table('operators')->update(['totp_step' => null]);
+    }
+
+    /**
+     * The second step, on a page whose password was taken.
+     *
+     * @param  Webpage  $page
+     * @return Webpage
+     */
+    public static function typeCode($page)
+    {
+        return $page->waitForText('Enter your code')
             ->fill('code', ConsoleCode::now())
             ->click('.admin-console-code-submit');
     }

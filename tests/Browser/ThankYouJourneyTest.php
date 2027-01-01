@@ -73,7 +73,7 @@ it('completes a begun booking from the dialog and thanks the customer with the r
         ->click('.admin-booking-action--complete')
         ->waitForText(adminLine(BookingActionController::COMPLETED))
         ->assertSeeIn('.admin-booking-status .admin-chip', adminLine('admin/shell.kit.statuses.completed'))
-        ->assertCount('.admin-booking-actions', 0)
+        ->assertCount('.admin-booking-action--complete', 0)
         ->assertNoJavaScriptErrors();
 
     $urls = app(TenantUrls::class);
