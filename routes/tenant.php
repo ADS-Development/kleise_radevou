@@ -465,18 +465,18 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     Route::get('/settings/links/page.svg', [LinkQrController::class, 'page'])->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings.links.page');
     Route::get('/settings/links/{kind}/{id}.svg', [LinkQrController::class, 'show'])->whereIn('kind', ['service', 'staff'])->where('id', TolerantQuery::ID_PATTERN)->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings.links.show');
 
-    // The Payments section: present on every plan, each write a configuration write under
-    // manageSettings plus the gate. The save alone carries a body; the others act on the tenant's
+    // The Payments section: present on every plan, each write the owner's alone, under
+    // manageBilling plus the gate, the section itself read under manageSettings. The save alone carries a body; the others act on the tenant's
     // one connection and carry none. The save and the test each make one live call to the provider
     // and share a limit of their own, ahead of the permission as the billing writes' is.
-    Route::post('/settings/payments', [PaymentsController::class, 'store'])->middleware(['throttle:payment-checks', RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.store');
-    Route::post('/settings/payments/platform', [PaymentsController::class, 'connect'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.platform');
-    Route::post('/settings/payments/platform/resume', [PaymentsController::class, 'resume'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.platform.resume');
-    Route::post('/settings/payments/test', [PaymentsController::class, 'test'])->middleware(['throttle:payment-checks', RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.test');
-    Route::post('/settings/payments/rotate', [PaymentsController::class, 'rotate'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.rotate');
-    Route::post('/settings/payments/disable', [PaymentsController::class, 'disable'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.disable');
-    Route::post('/settings/payments/enable', [PaymentsController::class, 'enable'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.enable');
-    Route::delete('/settings/payments', [PaymentsController::class, 'destroy'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.destroy');
+    Route::post('/settings/payments', [PaymentsController::class, 'store'])->middleware(['throttle:payment-checks', RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.store');
+    Route::post('/settings/payments/platform', [PaymentsController::class, 'connect'])->middleware([RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.platform');
+    Route::post('/settings/payments/platform/resume', [PaymentsController::class, 'resume'])->middleware([RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.platform.resume');
+    Route::post('/settings/payments/test', [PaymentsController::class, 'test'])->middleware(['throttle:payment-checks', RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.test');
+    Route::post('/settings/payments/rotate', [PaymentsController::class, 'rotate'])->middleware([RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.rotate');
+    Route::post('/settings/payments/disable', [PaymentsController::class, 'disable'])->middleware([RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.disable');
+    Route::post('/settings/payments/enable', [PaymentsController::class, 'enable'])->middleware([RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.enable');
+    Route::delete('/settings/payments', [PaymentsController::class, 'destroy'])->middleware([RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.destroy');
 
     // Billing: manageBilling on every route and deliberately never the subscription gate, because
     // this is the way back. The three writes each ask the provider and share a limit of their

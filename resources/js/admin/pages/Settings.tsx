@@ -287,7 +287,7 @@ export default function Settings() {
                         payments={
                             <Section id="payments" title={words.text('sections.payments')}>
                                 <PaymentsProvider words={payments}>
-                                    <PaymentsSection payments={props.payments} clock={clock} inFlight={inFlight} wait={pending} visit={visit} />
+                                    <PaymentsSection owner={owns} payments={props.payments} clock={clock} inFlight={inFlight} wait={pending} visit={visit} />
                                 </PaymentsProvider>
                             </Section>
                         }

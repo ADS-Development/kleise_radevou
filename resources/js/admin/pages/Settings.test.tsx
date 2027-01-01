@@ -2523,6 +2523,22 @@ describe('Danger zone close', () => {
         expect(document.querySelector('.admin-settings-close__button')).toBeNull();
     });
 
+    it('leaves the payments connection to the owner: another viewer reads where it stands and is offered no control over it', () => {
+        const permissions = ['viewBookings', 'manageBookings', 'manageSettings'];
+        const shown = () => [...document.querySelectorAll('.admin-payments button')].length;
+        const states = [{ providers: [offered(TWO_SECRETS), offered(THREE_FIELDS)], connection: null }, { ...platformRow({ state: 'active', requirements: { currently_due: ['external_account'] }, information_due: true }), providers: [TWO_SECRETS] }];
+
+        for (const payments of states) {
+            render(propsWith({ payments }));
+            expect(shown()).toBeGreaterThan(0);
+            expect(document.querySelector('.admin-payments-owner')).toBeNull();
+
+            render(propsWith({ permissions, payments }));
+            expect(shown()).toBe(0);
+            expect(document.querySelector('.admin-payments-owner')).not.toBeNull();
+        }
+    });
+
     it('asks for the owner\'s password in the dialog, shows a refused one on its field with the dialog open, and forgets it once dismissed', () => {
         render(propsWith());
         press(document.querySelector('.admin-settings-close__button'));

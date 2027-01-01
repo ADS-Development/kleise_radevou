@@ -1340,6 +1340,7 @@ type CredentialFieldWords = { label: string; help: string };
  * other key the file holds is typed here and nothing else.
  */
 export type PaymentsStrings = {
+    owner_only: string;
     waits: { connect: string; platform: string; resume: string; test: string; rotate: string; disable: string; enable: string; disconnect: string };
     degrade: string;
     cash: string;
