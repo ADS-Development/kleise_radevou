@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * The tenant export from the Settings Danger zone: GET /admin/settings/export under
- * manageSettings and never the subscription gate, since a business taking its data out
+ * manageBilling, the owner's alone, and never the subscription gate, since a business taking its data out
  * configures nothing and a lapsed or closing owner must still reach it.
  *
  * TenantExport reads the whole archive, the images with it, before the response begins, so a

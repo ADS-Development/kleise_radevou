@@ -78,7 +78,7 @@ return [
     'closing' => [
         'subject' => '{1} Your account closes in one day|[2,*] Your account closes in :count days',
         'ended' => 'The free trial for :business ended on :end and no plan was chosen, so the account is now closing.',
-        'set' => 'The account for :business was set to close from its settings on :at, so it is now closing and nothing more will be charged for it.',
+        'set' => 'The account for :business was set to close from its settings by :by on :at, so it is now closing and nothing more will be charged for it.',
         'console' => 'We set the account for :business on :name to close. The close started on :at, so the account is now closing and nothing more will be charged for it.',
         'lapsed' => 'The subscription for :business ended on :end, at the close of its last billing period, and no plan has been chosen since, so the account is now closing.',
         'lapsed_unrecorded' => 'The subscription for :business ended with no billing period on record, and no plan has been chosen since, so the account is now closing.',

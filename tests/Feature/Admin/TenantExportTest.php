@@ -25,7 +25,7 @@ pest()->use(DatabaseTruncation::class);
  * nesting their items and intake rows, export.json describing the archive, and every image a row
  * names under its stored path; no credential, webhook token, manage token hash, sealed value or
  * serial id in any entry, read back whole; every column of every tenant table carried or withheld
- * by name; the route under manageSettings and outside the subscription gate; and no file left on
+ * by name; the route under manageBilling and outside the subscription gate; and no file left on
  * the server. The download is read back here through PHP's own zip reader rather than walked in a
  * browser.
  *
@@ -519,12 +519,13 @@ it('names the file by the tenant\'s today and stamps the export on the tenant\'s
     expect(is_array($manifest) ? $manifest['exported_at'] : null)->toBe('2026-11-03T00:30:00+02:00');
 });
 
-it('refuses a viewer without manageSettings the export, 403, answers a signed-out JSON caller 401 rather than the sign-in page, and sends no archive', function () {
+it('refuses a viewer without manageBilling the export, a manager among them,, 403, answers a signed-out JSON caller 401 rather than the sign-in page, and sends no archive', function () {
     $staff = User::query()->findOrFail(addTenantUser('staff@luna.example', 'staff'));
 
     $this->getJson(tenantExportUrl())->assertUnauthorized();
     $this->get(tenantExportUrl())->assertRedirect(tenantUrl('luna', '/admin/login'));
     $refused = tenantExportGet($this, $staff)->assertForbidden();
+    tenantExportGet($this, User::query()->findOrFail(addTenantUser('manager@luna.example', 'manager')))->assertForbidden();
 
     expect($refused->headers->get('Content-Disposition'))->toBeNull()
         ->and($refused->headers->get('Content-Type'))->not->toContain('zip');

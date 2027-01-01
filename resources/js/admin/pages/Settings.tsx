@@ -46,7 +46,7 @@ import type { BillingStrings, EmailsStrings, LanguageChoice, PaymentsStrings, Se
  * it, the sentence under the label; it is written by hand on the box's look because its label
  * carries the audience and its sentence is pointed at by id. After the form, and outside it
  * since nothing in it is saved, Danger zone, the seventh section on every plan: Export everything and Close this
- * account, DangerZone, for a viewer holding manageSettings, the close's day and way back from the
+ * account, DangerZone, for the owner, and while the account is closing for every viewer, the close's day and way back from the
  * page's close prop, its words the billing section's.
  *
  * Nothing is optimistic. Save sends the whole patch every time and is disabled unless every rule
@@ -177,6 +177,9 @@ export default function Settings() {
     const branch = hoursBranch(props.entitlements, props.roster);
     const billing = billingWordsOf(props.strings, shell.language);
     const manages = props.permissions.includes('manageSettings');
+    const owns = props.permissions.includes('manageBilling');
+    // The owner's, and while the account is closing everybody's who reads the page, for its sentence.
+    const danger = owns || (manages && props.close.notice !== null);
 
     const save = (form: SettingsForm) => {
         if (!saveable(form, props.settings.granularity)) {
@@ -253,7 +256,7 @@ export default function Settings() {
                 <div className={`admin-settings-page flex flex-col gap-4 ${UNDER_THE_ROW}`}>
                     <Head title={words.text('page.title')} />
                     <PageHeader title={words.text('page.title')} />
-                    <SectionTabs label={words.text('sections.label')} sections={sectionLinks(words, branch !== 'absent', manages ? billing.text('danger.title') : null)} />
+                    <SectionTabs label={words.text('sections.label')} sections={sectionLinks(words, branch !== 'absent', danger ? billing.text('danger.title') : null)} />
                     <Editor
                         seed={seed}
                         initial={seedForm(props.values)}
@@ -289,9 +292,9 @@ export default function Settings() {
                             </Section>
                         }
                     />
-                    {manages && (
+                    {danger && (
                         <BillingProvider words={billing}>
-                            <DangerZone close={props.close} zone={props.tenant.timezone} closable={(props.support ?? null) === null} />
+                            <DangerZone close={props.close} zone={props.tenant.timezone} owner={owns} />
                         </BillingProvider>
                     )}
                 </div>

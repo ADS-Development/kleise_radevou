@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\CustomerBlockController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\CustomerNoteController;
 use App\Http\Controllers\Admin\CustomerProfileController;
+use App\Http\Controllers\Admin\ForgotPasswordController;
 use App\Http\Controllers\Admin\GalleryController;
 use App\Http\Controllers\Admin\HelpController;
 use App\Http\Controllers\Admin\HomeController;
@@ -283,7 +284,12 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     Route::post('/login', [LoginController::class, 'store'])->middleware(['throttle:login', PublicRoute::NAME])->name('login.attempt');
     Route::post('/logout', LogoutController::class)->middleware(PublicRoute::NAME)->name('logout');
 
-    // The set-password link the console mails a user: public, the token the credential, judged at
+    // The forgotten password: public, a form that takes an address and always answers the same, the
+    // POST under a limit of its own. Never gated by the subscription.
+    Route::get('/forgot-password', [ForgotPasswordController::class, 'show'])->middleware(PublicRoute::NAME)->name('forgot-password');
+    Route::post('/forgot-password', [ForgotPasswordController::class, 'store'])->middleware(['throttle:forgot-password', PublicRoute::NAME])->name('forgot-password.store');
+
+    // The set-password link a user is mailed: public, the token the credential, judged at
     // this boundary on the page, 64 hex characters reaching the page and any other shape the route
     // after it, which answers as for a link nobody holds; the POST's link judges its own token.
     // Neither is gated by the subscription nor under a limit.
@@ -418,14 +424,15 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     Route::delete('/team/{id}', [TeamController::class, 'destroy'])->where('id', TolerantQuery::ID_PATTERN)->middleware(RequiresPermission::of(Permission::ManageBilling))->name('team.destroy');
     Route::post('/team/{id}/link', [TeamController::class, 'link'])->where('id', TolerantQuery::ID_PATTERN)->middleware(RequiresPermission::of(Permission::ManageBilling))->name('team.link');
 
-    // The settings: the read, the Danger zone's export of everything the tenant holds and its close
-    // of the account under manageSettings and never the subscription, 4.4, since none of them
+    // The settings: the read under manageSettings, and the Danger zone's export of everything the
+    // tenant holds and its close of the account under manageBilling, the owner's alone, the close
+    // under the billing writes' limit; none of the three under the subscription, 4.4, since none
     // configures anything and the close's way back must stay open to a lapsed owner; the whole
     // patch, the implicit member's week under a route naming no member, and the logo's, the cover's
     // and the gallery's upload and removal each under manageSettings plus the gate.
     Route::get('/settings', [SettingsController::class, 'show'])->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings');
-    Route::get('/settings/export', TenantExportController::class)->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings.export');
-    Route::post('/settings/close', AccountCloseController::class)->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings.close');
+    Route::get('/settings/export', TenantExportController::class)->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.export');
+    Route::post('/settings/close', AccountCloseController::class)->middleware(['throttle:billing', RequiresPermission::of(Permission::ManageBilling)])->name('settings.close');
     Route::put('/settings', [SettingsController::class, 'update'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.update');
     // Colour by, one word from the Calendar's filter card.
     Route::put('/settings/colour-by', [SettingsController::class, 'colourBy'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.colour-by');

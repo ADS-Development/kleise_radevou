@@ -70,6 +70,19 @@ export type ShellStrings = {
         pending: string;
     };
     login: { title: string; heading: string; email: string; password: string; submit: string; submitting: string };
+    forgot_password: {
+        link: string;
+        title: string;
+        lead: string;
+        email: string;
+        submit: string;
+        submitting: string;
+        sent_title: string;
+        sent: string;
+        sent_help: string;
+        again: string;
+        back: string;
+    };
     set_password: {
         title: string;
         password: string;
@@ -143,6 +156,7 @@ export type ShellStrings = {
     };
     validation: {
         login: { email_required: string; email_string: string; password_required: string; password_string: string };
+        forgot_password: { email: string };
         set_password: { too_short: string; too_long: string };
         upload: {
             missing: string;
@@ -158,7 +172,7 @@ export type ShellStrings = {
         weekly: { list: string; weekday: string; times: string; order: string };
     };
     help: { name: string; unread: string };
-    refusals: { sign_in: string; too_many: string; support_link: string };
+    refusals: { sign_in: string; too_many: string; too_many_links: string; support_link: string };
     flashes: { signed_out: string; password_set: string; link_expired: string };
 };
 
@@ -1392,7 +1406,10 @@ export type BillingStrings = {
     danger: {
         title: string;
         export: { button: string; what: string; busy: string; failed: string };
-        close: { button: string; what: string; title: string; when: string; keeps: string; pauses: string; billing: string; confirm: string; busy: string; pending: string; failed: string };
+        close: { button: string; what: string; title: string; when: string; keeps: string; pauses: string; billing: string;
+            password: string;
+            password_help: string;
+            password_refused: string; confirm: string; busy: string; pending: string; failed: string };
     };
     closing: { closes: string; way_back: string; way_back_free: string; frozen: string; closed: string };
     validation: { no_plan: string; checkout_plan: string };

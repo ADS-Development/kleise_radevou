@@ -35,8 +35,9 @@ use Symfony\Component\HttpFoundation\Response;
  * old input, so no sessions row of the demo holds it. Any other tenant's refusal flashes the
  * email back as the framework does, so the form comes back filled.
  *
- * No remember-me control and no password reset of its own: a password is set through the link the
- * console mails a user, SetPasswordController, which lands back here.
+ * No remember-me control. A forgotten password is asked for on a page of its own,
+ * ForgotPasswordController, and set through the link it mails, SetPasswordController, which lands
+ * back here.
  */
 final readonly class LoginController
 {
@@ -102,11 +103,22 @@ final readonly class LoginController
      */
     public static function tooMany(Request $request, array $headers): Response
     {
-        return app(SetTenantLocale::class)->beforeResolution($request, function () use ($request, $headers): Response {
+        return self::limited($request, $headers, 'auth/Login', self::TOO_MANY);
+    }
+
+    /**
+     * A page outside the shell past its own limit, as the sentence above says: the page named, at
+     * 429, its refusal the line the key names.
+     *
+     * @param  array<string, string>  $headers
+     */
+    public static function limited(Request $request, array $headers, string $page, string $refusal): Response
+    {
+        return app(SetTenantLocale::class)->beforeResolution($request, function () use ($request, $headers, $page, $refusal): Response {
             Inertia::setRootView(HandleInertiaRequests::ROOT_VIEW);
 
-            $response = Inertia::render('auth/Login', [
-                'refusal' => __(self::TOO_MANY),
+            $response = Inertia::render($page, [
+                'refusal' => __($refusal),
                 'language' => app()->getLocale(),
                 'strings' => app(AdminStrings::class)->shell(),
             ])->toResponse($request)->setStatusCode(429);

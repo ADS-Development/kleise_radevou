@@ -59,6 +59,7 @@ it('closes the account from the Danger zone through its dialog, lands on Billing
         ->assertSeeIn('.admin-close-prompt__pauses', adminLine('admin/billing.danger.close.pauses'))
         ->assertSeeIn('.admin-close-prompt__billing', adminLine('admin/billing.danger.close.billing'))
         ->assertSeeIn('.admin-close-prompt__way-back', adminLine(ClosingWindow::WAY_BACK))
+        ->type('.admin-close-prompt input[name="password"]', Admin::DEMO_PASSWORD)
         ->click('.admin-close-prompt__confirm')
         ->waitForText(adminLine(ClosingWindow::CLOSED, ['day' => $day]))
         ->assertPathIs('/admin/billing')

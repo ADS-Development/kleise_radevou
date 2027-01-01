@@ -22,6 +22,7 @@ use App\Http\Requests\BookingListRequest;
 use App\Http\Requests\CalendarRequest;
 use App\Http\Requests\ChangePlanRequest;
 use App\Http\Requests\CheckoutRequest;
+use App\Http\Requests\CloseAccountRequest;
 use App\Http\Requests\CloseRequest;
 use App\Http\Requests\ColourByRequest;
 use App\Http\Requests\ConsoleAuditRequest;
@@ -36,6 +37,7 @@ use App\Http\Requests\CustomerNoteRequest;
 use App\Http\Requests\CustomerProfileRequest;
 use App\Http\Requests\CustomerRequest;
 use App\Http\Requests\DecisionRequest;
+use App\Http\Requests\ForgotPasswordRequest;
 use App\Http\Requests\GalleryPhotoRequest;
 use App\Http\Requests\HelpReplyRequest;
 use App\Http\Requests\HelpTicketRequest;
@@ -95,7 +97,7 @@ use Illuminate\Support\Facades\Route;
  * decision-link, for the two pages an approver reaches with a signed link and nothing else, and
  * pay-link, for the page and the act the approved message's payment link reaches with its
  * signature and nothing else. Under the admin prefix a route declares the one permission it
- * needs, the door, the set-password link's page and the support session's link alone are public,
+ * needs, the door, the forgotten password, the set-password link's page and the support session's link alone are public,
  * and the 404 page inside the shell declares signed-in. The rule is one declaration on the route
  * and never on a group; a declaration may name more than one permission, as the one admin JSON
  * endpoint's does, and the middleware admits a user holding any of them. The walk below fails on
@@ -213,6 +215,8 @@ it('names the public surface, the routes behind the manage token and the pages b
         'admin.login' => [PublicRoute::NAME],
         'admin.login.attempt' => [PublicRoute::NAME],
         'admin.logout' => [PublicRoute::NAME],
+        'admin.forgot-password' => [PublicRoute::NAME],
+        'admin.forgot-password.store' => [PublicRoute::NAME],
         'admin.set-password' => [PublicRoute::NAME],
         'admin.set-password.malformed' => [PublicRoute::NAME],
         'admin.set-password.store' => [PublicRoute::NAME],
@@ -275,8 +279,8 @@ it('names the public surface, the routes behind the manage token and the pages b
         'admin.team.destroy' => ['permission:manageBilling'],
         'admin.team.link' => ['permission:manageBilling'],
         'admin.settings' => ['permission:manageSettings'],
-        'admin.settings.export' => ['permission:manageSettings'],
-        'admin.settings.close' => ['permission:manageSettings'],
+        'admin.settings.export' => ['permission:manageBilling'],
+        'admin.settings.close' => ['permission:manageBilling'],
         'admin.settings.update' => ['permission:manageSettings'],
         'admin.settings.colour-by' => ['permission:manageSettings'],
         'admin.opening-hours.update' => ['permission:manageSettings'],
@@ -362,7 +366,7 @@ function adminRoutes(): array
     return $routes;
 }
 
-it('declares on every admin route one declaration naming one permission or more, or public on the door, the set-password link and the support link alone, or signed-in on the language write, the help tickets, the retired My calendar address and the 404 page, names permissions that exist, and reads them back as declared', function () {
+it('declares on every admin route one declaration naming one permission or more, or public on the door, the forgotten password, the set-password link and the support link alone, or signed-in on the language write, the help tickets, the retired My calendar address and the 404 page, names permissions that exist, and reads them back as declared', function () {
     $routes = adminRoutes();
 
     expect($routes)->not->toBeEmpty();
@@ -386,7 +390,7 @@ it('declares on every admin route one declaration naming one permission or more,
     }
 
     expect(array_keys(array_filter($routes, fn (array $route): bool => in_array(PublicRoute::NAME, $route['middleware'], true))))
-        ->toBe(['admin.login', 'admin.login.attempt', 'admin.logout', 'admin.set-password', 'admin.set-password.malformed', 'admin.set-password.store', 'admin.support.open', 'admin.support.malformed']);
+        ->toBe(['admin.login', 'admin.login.attempt', 'admin.logout', 'admin.forgot-password', 'admin.forgot-password.store', 'admin.set-password', 'admin.set-password.malformed', 'admin.set-password.store', 'admin.support.open', 'admin.support.malformed']);
 });
 
 it('names GET /admin/api/availability and the move\'s read as the two routes under /admin/api, and refuses a third', function () {
@@ -495,7 +499,7 @@ function adminAccess(string $access, bool $gated = false): array
     return ['access' => $access, 'gated' => $gated];
 }
 
-it('spells the admin surface under the prefix, verb by path: the door, the set-password link and the support link public, every page and action under its one permission, the configuration writes alone behind the subscription gate, and the language write, the help tickets, the retired My calendar address and the 404 page signed-in', function () {
+it('spells the admin surface under the prefix, verb by path: the door, the forgotten password, the set-password link and the support link public, every page and action under its one permission, the configuration writes alone behind the subscription gate, and the language write, the help tickets, the retired My calendar address and the 404 page signed-in', function () {
     $public = adminAccess(PublicRoute::NAME);
     $viewBookings = adminAccess('permission:viewBookings');
     $manageBookings = adminAccess('permission:manageBookings');
@@ -506,7 +510,10 @@ it('spells the admin surface under the prefix, verb by path: the door, the set-p
         'GET /admin/login' => $public,
         'POST /admin/login' => $public,
         'POST /admin/logout' => $public,
-        // The set-password link the console mails a user: public, the token the credential, and
+        // The forgotten password's page and its form: public, and never behind the gate.
+        'GET /admin/forgot-password' => $public,
+        'POST /admin/forgot-password' => $public,
+        // The set-password link a user is mailed: public, the token the credential, and
         // never behind the gate.
         'GET /admin/set-password/{token}' => $public,
         'GET /admin/set-password/{malformed}' => $public,
@@ -594,10 +601,10 @@ it('spells the admin surface under the prefix, verb by path: the door, the set-p
         'GET /admin/settings' => adminAccess('permission:manageSettings'),
         // The Danger zone's export of everything the tenant holds: a data right and no
         // configuration, so never behind the gate.
-        'GET /admin/settings/export' => adminAccess('permission:manageSettings'),
+        'GET /admin/settings/export' => adminAccess('permission:manageBilling'),
         // The Danger zone's close of the account: a closing configures nothing, and its way back
         // must stay open to a lapsed owner, so never behind the gate.
-        'POST /admin/settings/close' => adminAccess('permission:manageSettings'),
+        'POST /admin/settings/close' => adminAccess('permission:manageBilling'),
         'PUT /admin/settings' => $configures,
         'PUT /admin/settings/colour-by' => $configures,
         'PUT /admin/opening-hours' => $configures,
@@ -743,6 +750,8 @@ it('counts every API route under a limit and counts one page alone, the My booki
         'admin.login' => [],
         'admin.login.attempt' => ['throttle:login'],
         'admin.logout' => [],
+        'admin.forgot-password' => [],
+        'admin.forgot-password.store' => ['throttle:forgot-password'],
         'admin.set-password' => [],
         'admin.set-password.malformed' => [],
         'admin.set-password.store' => [],
@@ -806,7 +815,7 @@ it('counts every API route under a limit and counts one page alone, the My booki
         'admin.team.link' => [],
         'admin.settings' => [],
         'admin.settings.export' => [],
-        'admin.settings.close' => [],
+        'admin.settings.close' => ['throttle:billing'],
         'admin.settings.update' => [],
         'admin.settings.colour-by' => [],
         'admin.opening-hours.update' => [],
@@ -906,13 +915,14 @@ function adminWriteRequests(): array
     return $writes;
 }
 
-it('takes every admin write\'s form request from the house\'s admin write request, the sign-in\'s and the set-password link\'s alone excepted, whether the action names it or resolves it', function () {
+it('takes every admin write\'s form request from the house\'s admin write request, the sign-in\'s, the forgotten password\'s and the set-password link\'s alone excepted, whether the action names it or resolves it', function () {
     $writes = adminWriteRequests();
-    $plain = array_filter(array_merge(...array_values(array_diff_key($writes, ['admin.login.attempt' => true, 'admin.set-password.store' => true]))), fn (string $request): bool => ! is_subclass_of($request, AdminWriteRequest::class));
+    $plain = array_filter(array_merge(...array_values(array_diff_key($writes, ['admin.login.attempt' => true, 'admin.forgot-password.store' => true, 'admin.set-password.store' => true]))), fn (string $request): bool => ! is_subclass_of($request, AdminWriteRequest::class));
 
     expect($plain)->toBe([])
         ->and($writes)->toBe([
             'admin.login.attempt' => [LoginRequest::class],
+            'admin.forgot-password.store' => [ForgotPasswordRequest::class],
             'admin.set-password.store' => [SetPasswordRequest::class],
             'admin.bookings.store' => [NewBookingRequest::class],
             'admin.bookings.reject' => [RejectRequest::class],
@@ -936,6 +946,7 @@ it('takes every admin write\'s form request from the house\'s admin write reques
             'admin.customers.block' => [CustomerBlockRequest::class],
             'admin.team.store' => [TeamInviteRequest::class],
             'admin.team.update' => [TeamRoleRequest::class],
+            'admin.settings.close' => [CloseAccountRequest::class],
             'admin.settings.update' => [SettingsRequest::class],
             'admin.settings.colour-by' => [ColourByRequest::class],
             'admin.opening-hours.update' => [OpeningHoursRequest::class],
@@ -981,8 +992,9 @@ const SURFACE_PLAIN_REQUESTS = [
     // The wizard's availability read, the public read's query and its refusals, a malformed query
     // answered at 400 in the envelope through AvailabilityRequest.
     WizardAvailabilityRequest::class,
-    // The sign-in's and the set-password link's, which answer the errors bag by design, 3.2.
+    // The sign-in's, the forgotten password's and the set-password link's, which answer the errors bag by design, 3.2.
     LoginRequest::class,
+    ForgotPasswordRequest::class,
     SetPasswordRequest::class,
     // The console's, on its own host behind its own guard; the reason's two writes, the
     // suspension's and the close's, stand on the reason's own.
@@ -1035,7 +1047,7 @@ it('holds every form request under app/Http/Requests but the named plain ones to
         // The walk's writes are among them, and every name the list holds is a form request
         // there, so the list cannot outlive what it names; that none of them is an admin write
         // the analyser proves from the classes themselves.
-        ->and(array_diff(array_merge(...array_values(array_diff_key(adminWriteRequests(), ['admin.login.attempt' => true, 'admin.set-password.store' => true]))), $writes))->toBe([])
+        ->and(array_diff(array_merge(...array_values(array_diff_key(adminWriteRequests(), ['admin.login.attempt' => true, 'admin.forgot-password.store' => true, 'admin.set-password.store' => true]))), $writes))->toBe([])
         ->and(array_values(array_diff(SURFACE_PLAIN_REQUESTS, $declared)))->toBe([]);
 });
 

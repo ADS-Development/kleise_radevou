@@ -264,7 +264,7 @@ it('reads every prop of every route in Greek for a user at el under lang el, and
         $walked['rows']++;
     }
 
-    // Nineteen rows and fifty-six props: shell.php's 145 leaves on every row, its kit's nine
+    // Nineteen rows and fifty-six props: shell.php's 158 leaves on every row, its kit's nine
     // counted lines among them; bookings.php's 181 on ten (the two Home rows, the Bookings list, a
     // booking opened by its address, a customer's page, the Calendar and the four Staff rows, whose
     // closures card lists bookings and opens the Move form); home.php's 181 on the two Home rows;
@@ -276,7 +276,7 @@ it('reads every prop of every route in Greek for a user at el under lang el, and
     // 144 and payments.php's 97 on two each (Settings, and Home with setup open for its Business
     // profile and Online payments steps); emails.php's 21 on Settings; team.php's 45 on the Team screen;
     // calendar.php's 85 on the Calendar; shifts.php's 79 on two (the Calendar and the Shifts
-    // screen); billing.php's 88 on two (Settings and the Billing screen); and reports.php's 118
+    // screen); billing.php's 91 on two (Settings and the Billing screen); and reports.php's 118
     // on the Reports screen. setup.php by its parts: the setup wizard's and the banner's own
     // sixteen, then each step's group, its name and its own words, one step to a line.
     $setup = 16
@@ -286,7 +286,7 @@ it('reads every prop of every route in Greek for a user at el under lang el, and
         + 8 // Opening hours
         + 2 // Online payments
         + 5; // Booking link
-    expect($walked)->toBe(['rows' => 19, 'props' => 56, 'leaves' => 19 * 145 + 10 * 181 + 2 * 181 + $setup + 2 * 155 + 4 * 116 + 47 + 5 * 170 + 2 * 144 + 2 * 97 + 45 + 85 + 2 * 79 + 2 * 88 + 21 + 118]);
+    expect($walked)->toBe(['rows' => 19, 'props' => 56, 'leaves' => 19 * 158 + 10 * 181 + 2 * 181 + $setup + 2 * 155 + 4 * 116 + 47 + 5 * 170 + 2 * 144 + 2 * 97 + 45 + 85 + 2 * 79 + 2 * 91 + 21 + 118]);
 });
 
 it('reads the Calendar in Greek for a user at el under view=day, view=week and view=month, and for a Greek viewer who holds viewOwnCalendar without viewBookings, pinned to her own row', function () {
@@ -368,7 +368,7 @@ it('reads the shell in the tenant default on the door and the set-password page,
         $walked['leaves'] += count(Arr::dot($shell));
     }
 
-    // Six pages, each the shell's 145 leaves: the door and the set-password page at a default
+    // Six pages, each the shell's 158 leaves: the door and the set-password page at a default
     // of el and at one of en, and the 404 for the user at el and the colleague at en.
-    expect($walked)->toBe(['pages' => 6, 'leaves' => 6 * 145]);
+    expect($walked)->toBe(['pages' => 6, 'leaves' => 6 * 158]);
 });

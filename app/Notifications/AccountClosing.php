@@ -31,7 +31,7 @@ use LogicException;
  *
  * Four openings. The platform's close thirty days after a trial ended unpaid names when the trial
  * ended, and its way back is a plan chosen on the Billing screen inside the window. The owner's own
- * close from the Settings Danger zone names when the close was made and that nothing more is
+ * close from the Settings Danger zone names when the close was made, by whom, and that nothing more is
  * charged, the provider subscription cancelled with it; its way back is the same plan on the
  * Billing screen, or, for a free tenant whose Billing screen offers no plan, a line to support at
  * the platform's address. The console's close names the platform as the closer, when, and that
@@ -77,12 +77,12 @@ final readonly class AccountClosing
 
     /**
      * Hands the own-close variant to the seam once for each owner of a tenant closed from its
-     * Settings Danger zone at $closedAt; $free is the free shape, whose way back is support.
+     * Settings Danger zone at $closedAt by the owner named; $free is the free shape, whose way back is support.
      */
-    public function ownClose(AccountOwners $account, DateTimeImmutable $closedAt, bool $free): void
+    public function ownClose(AccountOwners $account, DateTimeImmutable $closedAt, bool $free, string $by): void
     {
         $this->deliver($account->tenant, $account->name, $account->zone, $account->owners, $closedAt, fn (BrandedMail $mail): array => [
-            [$mail->line('closing.set', ['business' => $account->name, 'at' => $mail->instant($closedAt, $account->zone)])],
+            [$mail->line('closing.set', ['business' => $account->name, 'by' => $by, 'at' => $mail->instant($closedAt, $account->zone)])],
             $this->wayBack($mail, $account, $free),
         ]);
     }
