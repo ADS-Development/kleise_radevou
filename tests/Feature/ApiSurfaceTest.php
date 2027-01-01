@@ -36,6 +36,7 @@ use App\Http\Requests\CustomerNoteRequest;
 use App\Http\Requests\CustomerProfileRequest;
 use App\Http\Requests\CustomerRequest;
 use App\Http\Requests\DecisionRequest;
+use App\Http\Requests\DropDayRequest;
 use App\Http\Requests\GalleryPhotoRequest;
 use App\Http\Requests\HelpReplyRequest;
 use App\Http\Requests\HelpTicketRequest;
@@ -931,6 +932,7 @@ it('takes every admin write\'s form request from the house\'s admin write reques
             'admin.blackouts.destroy' => [BlackoutRequest::class],
             'admin.shifts.pattern' => [ShiftPatternRequest::class],
             'admin.shifts.days.update' => [ShiftDayRequest::class],
+            'admin.shifts.days.destroy' => [DropDayRequest::class],
             'admin.customers.profile' => [CustomerProfileRequest::class],
             'admin.customers.notes.store' => [CustomerNoteRequest::class],
             'admin.customers.block' => [CustomerBlockRequest::class],

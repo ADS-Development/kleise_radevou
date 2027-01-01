@@ -6,6 +6,7 @@ use App\Billing\EntitlementResolver;
 use App\Billing\Entitlements;
 use App\Billing\Feature;
 use App\Http\Controllers\Admin\BillingController;
+use App\Http\Controllers\Admin\BookingListController;
 use App\Http\Controllers\Admin\LogoController;
 use App\Http\Controllers\Admin\PaymentsController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -541,10 +542,10 @@ it('refuses a partial patch: a body missing any one of the twenty-two fields is 
     'no important info' => ['important_info', fn (): string => settingsLine(SettingsRequest::IMPORTANT_INFO, ['max' => (string) SettingsRequest::IMPORTANT_INFO_MAX])],
 ]);
 
-it('carries the settings, payments, billing and emails sections beside the shell\'s, in the request\'s language, and the image helps\' sizes spelled from their constants', function () {
+it('carries the settings, payments, billing, emails and bookings sections beside the shell\'s, in the request\'s language, and the image helps\' sizes spelled from their constants', function () {
     $this->actingAs(settingsOwner())->get(tenantUrl('luna', '/admin/settings'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component(SettingsController::PAGE)
-            ->where('strings', ['shell' => __('admin/shell', [], 'en'), SettingsController::SECTION => __('admin/settings', [], 'en'), PaymentsController::SECTION => __('admin/payments', [], 'en'), BillingController::SECTION => __('admin/billing', [], 'en'), SettingsController::EMAILS => __('admin/emails', [], 'en')])
+            ->where('strings', ['shell' => __('admin/shell', [], 'en'), SettingsController::SECTION => __('admin/settings', [], 'en'), PaymentsController::SECTION => __('admin/payments', [], 'en'), BillingController::SECTION => __('admin/billing', [], 'en'), SettingsController::EMAILS => __('admin/emails', [], 'en'), BookingListController::SECTION => __('admin/bookings', [], 'en')])
             ->where('limits.logo.megabytes', intdiv(LogoRequest::MAX_KILOBYTES, 1024))
             ->where('limits.cover.megabytes', intdiv(CoverRequest::MAX_KILOBYTES, 1024))
             ->where('limits.gallery.megabytes', intdiv(GalleryPhotoRequest::MAX_KILOBYTES, 1024))

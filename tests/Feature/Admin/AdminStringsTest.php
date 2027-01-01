@@ -3,6 +3,7 @@
 use App\Http\AdminStrings;
 use App\Http\ConsoleSession;
 use App\Http\Controllers\Admin\BillingController;
+use App\Http\Controllers\Admin\BookingListController;
 use App\Http\Controllers\Admin\PaymentsController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Console\LoginController as ConsoleLoginController;
@@ -54,10 +55,11 @@ it('carries the shell\'s section on every admin page, the door with nobody signe
         ->assertInertia(fn (Assert $page) => $page->component('Billing')->where('strings', ['shell' => __('admin/shell', [], 'en'), BillingController::SECTION => __('admin/billing', [], 'en')]));
 
     // Settings names four beside the shell's: its own, the payments', the billing's for the
-    // Danger zone and the emails' for the Emails section.
+    // Danger zone, the emails' for the Emails section and the bookings' for the dialog over the
+    // bookings new hours would leave outside.
     $this->actingAs(stringsOwner())->get(tenantUrl('luna', '/admin/settings'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component(SettingsController::PAGE)->where('strings', ['shell' => __('admin/shell', [], 'en'), SettingsController::SECTION => __('admin/settings', [], 'en'), PaymentsController::SECTION => __('admin/payments', [], 'en'), BillingController::SECTION => __('admin/billing', [], 'en'), SettingsController::EMAILS => __('admin/emails', [], 'en')]));
+        ->assertInertia(fn (Assert $page) => $page->component(SettingsController::PAGE)->where('strings', ['shell' => __('admin/shell', [], 'en'), SettingsController::SECTION => __('admin/settings', [], 'en'), PaymentsController::SECTION => __('admin/payments', [], 'en'), BillingController::SECTION => __('admin/billing', [], 'en'), SettingsController::EMAILS => __('admin/emails', [], 'en'), BookingListController::SECTION => __('admin/bookings', [], 'en')]));
 
     $this->actingAs(stringsOwner())->get(tenantUrl('luna', '/admin/reports'))
         ->assertOk()
