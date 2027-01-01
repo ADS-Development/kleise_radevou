@@ -141,7 +141,7 @@ it('spells the hosted page\'s two query keys once on the client, myBookings.ts\'
 
 it('reads a queued job\'s tenant through JobTenant::find alone, so a job on a closed or gone tenant ends at one line wherever it runs', function () {
     expect(sharedHomeSpellers(['app/Jobs'], '/Tenant::query\(\)/'))->toBe(['app/Jobs/JobTenant.php'])
-        ->and(count(sharedHomeSpellers(['app/Jobs'], '/JobTenant::find\(\$this->tenantId, self::class, \$log\)/')))->toBe(21);
+        ->and(count(sharedHomeSpellers(['app/Jobs'], '/JobTenant::find\(\$this->tenantId, self::class, \$log\)/')))->toBe(22);
 });
 
 it('reads every loop over the tenants\' schemas from Tenant::built() alone, so no loop opens a closed tenant\'s schema', function () {
