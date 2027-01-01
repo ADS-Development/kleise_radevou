@@ -55,6 +55,7 @@ it('boots and serves with the Stripe adapter bound and no billing key set', func
     config(['billing.provider.class' => null]);
     app()->forgetInstance(BillingProvider::class);
 
+    beatOfHealth();
     $this->get(centralUrl('/up'))->assertOk();
 
     expect(billingPort()->signatureHeader())->toBe('Stripe-Signature');

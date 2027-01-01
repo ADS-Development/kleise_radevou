@@ -1,5 +1,6 @@
 <?php
 
+use App\Health\PartsNotSeen;
 use App\Http\Controllers\BillingWebhookController;
 use App\Http\Controllers\Central\SignupController;
 use App\Http\Controllers\Central\SignupPendingController;
@@ -39,11 +40,15 @@ use Illuminate\Support\Facades\Route;
  * central host alone it says whether the deployment is up; a tenant host answers 404 for it, as
  * for any path it has no route for. It does what the framework's own registration does: it
  * dispatches the diagnosing event so a listener can check what it likes, and answers down when
- * one throws.
+ * one throws. The listener is Heartbeats: the database answers, and the scheduler and the queue's
+ * worker were seen at work in the last minutes. A part not seen is named in the answer and not in
+ * the log, since whoever watches the address asks every minute for as long as it stays down.
  */
 Route::get('/up', function (Dispatcher $events): JsonResponse {
     try {
         $events->dispatch(new DiagnosingHealth);
+    } catch (PartsNotSeen $e) {
+        return new JsonResponse(['status' => 'down', 'failing' => $e->parts], 500);
     } catch (Throwable $e) {
         if (app()->hasDebugModeEnabled()) {
             throw $e;
