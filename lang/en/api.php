@@ -82,10 +82,12 @@ return [
         'customer_email' => [
             'required' => 'An email address is required.',
             'email' => 'That email address does not look like an email address.',
+            'domain' => 'Please check the email. It needs an ending, such as .com or .gr.',
             'max' => '{1} An email address is at most one character.|[2,*] An email address is at most :count characters.',
         ],
         'customer_phone' => [
             'string' => 'A phone number is text, or leave it out.',
+            'digits' => 'Please check the phone number. A Greek number has 10 digits and a Cypriot one 8. For another country, start with + and the country code.',
             'max' => '{1} A phone number is at most one character.|[2,*] A phone number is at most :count characters.',
         ],
         'start' => 'The start field must be an instant spelled like 2026-11-03T09:00:00+02:00.',
