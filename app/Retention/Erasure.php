@@ -65,7 +65,7 @@ final readonly class Erasure
             $tenant,
             sprintf(
                 'select booking.id from %1$s.bookings booking join (%2$s) ended on ended.booking_id = booking.id'
-                .' where ended.ends_at < ?::timestamptz and booking.customer_email is not null',
+                .' where ended.ends_at < ?::timestamptz and booking.customer_name is not null',
                 $tenant->schema_name,
                 SqlText::lastEnds($tenant->schema_name),
             ),

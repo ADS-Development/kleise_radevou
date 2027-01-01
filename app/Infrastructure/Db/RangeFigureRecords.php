@@ -258,8 +258,8 @@ final readonly class RangeFigureRecords
     }
 
     /**
-     * The customers per period: the addresses with a counted booking in it, and those of them
-     * whose first counted booking ever starts in it. An erased booking has no address and is
+     * The customers per period: the customers with a counted booking in it, and those of them
+     * whose first counted booking ever starts in it. An erased booking has no customer and is
      * nobody's.
      *
      * @return array<'now'|'before', array{new: int, customers: int}>
@@ -268,13 +268,13 @@ final readonly class RangeFigureRecords
     {
         $rows = $this->db->connection()->select(sprintf(
             'with counted as ('
-            .'select booking.customer_email as email, first.starts_at,'
+            .'select booking.customer_id, first.starts_at,'
             .' exists (select 1 from %6$s.booking_items item where item.booking_id = booking.id and %7$s) as matches from %1$s'
-            .' where %2$s and booking.customer_email is not null'
-            .'), firsts as (select email, min(starts_at) as first_ever from counted group by email)'
-            .' select %3$s as period, count(distinct first.email) as customers,'
-            .' count(distinct first.email) filter (where firsts.first_ever >= case when %4$s then ?::timestamptz else ?::timestamptz end) as fresh'
-            .' from counted first join firsts on firsts.email = first.email'
+            .' where %2$s and booking.customer_id is not null'
+            .'), firsts as (select customer_id, min(starts_at) as first_ever from counted group by customer_id)'
+            .' select %3$s as period, count(distinct first.customer_id) as customers,'
+            .' count(distinct first.customer_id) filter (where firsts.first_ever >= case when %4$s then ?::timestamptz else ?::timestamptz end) as fresh'
+            .' from counted first join firsts on firsts.customer_id = first.customer_id'
             .' where %5$s and first.matches group by 1',
             SqlText::bookingsByFirstStart($tenant->schema_name),
             self::counted(),

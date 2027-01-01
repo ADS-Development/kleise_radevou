@@ -78,7 +78,7 @@ final class SendCancellation implements ShouldQueue
 
             $booking = $bookings->snapshot($tenant, $this->uuid);
 
-            if ($booking === null || ErasedBooking::endsHere($booking, $tenant, MessageKey::Cancelled, $log)) {
+            if ($booking === null || ErasedBooking::unreachable($booking, $tenant, MessageKey::Cancelled, $log)) {
                 return;
             }
 

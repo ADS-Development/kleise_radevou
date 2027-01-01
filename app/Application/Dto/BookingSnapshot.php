@@ -75,6 +75,16 @@ final readonly class BookingSnapshot
     }
 
     /**
+     * The address a message to the customer goes to. A customer booked by the business may have
+     * given none, and every sender ends on one before it builds a message (App\Jobs\ErasedBooking),
+     * so a message asked of one is refused here.
+     */
+    public function address(): string
+    {
+        return $this->person()->email ?? throw new LogicException(sprintf('The customer of booking %s has no address to write to.', $this->uuid));
+    }
+
+    /**
      * When the booking begins: the earliest start across the chain, which is the first item's
      * today and would stop being it the day a chain is allowed to hold two segments at once,
      * the same day endsAt() stops being the last item's. It is the instant a message means by

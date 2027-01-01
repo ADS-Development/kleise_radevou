@@ -9,7 +9,9 @@ use App\Http\Controllers\Admin\BookingListController;
 use App\Http\Controllers\Admin\CalendarController;
 use App\Http\Controllers\Admin\CoverController;
 use App\Http\Controllers\Admin\CustomerBlockController;
+use App\Http\Controllers\Admin\CustomerCardController;
 use App\Http\Controllers\Admin\CustomerController;
+use App\Http\Controllers\Admin\CustomerImportController;
 use App\Http\Controllers\Admin\CustomerNoteController;
 use App\Http\Controllers\Admin\CustomerProfileController;
 use App\Http\Controllers\Admin\GalleryController;
@@ -377,30 +379,41 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     Route::delete('/shifts/{id}/days/{date}', [ShiftsController::class, 'dropDay'])->where('id', TolerantQuery::ID_PATTERN)->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('shifts.days.destroy');
 
     // The customers: manageBookings reads the list and a customer's page, the permission the
-    // CONTACT rule reads, since a page is linked by the address it lists, and exports and erases
-    // the customer, neither of which is configuration, so neither the reads, the export nor the
-    // erasure are gated by the subscription. A customer is an address the bookings know, its page
-    // named by the address as one percent-encoded segment, matched decoded: something, an at sign,
-    // and no slash after it. A slash before the at sign is admitted, since the hold's address rule
-    // admits one there. A segment with no at sign, nothing before it, or a slash after it falls to
-    // the 404 below; an address no booking was made under is answered the same 404 by the
-    // controller, and so is an export or an erasure of one. The list's Download CSV reads as the
-    // list does and sits before the page, its segment holding no at sign.
+    // CONTACT rule reads, and exports and erases the customer, neither of which is configuration,
+    // so neither the reads, the export nor the erasure are gated by the subscription. A customer's
+    // page is named by their id. The address it was named by before customers had one still opens
+    // it, as one percent-encoded segment matched decoded: something, an at sign, and no slash after
+    // it. Any other segment falls to the 404 below; a customer nobody is, is answered the same 404
+    // by the controller, and so is an export or an erasure of one. The list's Download CSV reads
+    // as the list does.
     Route::get('/customers', [CustomerController::class, 'index'])->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers');
     Route::get('/customers/csv', [CustomerController::class, 'csv'])->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.csv');
-    Route::get('/customers/{email}', [CustomerController::class, 'show'])->where('email', '.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.show');
-    Route::get('/customers/{email}/export', [CustomerController::class, 'export'])->where('email', '.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.export');
-    Route::post('/customers/{email}/erase', [CustomerController::class, 'erase'])->where('email', '.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.erase');
+    Route::post('/customers', [CustomerCardController::class, 'store'])->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.store');
+    // Customers brought in from a file: its page, the file read, its rows checked, and only then
+    // written, the last taken back within a week.
+    Route::get('/customers/import', [CustomerImportController::class, 'index'])->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.import');
+    Route::post('/customers/import', [CustomerImportController::class, 'store'])->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.import.store');
+    Route::post('/customers/import/read', [CustomerImportController::class, 'read'])->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.import.read');
+    Route::post('/customers/import/check', [CustomerImportController::class, 'check'])->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.import.check');
+    Route::post('/customers/import/{import}/undo', [CustomerImportController::class, 'undo'])->where('import', '[1-9][0-9]{0,17}')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.import.undo');
+    Route::get('/customers/{customer}', [CustomerController::class, 'show'])->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.show');
+    Route::get('/customers/{customer}/export', [CustomerController::class, 'export'])->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.export');
+    Route::post('/customers/{customer}/erase', [CustomerController::class, 'erase'])->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.erase');
+    // A customer written down by the business: added, and their name, address and phone edited;
+    // and the customers a few letters or digits could mean, which the wizard asks while it is
+    // typed in, JSON over the session as its availability read is.
+    Route::put('/customers/{customer}/contact', [CustomerCardController::class, 'update'])->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.contact');
+    Route::get('/api/customers', [CustomerCardController::class, 'offered'])->middleware(RequiresPermission::of(Permission::ManageBookings))->name('api.customers');
     // A customer's profile: the Profile card's tags, birthday and language, written whole under
     // manageBookings and never gated by the subscription, since what the business keeps about
     // its customer configures nothing.
-    Route::put('/customers/{email}/profile', CustomerProfileController::class)->where('email', '.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.profile');
+    Route::put('/customers/{customer}/profile', CustomerProfileController::class)->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.profile');
     // A customer's notes and the block on their online booking: under the same permission and
     // never gated by the subscription, for the same reason.
-    Route::post('/customers/{email}/notes', [CustomerNoteController::class, 'store'])->where('email', '.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.notes.store');
-    Route::delete('/customers/{email}/notes/{id}', [CustomerNoteController::class, 'destroy'])->where('email', '.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.notes.destroy');
-    Route::put('/customers/{email}/block', [CustomerBlockController::class, 'update'])->where('email', '.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.block');
-    Route::delete('/customers/{email}/block', [CustomerBlockController::class, 'destroy'])->where('email', '.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.unblock');
+    Route::post('/customers/{customer}/notes', [CustomerNoteController::class, 'store'])->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.notes.store');
+    Route::delete('/customers/{customer}/notes/{id}', [CustomerNoteController::class, 'destroy'])->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.notes.destroy');
+    Route::put('/customers/{customer}/block', [CustomerBlockController::class, 'update'])->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.block');
+    Route::delete('/customers/{customer}/block', [CustomerBlockController::class, 'destroy'])->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.unblock');
 
     // The reports: viewBookings reads the figures over a preset or a custom range, nothing writes
     // and nothing is stored, and no read is gated by the subscription; the CSV is the same read as

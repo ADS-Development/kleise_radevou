@@ -73,7 +73,7 @@ final readonly class RequestApproved
 
         return new Message(
             MessageKey::Approved,
-            new Recipient($booking->person()->email),
+            new Recipient($booking->address()),
             CustomerMailLines::line('customer-mail.approved.confirmed.subject', $language, $business),
             $body.MyBookingsLine::closing($myBookings, $language),
             $booking->uuid,
@@ -112,7 +112,7 @@ final readonly class RequestApproved
 
         return new Message(
             MessageKey::Approved,
-            new Recipient($booking->person()->email),
+            new Recipient($booking->address()),
             CustomerMailLines::line('customer-mail.approved.awaiting_payment.subject', $language, $business),
             $body.MyBookingsLine::closing($myBookings, $language),
             $booking->uuid,

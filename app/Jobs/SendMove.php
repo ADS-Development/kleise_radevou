@@ -76,7 +76,7 @@ final class SendMove implements ShouldQueue
 
             $booking = $bookings->snapshot($tenant, $this->uuid);
 
-            if ($booking === null || ErasedBooking::endsHere($booking, $tenant, MessageKey::Moved, $log)) {
+            if ($booking === null || ErasedBooking::unreachable($booking, $tenant, MessageKey::Moved, $log)) {
                 return;
             }
 

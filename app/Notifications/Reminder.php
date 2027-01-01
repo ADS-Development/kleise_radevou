@@ -65,7 +65,7 @@ final readonly class Reminder
 
         return new Message(
             MessageKey::Reminder,
-            new Recipient($booking->person()->email),
+            new Recipient($booking->address()),
             CustomerMailLines::line('customer-mail.reminder.subject', $language, $business),
             $body.BookAgainLine::line($bookAgain, $language).MyBookingsLine::closing($myBookings, $language),
             $booking->uuid,

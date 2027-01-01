@@ -23,10 +23,9 @@ use stdClass;
  * The admin's export of one customer's data: the file the business, the controller of its
  * customers' data, hands a customer who asks what it holds about them.
  *
- * A customer is the bookings of one address, compared as citext compares bookings.customer_email,
- * as the page's route matches it (CustomerRecords::one); an erased booking's address is null and
- * belongs to nobody. In one transaction, the transaction runner's: one statement reads every
- * booking of the address in any status, whole and unpaged, each with its items and its intake
+ * A customer is a row of the customers table and the bookings that name it; an erased booking names
+ * nobody. In one transaction, the transaction runner's: one statement reads every
+ * booking of the customer's in any status, whole and unpaged, each with its items and its intake
  * rows aggregated beside it, so the document is one snapshot of the tables as they stand; the
  * document is built and encoded; then one trail row per booking it holds, action
  * customer_exported, the principal's actor, an empty payload. A document that cannot be encoded
@@ -42,7 +41,7 @@ use stdClass;
  * (an item records their ids, never their names) and the item's price, the total and the currency,
  * the payment mode, the source and the channel, the approval facts (whether it needed an approval,
  * when it was approved, the reason it was rejected) and every booking_meta key with its value.
- * Beside the bookings, the address's profile, or null where none is kept, and its notes, the
+ * Beside the bookings, the customer's profile, or null where none is kept, and its notes, the
  * oldest first, each author by the name they wrote under.
  *
  * Never in it: a credential, a token, a hash, a sealed value or an internal id. So the serial ids
@@ -74,17 +73,18 @@ final readonly class CustomerExport
      *
      * @return array{file: string, json: string}
      *
-     * @throws CustomerUnknown where no booking of the tenant carries the address
+     * @throws CustomerUnknown where the tenant has no such customer
      */
-    public function document(Tenant $tenant, string $email, Actor $actor): array
+    public function document(Tenant $tenant, int $customer, Actor $actor): array
     {
         $zone = $tenant->zone();
         $now = $this->clock->now()->setTimezone($zone);
 
-        $json = $this->runner->run($tenant, function (Connection $db) use ($tenant, $email, $actor, $zone, $now): string {
-            $rows = $db->select(self::statement($tenant->schema_name), [$email]);
+        $json = $this->runner->run($tenant, function (Connection $db) use ($tenant, $customer, $actor, $zone, $now): string {
+            $card = $db->selectOne(sprintf('select name, email::text as email, phone, kept_at is not null as kept from %s.customers where id = ?', $tenant->schema_name), [$customer]);
+            $rows = $db->select(self::statement($tenant->schema_name), [$customer]);
 
-            if ($rows === []) {
+            if ($card === null) {
                 throw new CustomerUnknown($tenant->slug);
             }
 
@@ -103,13 +103,15 @@ final readonly class CustomerExport
                 'business' => $tenant->name,
                 'exported_at' => $now->format(self::INSTANT),
                 'timezone' => $zone->getName(),
-                'customer' => self::customer($bookings),
-                'profile' => self::profile($db, $tenant->schema_name, $email, $shape, $zone),
-                'notes' => self::notes($db, $tenant->schema_name, $email, $shape, $zone),
+                'customer' => self::customer($shape->row($card), $shape, $bookings),
+                'profile' => self::profile($db, $tenant->schema_name, $customer, $shape, $zone),
+                'notes' => self::notes($db, $tenant->schema_name, $customer, $shape, $zone),
                 'bookings' => $bookings,
             ], self::JSON);
 
-            AuditRow::writeAll($db, $trail);
+            if ($trail !== []) {
+                AuditRow::writeAll($db, $trail);
+            }
 
             return $json;
         });
@@ -118,7 +120,7 @@ final readonly class CustomerExport
     }
 
     /**
-     * The one read: every booking of the address, its items and its intake rows aggregated beside
+     * The one read: every booking of the customer's, its items and its intake rows aggregated beside
      * it, the earliest first start first, the later row breaking a tie. A booking's first start is
      * joined left, so a booking is read whatever its items.
      */
@@ -137,7 +139,7 @@ final readonly class CustomerExport
             .' where item.booking_id = booking.id)::text as items,'
             .' (select json_object_agg(meta.key, meta.value order by meta.key) from %1$s.booking_meta meta where meta.booking_id = booking.id)::text as intake'
             .' from %1$s.bookings booking left join (%2$s) first on first.booking_id = booking.id'
-            .' where booking.customer_email = ?::citext'
+            .' where booking.customer_id = ?'
             .' order by first.starts_at nulls last, booking.id',
             $schema,
             SqlText::firstStarts($schema),
@@ -159,7 +161,7 @@ final readonly class CustomerExport
             'status' => $shape->string($row->status),
             'booked_at' => self::instant($shape->string($row->booked_at), $zone),
             'name' => $shape->string($row->name),
-            'email' => $shape->string($row->email),
+            'email' => self::nullable($row->email, $shape),
             'phone' => self::nullable($row->phone, $shape),
             'items' => self::items($row->items, $shape, $zone),
             'total_minor' => $shape->int($row->total_minor),
@@ -220,17 +222,17 @@ final readonly class CustomerExport
     }
 
     /**
-     * The address's profile: its tags in the order written, the birthday, the preferred language,
-     * when online booking was blocked on the tenant's clock and why, or null where the address has
+     * The customer's profile: its tags in the order written, the birthday, the preferred language,
+     * when online booking was blocked on the tenant's clock and why, or null where there is
      * no profile row.
      *
      * @return array{tags: list<string>, birthday: string|null, language: string|null, blocked_at: string|null, blocked_reason: string|null}|null
      */
-    private static function profile(Connection $db, string $schema, string $email, RowShape $shape, DateTimeZone $zone): ?array
+    private static function profile(Connection $db, string $schema, int $customer, RowShape $shape, DateTimeZone $zone): ?array
     {
         $row = $db->selectOne(
-            sprintf('select tags::text as tags, birthday::text as birthday, language, %s as blocked_at, blocked_reason from %s.customer_profiles where email = ?::citext', SqlText::instantColumn('blocked_at'), $schema),
-            [$email],
+            sprintf('select tags::text as tags, birthday::text as birthday, language, %s as blocked_at, blocked_reason from %s.customer_profiles where customer_id = ?', SqlText::instantColumn('blocked_at'), $schema),
+            [$customer],
         );
 
         if ($row === null) {
@@ -249,16 +251,16 @@ final readonly class CustomerExport
     }
 
     /**
-     * The address's notes, the oldest first: each body, the name its author wrote it under,
+     * The customer's notes, the oldest first: each body, the name its author wrote it under,
      * never the actor's id, and when, on the tenant's clock.
      *
      * @return list<array{body: string, author: string, written_at: string}>
      */
-    private static function notes(Connection $db, string $schema, string $email, RowShape $shape, DateTimeZone $zone): array
+    private static function notes(Connection $db, string $schema, int $customer, RowShape $shape, DateTimeZone $zone): array
     {
         $rows = $db->select(
-            sprintf('select body, author_name, %s as created_at from %s.customer_notes note where note.email = ?::citext order by note.created_at, note.id', SqlText::instantColumn('created_at'), $schema),
-            [$email],
+            sprintf('select body, author_name, %s as created_at from %s.customer_notes note where note.customer_id = ? order by note.created_at, note.id', SqlText::instantColumn('created_at'), $schema),
+            [$customer],
         );
 
         return array_values(array_map(function (mixed $row) use ($shape, $zone): array {
@@ -269,15 +271,18 @@ final readonly class CustomerExport
     }
 
     /**
-     * The customer as the bookings know them: every name, address spelling and phone seen, each
-     * once, the most recent first, the bookings being in first-start order.
+     * The customer as the business knows them: every name, address spelling and phone, each once,
+     * the most recent first, the bookings being in first-start order; their own row's ahead of the
+     * bookings' where the business wrote it, as the customer's page lists them, and after them
+     * where a booking did.
      *
      * @param  list<array<string, mixed>>  $bookings
      * @return array{names: list<string>, emails: list<string>, phones: list<string>}
      */
-    private static function customer(array $bookings): array
+    private static function customer(stdClass $card, RowShape $shape, array $bookings): array
     {
-        $recent = array_reverse($bookings);
+        $own = ['name' => $shape->string($card->name), 'email' => self::nullable($card->email, $shape), 'phone' => self::nullable($card->phone, $shape)];
+        $recent = $shape->bool($card->kept) ? [$own, ...array_reverse($bookings)] : [...array_reverse($bookings), $own];
 
         return ['names' => self::seen($recent, 'name'), 'emails' => self::seen($recent, 'email'), 'phones' => self::seen($recent, 'phone')];
     }

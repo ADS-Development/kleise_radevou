@@ -70,7 +70,7 @@ final class SendAcknowledgement implements ShouldBeEncrypted, ShouldQueue
 
             $booking = $bookings->snapshot($tenant, $this->uuid);
 
-            if ($booking === null || ErasedBooking::endsHere($booking, $tenant, MessageKey::Acknowledged, $log)) {
+            if ($booking === null || ErasedBooking::unreachable($booking, $tenant, MessageKey::Acknowledged, $log)) {
                 return;
             }
 

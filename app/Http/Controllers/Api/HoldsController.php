@@ -79,7 +79,7 @@ final class HoldsController extends Controller
 
         // An address the business blocked from booking online is refused before anything is
         // planned or written, with the one sentence and nothing of the block.
-        if ($profiles->blocked($tenant, $asked->customer->email)) {
+        if ($asked->customer->email !== null && $profiles->blocked($tenant, $asked->customer->email)) {
             return (new ErrorEnvelope(self::BLOCKED, Response::HTTP_FORBIDDEN, ApiLines::line(ErrorEnvelope::BLOCKED_DETAIL)))->toResponse();
         }
 

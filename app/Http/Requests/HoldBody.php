@@ -53,6 +53,8 @@ final readonly class HoldBody
             }
         }
 
+        // An address left blank stays blank here, so the public hold still asks for it; the
+        // business's own booking reads it as none (NewBookingRequest).
         if (($trimmed['customer_phone'] ?? null) === '') {
             $trimmed['customer_phone'] = null;
         }
@@ -73,6 +75,23 @@ final readonly class HoldBody
             'start' => ['required', Instant::rule()],
             'same_staff' => ['sometimes', 'boolean'],
         ];
+    }
+
+    /**
+     * The same rules where the customer may have no address: the business's own booking and its
+     * own list of customers. One that is given is still held to an address's shape.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function addressOptional(): array
+    {
+        return [...self::rules(), 'customer_email' => ['sometimes', 'nullable', 'string', 'email', 'max:'.self::EMAIL_MAX]];
+    }
+
+    /** A field as it stands, or null where it was left blank. */
+    public static function orNone(?string $field): ?string
+    {
+        return $field === '' ? null : $field;
     }
 
     /**
@@ -108,19 +127,21 @@ final readonly class HoldBody
      * hold's from the request's origin and its body, the admin's create as admin.
      *
      * @param  array<string, mixed>  $validated
+     * @param  ?int  $customerId  the business's customer the booking is for, where it picked one
+     * @param  bool  $separate  whether the business asked for a new customer whoever shares the address
      */
-    public static function toHoldRequest(array $validated, bool $sameStaff, Intake $intake): HoldRequest
+    public static function toHoldRequest(array $validated, bool $sameStaff, Intake $intake, ?int $customerId = null, bool $separate = false): HoldRequest
     {
         $name = $validated['customer_name'] ?? null;
         $email = $validated['customer_email'] ?? null;
         $phone = $validated['customer_phone'] ?? null;
 
-        if (! is_string($name) || ! is_string($email) || ($phone !== null && ! is_string($phone))) {
+        if (! is_string($name) || ($email !== null && ! is_string($email)) || ($phone !== null && ! is_string($phone))) {
             throw new LogicException('The customer was validated and is strings.');
         }
 
         return new HoldRequest(
-            new Customer($name, $email, $phone),
+            new Customer($name, $email, $phone, $customerId, $separate),
             ChainItems::choices($validated['items'] ?? null),
             Instant::read($validated['start'] ?? null),
             $intake,

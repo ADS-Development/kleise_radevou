@@ -73,9 +73,10 @@ final readonly class BookingPayload
      * The columns of bookings that reach no payload: the serial id, which is never the public
      * identifier, the hash of the customer's credential, and its ciphertext the pay hop seals
      * for the confirmation after a payment; and the language the booking was made in, which the
-     * customer's mails read on the server and no answer or prop carries.
+     * customer's mails read on the server and no answer or prop carries, and the id of the customer's
+     * row, which the Customers screen reads and a booking never shows.
      */
-    public const array WITHHELD = ['id', 'manage_token_hash', 'manage_token_sealed', 'language'];
+    public const array WITHHELD = ['id', 'manage_token_hash', 'manage_token_sealed', 'language', 'customer_id'];
 
     /**
      * The guest columns a staff surface shows only to a user with manageBookings: the ways to
@@ -87,7 +88,7 @@ final readonly class BookingPayload
     /**
      * The customer columns the bookings list's search reads, before the viewer is asked.
      */
-    public const array SEARCHED = ['customer_name', 'customer_email'];
+    public const array SEARCHED = ['customer_name', 'customer_email', 'customer_phone'];
 
     /**
      * The columns of booking_items a guest is shown: where the item sits in the chain, what it

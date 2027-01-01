@@ -20,7 +20,6 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;
-use LogicException;
 use stdClass;
 
 /**
@@ -29,11 +28,10 @@ use stdClass;
  * order, latest start first. A booking's start is its earliest item's.
  *
  * Staff and service match a booking when any of its items does, so a chain whose second segment
- * alone is the filtered service is listed. An address matches as citext compares it, which is
- * how a customer's page lists that customer's bookings in this same order. Search is a
- * case-insensitive substring of the customer columns the filter names, its wildcards escaped;
- * the filter names only the ones the viewer is shown, so a search never confirms a withheld
- * value.
+ * alone is the filtered service is listed. A customer matches by their id, which is how a
+ * customer's page lists that customer's bookings in this same order. Search is CustomerSearch over
+ * the customer columns the filter names, which are only the ones the viewer is shown, so a search
+ * never confirms a withheld value.
  *
  * Two statements per page beyond the count: the page's bookings, then every item of those
  * bookings, so a page costs the same however long its chains are.
@@ -57,6 +55,7 @@ final readonly class BookingRecords
     private const array SEARCHABLE = [
         'customer_name' => 'booking.customer_name',
         'customer_email' => 'booking.customer_email::text',
+        'customer_phone' => 'booking.customer_phone',
     ];
 
     public function __construct(private DatabaseManager $db) {}
@@ -351,8 +350,8 @@ final readonly class BookingRecords
             $query->where('booking.status', $filter->status->value);
         }
 
-        if ($filter->email !== null) {
-            $query->whereRaw('booking.customer_email = ?::citext', [$filter->email]);
+        if ($filter->customer !== null) {
+            $query->where('booking.customer_id', $filter->customer);
         }
 
         foreach (['staff_id' => $filter->staff, 'service_id' => $filter->service] as $column => $id) {
@@ -364,14 +363,8 @@ final readonly class BookingRecords
         }
 
         if ($filter->search !== null) {
-            $like = '%'.addcslashes($filter->search, '\\%_').'%';
-            $query->where(function (Builder $any) use ($filter, $like): void {
-                $any->whereRaw('false');
-
-                foreach ($filter->searchIn as $column) {
-                    $any->orWhereRaw((self::SEARCHABLE[$column] ?? throw new LogicException(sprintf('The bookings search cannot read "%s".', $column))).' ilike ?', [$like]);
-                }
-            });
+            [$condition, $bindings] = CustomerSearch::condition($filter->search, self::SEARCHABLE, $filter->searchIn);
+            $query->whereRaw($condition, $bindings);
         }
 
         return $query;
