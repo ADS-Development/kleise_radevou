@@ -166,11 +166,12 @@ it('asks nothing again on a later save of a member already inactive, nor on one 
     expect(dobMember('Elena P'))->toBe('active');
 });
 
-it('refuses a choice outside the three, and one with no list, before anything is written', function (array $body) {
-    dobSave($this, ['status' => 'inactive', ...$body])->assertStatus(400);
+it('refuses a choice outside the three, and one with no list, before anything is written', function () {
+    dobSave($this, ['status' => 'inactive', 'choice' => 'drop', 'seen' => []])->assertStatus(400);
+    dobSave($this, ['status' => 'inactive', 'choice' => 'keep'])->assertStatus(400);
 
     expect(dobMember())->toBe('active');
-})->with([[['choice' => 'drop', 'seen' => []]], [['choice' => 'keep']]]);
+});
 
 it('answers a member nobody has as not found', function () {
     $this->actingAs(User::query()->where('email', 'owner@luna.example')->sole())

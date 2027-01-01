@@ -368,7 +368,7 @@ it('reads the shell in the tenant default on the door and the set-password page,
         $walked['leaves'] += count(Arr::dot($shell));
     }
 
-    // Six pages, each the shell's 145 leaves: the door and the set-password page at a default
+    // Six pages, each the shell's 151 leaves: the door and the set-password page at a default
     // of el and at one of en, and the 404 for the user at el and the colleague at en.
-    expect($walked)->toBe(['pages' => 6, 'leaves' => 6 * 145]);
+    expect($walked)->toBe(['pages' => 6, 'leaves' => 6 * 151]);
 });
