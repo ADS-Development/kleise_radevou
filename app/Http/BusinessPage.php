@@ -181,7 +181,7 @@ final readonly class BusinessPage
         $profile = $settings->profile;
         $members = $this->staff->all($tenant);
         $now = $this->clock->now()->setTimezone($tenant->zone());
-        $week = $this->opening->of($tenant, $members, $now->format('Y-m-d'));
+        $week = $this->opening->of($members, $now->format('Y-m-d'));
         $address = $profile->addressLines();
         $slug = Slug::of($tenant->slug);
         $cover = $settings->coverPath === null ? null : $this->urls->image($slug, TenantImages::fileOf($settings->coverPath));

@@ -34,7 +34,9 @@
  * nothing.
  *
  * validation, flashes and refusals are the server's: the pattern's and the day's refusals, and
- * the three writes' toasts.
+ * the three writes' toasts, flashes.hours_cancelled counting the bookings a save of hours cancelled
+ * with it. refusals are the lines over the bookings a save would leave outside the hours,
+ * refusals.outside_hours counting them; Settings' opening hours answer with the same lines.
  */
 
 return [
@@ -126,5 +128,10 @@ return [
         'pattern_saved' => 'Pattern saved.',
         'day_saved' => 'Day saved.',
         'day_reset' => 'Day back to the pattern.',
+        'hours_cancelled' => '{1} Hours saved, and :count booking cancelled.|[2,*] Hours saved, and :count bookings cancelled.',
+    ],
+    'refusals' => [
+        'outside_hours' => '{1} :count booking falls outside the new hours. Choose what happens to it.|[2,*] :count bookings fall outside the new hours. Choose what happens to them.',
+        'outside_changed' => 'The bookings outside the new hours changed meanwhile. Here they are as they stand now.',
     ],
 ];

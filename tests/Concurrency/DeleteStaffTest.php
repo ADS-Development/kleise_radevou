@@ -1,5 +1,6 @@
 <?php
 
+use App\Application\ChainUnavailable;
 use App\Application\Checkpoint;
 use App\Application\Clock;
 use App\Application\Dto\Customer;
@@ -28,8 +29,9 @@ use Tests\Support\WeeklyHours;
  * hold interleave in, and no item ever names a member who is gone. The guard is the foreign
  * key on booking_items.staff_id, migration 000013: an item insert takes a key share lock on
  * the staff row for its transaction's life, so a delete standing behind an uncommitted item
- * waits and is refused once the item commits, and a delete that lands first refuses the item
- * instead. On acme, provisioned for real and dropped afterwards, with one Cut on a second
+ * waits and is refused once the item commits. The hold takes the same lock a step sooner, when
+ * it asks whether its members are still active, so a delete waits from there on, and one that
+ * lands before it refuses the hold. On acme, provisioned for real and dropped afterwards, with one Cut on a second
  * member who works the default week, Monday to Friday 09:00 to 17:00 in Athens; 2026-10-01 is
  * a Thursday, and the clock stands on the day before.
  *
@@ -77,8 +79,8 @@ function standingStaffItemWorker(int $serviceId, int $staffId): Closure
 }
 
 /**
- * A worker that holds the service on the member through the use case, so the item it inserts
- * is the write protocol's own and the key refusing it is the one a real hold meets.
+ * A worker that holds the service on the member through the use case, so the lock and the item
+ * it takes are the write protocol's own and what refuses it is what a real hold meets.
  */
 function holdOfMemberWorker(int $serviceId, int $staffId, string $start): Closure
 {
@@ -138,7 +140,30 @@ it('makes a delete wait behind an item a hold has inserted and not yet committed
         ->and(danglingStaffItems())->toBe(0);
 });
 
-it('refuses, at the hold\'s own item insert, a member a delete landed on while the hold stood validated, and rolls the hold back whole: no booking, no item, and nothing naming the missing member', function () {
+it('refuses a hold whose member a delete landed on while the hold stood locked and not yet validated, and rolls the hold back whole: no booking, no item, and nothing naming the missing member', function () {
+    $member = $this->member;
+    $run = ConcurrentRun::of([
+        'hold' => holdOfMemberWorker($this->cut, $member, '2026-10-01 09:00'),
+        'delete' => deleteStaffWorker($member, 'delete.start'),
+    ])->holding('delete.start', HoldBooking::AFTER_LOCK)->start();
+    $run->release();
+    $run->awaitCheckpoint('hold', HoldBooking::AFTER_LOCK);
+    $run->releaseCheckpoint('delete.start');
+    $deleted = returnedArray($run->outcomeOf('delete'));
+    $goneWhileHoldStood = ! DB::table('tenant_acme.staff')->where('id', $member)->exists();
+    $run->releaseCheckpoint(HoldBooking::AFTER_LOCK);
+    $outcomes = $run->wait();
+
+    expect($deleted)->toBe(['deleted' => true])
+        ->and($goneWhileHoldStood)->toBeTrue()
+        ->and($outcomes['hold']->threw())->toBeTrue()
+        ->and($outcomes['hold']->exceptionClass)->toBe(ChainUnavailable::class)
+        ->and(DB::table('tenant_acme.bookings')->count())->toBe(0)
+        ->and(DB::table('tenant_acme.booking_items')->count())->toBe(0)
+        ->and(danglingStaffItems())->toBe(0);
+});
+
+it('makes a delete wait behind a hold standing validated, whose key share is on the member already, and refuses it with StaffReferenced once the hold commits', function () {
     $member = $this->member;
     $run = ConcurrentRun::of([
         'hold' => holdOfMemberWorker($this->cut, $member, '2026-10-01 09:00'),
@@ -147,17 +172,16 @@ it('refuses, at the hold\'s own item insert, a member a delete landed on while t
     $run->release();
     $run->awaitCheckpoint('hold', HoldBooking::AFTER_VALIDATION);
     $run->releaseCheckpoint('delete.start');
-    $deleted = returnedArray($run->outcomeOf('delete'));
-    $goneWhileHoldStood = ! DB::table('tenant_acme.staff')->where('id', $member)->exists();
+    $waiting = lockWaiter('delete from');
+    $deleteFinishedWhileHoldStood = $run->hasOutcome('delete');
     $run->releaseCheckpoint(HoldBooking::AFTER_VALIDATION);
     $outcomes = $run->wait();
 
-    expect($deleted)->toBe(['deleted' => true])
-        ->and($goneWhileHoldStood)->toBeTrue()
-        ->and($outcomes['hold']->threw())->toBeTrue()
-        ->and($outcomes['hold']->sqlstate)->toBe('23503')
-        ->and(DB::table('tenant_acme.bookings')->count())->toBe(0)
-        ->and(DB::table('tenant_acme.booking_items')->count())->toBe(0)
+    expect($waiting['wait_event'])->toBeIn(['transactionid', 'tuple'])
+        ->and($deleteFinishedWhileHoldStood)->toBeFalse()
+        ->and($outcomes['hold']->threw())->toBeFalse()
+        ->and($outcomes['delete']->exceptionClass)->toBe(StaffReferenced::class)
+        ->and(DB::table('tenant_acme.booking_items')->where('staff_id', $member)->count())->toBe(1)
         ->and(danglingStaffItems())->toBe(0);
 });
 

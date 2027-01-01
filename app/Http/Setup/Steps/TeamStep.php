@@ -38,7 +38,7 @@ final readonly class TeamStep implements SetupStep
 
         foreach ($this->staff->all($tenant) as $member) {
             if (! $member['is_implicit']) {
-                $members[] = ['id' => $member['id'], 'name' => $member['name'], 'service_ids' => $member['service_ids']];
+                $members[] = ['id' => $member['id'], 'name' => $member['name'], 'user_id' => $member['user_id'], 'service_ids' => $member['service_ids']];
             }
         }
 

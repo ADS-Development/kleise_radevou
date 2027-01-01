@@ -39,6 +39,7 @@ import {
     NO_CALENDAR_FILTERS,
     rangeOf,
     shownRows,
+    offeredOf,
     slotStaffOf,
     swatchesOf,
     titleOf,
@@ -241,6 +242,7 @@ function CalendarDayEditor({ member, date, props, words, onClose }: { member: Me
             source={hours.source}
             patternWindows={hours.pattern}
             clock={clockOf(props)}
+            weekStart={props.settings.week_start}
             granularity={props.settings.granularity}
             words={words}
             onClose={onClose}
@@ -418,7 +420,7 @@ function Controls({ props, calendar, title, adds, settles, filters, shown, whoFr
             <Filters
                 {...folding}
                 filters={filters}
-                options={props.options}
+                options={{ ...props.options, staff: offeredOf(props.options.staff, props.window) }}
                 staffShown={shown}
                 own={props.own}
                 pinned={props.pinned}
@@ -459,7 +461,7 @@ export default function Calendar() {
         }
 
         restored.current = true;
-        setFilters(applicableFilters(readMemory(CALENDAR_MEMORY_KEY, CALENDAR_FILTER_SHAPE, NO_CALENDAR_FILTERS, sessionStorageOf), props.entitlements, props.options.members, own, props.options.staff));
+        setFilters(applicableFilters(readMemory(CALENDAR_MEMORY_KEY, CALENDAR_FILTER_SHAPE, NO_CALENDAR_FILTERS, sessionStorageOf), props.entitlements, props.options.members, own, offeredOf(props.options.staff, props.window)));
     });
 
     const change = (next: CalendarFilters) => {

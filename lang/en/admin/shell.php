@@ -229,6 +229,22 @@ return [
             'moved' => 'Moved',
             'done' => 'Done',
         ],
+        'deactivation' => [
+            'title' => 'This member has coming bookings',
+            'keep' => '{1} Deactivate and keep it|[2,*] Deactivate and keep them',
+            'move' => '{1} Deactivate and give it to another member|[2,*] Deactivate and give them to another member',
+            'cancel' => '{1} Deactivate and cancel :count booking|[2,*] Deactivate and cancel :count bookings',
+            'adding' => 'Deactivating',
+            'note' => 'A booking you keep stays on the Calendar, under this member\'s name. The member takes no new ones.',
+        ],
+        'hours' => [
+            'title' => 'There are bookings outside the new hours',
+            'keep' => '{1} Save and keep it|[2,*] Save and keep them',
+            'move' => '{1} Save and move it|[2,*] Save and move them',
+            'cancel' => '{1} Save and cancel :count booking|[2,*] Save and cancel :count bookings',
+            'adding' => 'Saving',
+            'note' => 'A booking you keep stays on the Calendar at the same time, marked as outside the hours.',
+        ],
     ],
     'validation' => [
         'login' => [

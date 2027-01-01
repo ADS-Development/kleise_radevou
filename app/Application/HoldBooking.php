@@ -191,6 +191,7 @@ final readonly class HoldBooking
                 }
             }
 
+            $chain->assertStaffed($writer);
             $chain->assertFits($writer->availability(), $this->tenant->zone());
             Checkpoint::reach(self::AFTER_VALIDATION);
 

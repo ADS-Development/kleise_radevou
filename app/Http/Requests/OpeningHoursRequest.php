@@ -11,9 +11,12 @@ use Illuminate\Contracts\Validation\Validator;
  * WeeklyWindows spells a window. The route names no member, which is what makes one implicit
  * member enforceable by its shape; the list is required to be present so that a body naming
  * no week cannot be read as one with none, and an empty list is a week with every day closed.
+ * Beside it the choice over the bookings the week would leave outside the hours (AnswersBookings).
  */
 final class OpeningHoursRequest extends AdminWriteRequest
 {
+    use AnswersBookings;
+
     public const string FIELD = 'rules';
 
     /**
@@ -21,7 +24,7 @@ final class OpeningHoursRequest extends AdminWriteRequest
      */
     public function rules(): array
     {
-        return WeeklyWindows::rules(self::FIELD, 'present');
+        return [...WeeklyWindows::rules(self::FIELD, 'present'), ...$this->answerRules()];
     }
 
     /**
@@ -29,7 +32,7 @@ final class OpeningHoursRequest extends AdminWriteRequest
      */
     public function messages(): array
     {
-        return WeeklyWindows::messages(self::FIELD);
+        return [...WeeklyWindows::messages(self::FIELD), ...array_map(ShiftDayRequest::line(...), BlackoutRequest::ANSWERS)];
     }
 
     public function withValidator(Validator $validator): void

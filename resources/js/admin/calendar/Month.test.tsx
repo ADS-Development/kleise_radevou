@@ -28,7 +28,7 @@ const CLOCK = { timezone: 'Europe/Athens', dateFormat: 'd/m/Y', timeFormat: 'H:i
 const STAFF: Colouring = { by: 'staff', palette: true, categories: [], own: [] };
 
 function chip(uuid: string, start: string, overrides: Partial<Chip> = {}): Chip {
-    return { uuid, start, customer: 'Ada North', status: 'confirmed', staffId: 2, category: null, badge: null, noted: false, inside: false, movable: false, segments: [0], ...overrides };
+    return { uuid, start, customer: 'Ada North', status: 'confirmed', staffId: 2, category: null, badge: null, noted: false, inside: false, outside: false, movable: false, segments: [0], ...overrides };
 }
 
 const TUESDAY = ['a', 'b', 'c', 'd'].map((uuid, at) => chip(uuid, `2026-11-03T1${at}:00:00`));

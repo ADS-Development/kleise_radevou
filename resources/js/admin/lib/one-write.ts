@@ -36,7 +36,7 @@ export type OneWrite<A extends string> = {
     /** The sentence that holds the given action's own control: the write in flight's, unless it is that action. */
     waitFor: (action: A) => string | null;
     /** Runs the write; word answers a refusal's toast sentence, or null where the caller has shown it. */
-    visit: (action: A, word: (failure: Failure) => string | null, onSuccess: () => void, send: Send) => void;
+    visit: (action: A, word: (failure: Failure, carried: Record<string, unknown>) => string | null, onSuccess: () => void, send: Send) => void;
 };
 
 export function useOneWrite<A extends string>(wait: Record<A, string>): OneWrite<A> {
@@ -59,15 +59,15 @@ export function useOneWrite<A extends string>(wait: Record<A, string>): OneWrite
         return () => window.removeEventListener('pageshow', restored);
     }, []);
 
-    const visit = (action: A, word: (failure: Failure) => string | null, onSuccess: () => void, send: Send) => {
+    const visit = (action: A, word: (failure: Failure, carried: Record<string, unknown>) => string | null, onSuccess: () => void, send: Send) => {
         if (inFlight !== null) {
             return;
         }
 
         let answered = false;
-        const owned = owning((failure) => {
+        const owned = owning((failure, carried) => {
             answered = true;
-            const sentence = word(failure);
+            const sentence = word(failure, carried);
 
             if (sentence !== null) {
                 toasts.push('error', sentence);

@@ -56,6 +56,9 @@ final class MovingTestWriter implements BookingWriter
     /** @var list<array<mixed>> */
     public array $calls = [];
 
+    /** @var list<int> the members deactivated since the chain was planned */
+    public array $gone = [];
+
     /** @var list<LockedBooking> one per re-read, in order, the last repeating */
     private array $reads;
 
@@ -121,6 +124,11 @@ final class MovingTestWriter implements BookingWriter
         $this->calls[] = ['overlap', $block->staffId, $block->start->format('H:i')];
 
         return false;
+    }
+
+    public function activeStaff(array $staffIds): array
+    {
+        return array_values(array_diff($staffIds, $this->gone));
     }
 
     public function availability(): AvailabilityRepository

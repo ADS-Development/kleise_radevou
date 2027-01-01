@@ -77,6 +77,7 @@
  * the client, and their Greek keeps the choice syntax: table.count by the rows shown,
  * form.bio_count by the characters written, and form.photo_help by the megabytes. Three more are
  * read as choices on the server, by the count of bookings: refusals.bookings_inside,
+ * refusals.holds_bookings, flashes.deactivated_cancelled,
  * flashes.closure_cancelled and flashes.closure_skipped. Every other key is read as plain text.
  */
 
@@ -154,6 +155,9 @@ return [
         'status' => 'Status',
         'online' => 'Offered online',
         'online_help' => 'Customers can choose this person online. Untick to keep them for bookings you add yourself.',
+        'implicit_aside' => 'While the team has an active member, this row, which stands for the business, takes no bookings. If you serve customers too, add yourself as a staff member.',
+        'me_ask' => 'Do you serve customers too? Add yourself, with the account you already have. Your rights stay as they are.',
+        'me_add' => 'Add myself',
         'implicit_online_help' => 'Untick to keep this member, who stands for the business, for bookings you add yourself. Customers then cannot book them online, and a service only they perform shows no times on the booking page.',
         'title' => 'Title',
         'title_help' => 'A short line shown under their name on the booking page, such as Senior stylist.',
@@ -263,12 +267,15 @@ return [
         'referenced' => 'This staff member has bookings and cannot be deleted. Deactivate them to take no new ones.',
         'implicit' => 'This staff member is the business itself. It cannot be deleted.',
         'bookings_inside' => '{1} :count booking falls inside this closure.|[2,*] :count bookings fall inside this closure.',
+        'holds_bookings' => '{1} :count coming booking is with this member. Choose what happens to it.|[2,*] :count coming bookings are with this member. Choose what happens to them.',
+        'holds_changed' => 'This member\'s bookings changed meanwhile. Here they are as they stand now.',
         'bookings_changed' => 'The bookings changed meanwhile. Here they are as they stand now.',
     ],
     'flashes' => [
         'created' => 'Staff member added.',
         'saved' => 'Staff member saved.',
         'deactivated' => 'Staff member deactivated.',
+        'deactivated_cancelled' => '{1} Staff member deactivated, and :count booking cancelled.|[2,*] Staff member deactivated, and :count bookings cancelled.',
         'reactivated' => 'Staff member reactivated.',
         'deleted' => 'Staff member deleted.',
         'closure_added' => 'Closure added.',

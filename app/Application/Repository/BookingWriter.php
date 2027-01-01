@@ -68,6 +68,17 @@ interface BookingWriter
     public function overlapsBlockingItem(StaffBlock $block): bool;
 
     /**
+     * Which of the staff members given are active, their rows held with a key share until the
+     * transaction ends. A deactivation takes the row for update, so it either waits for this
+     * write and then counts what it wrote, or has gone first and is seen here. Asked after the
+     * staff-days are locked and before anything is inserted.
+     *
+     * @param  non-empty-list<int>  $staffIds
+     * @return list<int>
+     */
+    public function activeStaff(array $staffIds): array;
+
+    /**
      * The availability reads on this transaction, for the step after 5: the two masks of every
      * staff-day asked for, rebuilt from the rows as they stand under the lock, the cache
      * bypassed, through the one mapping the advisory read uses.

@@ -9,7 +9,7 @@ import { formatDate, formatTimeOfDay, type TenantClock } from '@/lib/format';
 import { weekdayName } from '@/lib/names';
 import { useShell } from '@/lib/strings';
 import type { Language } from '../../booking/language';
-import { BlockBadge, InsideMarker } from './Badge';
+import { BlockBadge, TimeMarker } from './Badge';
 import { type Block, blockFillOf, blockHueOf, businessHoursOf, type ClosureBlock, closureBlocksOf, type Colouring, type DayColumn, dayAxisOf, type Drop, nextLineOf, scrollTimeOf, slotDurationOf, slotHeightOf, struckOf, TIMED_MINUTES, type View, wallOf } from './model';
 import { useCalendarWords, useClosureWords } from './words';
 
@@ -148,6 +148,7 @@ function eventOf(block: Block, colouring: Colouring, draggable: boolean): EventI
             block.kind === 'gap' ? 'admin-calendar-gap' : 'admin-calendar-block',
             ...(block.badge === null ? [] : [`admin-calendar-block--${block.badge}`]),
             ...(block.inside ? ['admin-calendar-block--inside'] : []),
+            ...(block.outside ? ['admin-calendar-block--outside'] : []),
             ...(block.kind === 'booking' && struckOf(block.status) ? ['admin-calendar-block--struck'] : []),
             ...(block.minutes <= SHORT_MINUTES ? ['admin-calendar-block--short'] : []),
         ],
@@ -219,13 +220,14 @@ function bodyOf(clock: TenantClock) {
         }
 
         const { block } = extended;
-        const pills = block.inside && block.badge !== null;
+        const pills = (block.inside || block.outside) && block.badge !== null;
         const struck = block.kind === 'booking' && struckOf(block.status);
 
         return (
             <div className={`admin-calendar-block__body @container overflow-hidden ${block.kind === 'gap' ? 'text-xs leading-[14px] text-muted-foreground' : 'text-xs'}`}>
                 <div className={`admin-calendar-block__title truncate ${block.kind === 'gap' ? '' : 'font-semibold'}${block.minutes <= SHORT_MINUTES ? ' leading-[14px]' : ''}${struck ? ' line-through' : ''}`}>
-                    {block.inside && <InsideMarker beside={pills} />}
+                    {block.inside && <TimeMarker marked="inside" beside={pills} />}
+                    {block.outside && <TimeMarker marked="outside" beside={pills} />}
                     {block.badge !== null && <BlockBadge badge={block.badge} fitted />}
                     {block.title}
                 </div>
@@ -522,15 +524,15 @@ function useHeldScroll(row: RefObject<HTMLDivElement | null>): { start: (arg: Ev
     return { start, stop };
 }
 
-/** Where a held block was let go: the column's key as its element carries it, and its member, null on the other bookings' column. */
-type Landing = { column: string; staffId: number | null };
+/** Where a held block was let go: the column's key as its element carries it, its member, null on the other bookings' column, and whether it takes a colleague's booking. */
+type Landing = { column: string; staffId: number | null; open: boolean };
 
 /** The column whose slots lie at a point of the window, or null where none does, a point over the heads included. */
 function landingAt(x: number, y: number): Landing | null {
     const column = document.elementFromPoint(x, y)?.closest('.admin-calendar-column__body')?.closest<HTMLElement>('.admin-calendar-column') ?? null;
     const staffId = column?.dataset['staffId'];
 
-    return column === null ? null : { column: column.dataset['column'] ?? '', staffId: staffId === undefined ? null : Number(staffId) };
+    return column === null ? null : { column: column.dataset['column'] ?? '', staffId: staffId === undefined ? null : Number(staffId), open: column.dataset['open'] === 'true' };
 }
 
 /**
@@ -658,16 +660,18 @@ function DayColumns({ columns, date, colouring, clock, shared, scrollTime, scale
 
     /**
      * Hands a drop with the member of the column the block was let go over, the library's own
-     * answer standing only where the page names no column; on the other bookings' column, which
-     * takes none, nothing is handed.
+     * answer standing only where the page names no column; on the other bookings' column and
+     * on the column of a member no longer active, which take none, nothing is handed.
      */
     const hand = (block: Block, start: string, answered: number | null) => {
         const landed = landing.current;
 
         if (landed === null) {
             onDrop?.({ block, start, staffId: answered });
-        } else if (landed.staffId !== null) {
-            onDrop?.({ block, start, staffId: landed.staffId === block.staffId ? null : landed.staffId });
+        } else if (landed.staffId !== null && landed.staffId === block.staffId) {
+            onDrop?.({ block, start, staffId: null });
+        } else if (landed.open) {
+            onDrop?.({ block, start, staffId: landed.staffId });
         }
     };
 
@@ -708,7 +712,7 @@ function DayColumns({ columns, date, colouring, clock, shared, scrollTime, scale
         queueMicrotask(() => {
             const landed = landing.current;
 
-            if (!handed.current && painted !== null && landed !== null && landed.staffId !== null && landed.staffId !== painted.block.staffId) {
+            if (!handed.current && painted !== null && landed !== null && landed.open && landed.staffId !== painted.block.staffId) {
                 onDrop?.({ block: painted.block, start: painted.block.start, staffId: landed.staffId });
             }
         });
@@ -719,6 +723,8 @@ function DayColumns({ columns, date, colouring, clock, shared, scrollTime, scale
             <div ref={row} className="admin-calendar-columns__row fc-scroller flex max-h-(--admin-calendar-box) overflow-x-auto overflow-y-auto">
                 {columns.map((column, at) => {
                     const member = column.member;
+                    // Nothing new lands on the other bookings' column or on a member no longer active.
+                    const open = member !== null && member.inactive !== true;
                     const idle = column.hours !== null && column.hours.windows.length === 0;
                     const next = idle ? nextLineOf(column.next, clock, words) : null;
                     const closures = column.hours === null ? [] : closureBlocksOf(column.hours, date, clock, column.key, closed);
@@ -729,6 +735,7 @@ function DayColumns({ columns, date, colouring, clock, shared, scrollTime, scale
                             className={`admin-calendar-column flex shrink grow flex-col ${at === 0 ? 'admin-calendar-column--axis min-w-74 desktop:min-w-71.5 basis-14' : 'admin-calendar-column--bare min-w-60 desktop:min-w-57.5 basis-0'} ${member === null ? 'admin-calendar-column--other' : ''}`}
                             data-column={column.key}
                             data-staff-id={member?.id}
+                            data-open={open}
                         >
                             <div className={`admin-calendar-column__head sticky top-0 z-20 h-25 shrink-0 border-b bg-card ${at === 0 ? 'pl-14' : ''}`}>
                                 <div className="h-full border-l">{head?.(column)}</div>
@@ -749,7 +756,7 @@ function DayColumns({ columns, date, colouring, clock, shared, scrollTime, scale
                                     businessHours={column.hours === null ? false : businessHoursOf(column.hours, date)}
                                     slotLabelContent={(arg: SlotLabelContentArg) => (at === 0 ? formatTimeOfDay(timeOf(arg.date), clock) : '')}
                                     events={[...closures.map(closureEventOf), ...column.blocks.map((block) => eventOf(block, colouring, onDrop !== undefined))]}
-                                    droppable={onDrop !== undefined && member !== null}
+                                    droppable={onDrop !== undefined && open}
                                     eventAllow={member === null ? () => false : undefined}
                                     eventLeave={(arg: EventLeaveArg) => {
                                         leaving.current = arg.revert;
@@ -762,7 +769,7 @@ function DayColumns({ columns, date, colouring, clock, shared, scrollTime, scale
                                     // motion is off; a straight drop is answered at once instead.
                                     dragRevertDuration={0}
                                     eventDrop={dropped}
-                                    selectable={onSlot !== undefined && member !== null}
+                                    selectable={onSlot !== undefined && open}
                                     select={(arg: DateSelectArg) => {
                                         if (member !== null) {
                                             onSlot?.(utcDayOf(arg.start), member.id);

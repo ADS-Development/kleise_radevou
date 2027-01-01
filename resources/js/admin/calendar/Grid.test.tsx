@@ -38,7 +38,7 @@ const WEEK = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-0
 const CLOCK = { timezone: 'Europe/Athens', dateFormat: 'd/m/Y', timeFormat: 'H:i' };
 
 function block(overrides: Partial<Block>): Block {
-    return { id: 'b1:0', kind: 'booking', uuid: 'b1', staffId: 2, start: '2026-11-03T10:00:00', end: '2026-11-03T11:00:00', minutes: 60, title: 'Ada North, Haircut', badge: null, category: null, status: 'confirmed', segment: 0, movable: false, inside: false, ...overrides };
+    return { id: 'b1:0', kind: 'booking', uuid: 'b1', staffId: 2, start: '2026-11-03T10:00:00', end: '2026-11-03T11:00:00', minutes: 60, title: 'Ada North, Haircut', badge: null, category: null, status: 'confirmed', segment: 0, movable: false, inside: false, outside: false, ...overrides };
 }
 
 const ELENA = block({});
@@ -156,7 +156,7 @@ describe('the grid', () => {
     });
 
     it('marks a block a closure holds "Inside a closure" first on its line, before its badge and its title, the words read whichever drawing shows and the lone mark kept from a reader, and no other block', () => {
-        render({ blocks: [ELENA, { ...REQUEST, inside: true }, GAP] });
+        render({ blocks: [ELENA, { ...REQUEST, inside: true, outside: false }, GAP] });
 
         const title = eventOf('b3:0').querySelector('.admin-calendar-block__title');
         const marker = eventOf('b3:0').querySelector('.admin-calendar-inside');
@@ -176,7 +176,7 @@ describe('the grid', () => {
     });
 
     it('draws the marker beside a badge by a width of its own, the lone mark coming sooner where two pills share the line, and a badge by one width whatever shares its line, its word kept for a reader under it and every title\'s line ellipsised at any width', () => {
-        render({ blocks: [{ ...ELENA, inside: true }, { ...REQUEST, inside: true }, UNPAID] });
+        render({ blocks: [{ ...ELENA, inside: true, outside: false }, { ...REQUEST, inside: true, outside: false }, UNPAID] });
 
         const drawn = (id: string) => eventOf(id).querySelector('.admin-calendar-inside__mark')?.className;
         const badge = (id: string) => eventOf(id).querySelector('.admin-calendar-badge');
@@ -327,7 +327,7 @@ describe('the grid', () => {
     });
 
     it('sets a block\'s time, a gap\'s words, a badge and the closure\'s mark at the small text size, none under it, each on the line a quarter of an hour holds', () => {
-        render({ blocks: [ELENA, { ...REQUEST, inside: true }, GAP] });
+        render({ blocks: [ELENA, { ...REQUEST, inside: true, outside: false }, GAP] });
 
         const parts = [
             eventOf('b1:0').querySelector('.admin-calendar-block__time'),
@@ -608,7 +608,7 @@ describe('Colour by on the grid', () => {
 
             const entries = [...view.host.querySelectorAll<HTMLElement>('.admin-calendar-legend li')].map((item) => item.className.match(/admin-calendar-legend__[a-z]+/)?.[0]);
 
-            expect(entries).toEqual(['member', 'member', 'badge', 'badge', 'inside', 'gap', 'closure', 'outside'].map((entry) => `admin-calendar-legend__${entry}`));
+            expect(entries).toEqual(['member', 'member', 'badge', 'badge', 'inside', 'hours', 'gap', 'closure', 'outside'].map((entry) => `admin-calendar-legend__${entry}`));
             expect(view.host.querySelector('.admin-calendar-legend__gap')?.textContent).toBe(cal.text('legend.gap'));
             expect(view.host.querySelector('.admin-calendar-legend__gap .admin-calendar-gap-swatch')).not.toBeNull();
             expect(view.host.querySelector('.admin-calendar-legend')?.lastElementChild?.classList.contains('admin-calendar-legend__hint')).toBe(true);

@@ -34,6 +34,8 @@
  * being red.
  */
 const FIXTURE_DATE_EXCEPTIONS = [
+    'tests/Browser/AdminDeactivationTest.php' => 'the system clock on purpose: a real browser and server read it, and the one booking is handed a start on a coming Wednesday',
+    'tests/Browser/AdminHoursOverBookingsTest.php' => 'the system clock on purpose: a real browser and server read it, and the one booking is handed a start on the coming Wednesday',
     'tests/Concurrency/ExclusionConstraintTest.php' => 'rows written straight to the tables to meet the exclusion constraint; no use case runs and no clock is asked',
     'tests/Concurrency/ExpireHoldsTest.php' => 'its one date seeds the starts of rows the sweeper reclaims by hold_expires_at against the database\'s now(); the starts meet no clock',
     'tests/Concurrency/LockManagerTest.php' => 'lock keys named by staff and day; a key is text and no clock is asked',

@@ -23,11 +23,16 @@ use Illuminate\Validation\Rule;
  * A service id outside the catalog is refused in the sentence the links route answers, before
  * the key on service_staff can make it a query error.
  *
+ * A save that deactivates a member who still holds bookings carries, once the admin has seen
+ * them, the choice over them and the list that was shown (AnswersBookings).
+ *
  * Every refusal is a key of lang/{en,el}/admin/staff.php under validation, or under refusals for
  * the unknown service, read in the request's language.
  */
 final class StaffRequest extends AdminWriteRequest
 {
+    use AnswersBookings;
+
     public const string STATUSES = 'active,inactive';
 
     /** The longest title the column holds. */
@@ -70,6 +75,7 @@ final class StaffRequest extends AdminWriteRequest
         'service_ids.array' => self::SERVICE_IDS,
         'service_ids.*.integer' => self::SERVICE_ID,
         'service_ids.*.min' => self::SERVICE_ID,
+        ...BlackoutRequest::ANSWERS,
     ];
 
     /**
@@ -90,6 +96,7 @@ final class StaffRequest extends AdminWriteRequest
             'bio' => ['sometimes', 'nullable', 'string', 'max:'.self::BIO_MAX],
             'service_ids' => ['sometimes', 'array'],
             'service_ids.*' => ['integer', 'min:1'],
+            ...($creating ? [] : $this->answerRules()),
         ];
     }
 

@@ -362,8 +362,8 @@ it('refuses a service off the granularity grid or with no name with the Services
 
 it('hands the Team step every member but the built-in one, with the services each performs, and every service to pick from', function () {
     stepsOpen();
-    $members = DB::table('tenant_luna.staff')->where('is_implicit', false)->orderBy('sort')->orderBy('id')->get(['id', 'name'])->map(fn (object $row): array => [
-        'id' => $row->id, 'name' => $row->name, 'service_ids' => DB::table('tenant_luna.service_staff')->where('staff_id', $row->id)->orderBy('service_id')->pluck('service_id')->all(),
+    $members = DB::table('tenant_luna.staff')->where('is_implicit', false)->orderBy('sort')->orderBy('id')->get(['id', 'name', 'user_id'])->map(fn (object $row): array => [
+        'id' => $row->id, 'name' => $row->name, 'user_id' => $row->user_id, 'service_ids' => DB::table('tenant_luna.service_staff')->where('staff_id', $row->id)->orderBy('service_id')->pluck('service_id')->all(),
     ])->all();
     $services = DB::table('tenant_luna.services')->orderBy('sort')->orderBy('id')->get(['id', 'name', 'status'])->map(fn (object $row): array => (array) $row)->all();
 

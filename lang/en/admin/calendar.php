@@ -105,6 +105,7 @@ return [
         'scheduled' => 'Scheduled staff',
         'all' => 'All staff',
         'me' => 'Me',
+        'inactive' => 'Inactive',
         'picked' => '{1} :staff and :count other|[2,*] :staff and :count others',
     ],
     'legend' => [
@@ -123,6 +124,7 @@ return [
         'pending' => 'Pending',
         'payment' => 'Approved, awaiting the customer\'s payment',
         'closure' => 'Inside a closure',
+        'outside' => 'Outside working hours',
         'noted' => 'Customer note',
     ],
     'grid' => [
@@ -140,6 +142,7 @@ return [
     ],
     'day' => [
         'other_bookings' => 'Other bookings',
+        'inactive' => 'Inactive member',
         'not_working' => 'Not working this day',
         'no_hours_ahead' => 'No hours in the next eight weeks',
         'next_working' => 'No hours this day. Next: :weekday :date :hours',

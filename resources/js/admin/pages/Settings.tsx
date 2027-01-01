@@ -1,5 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { type ReactNode, useState } from 'react';
+import { BookingsProvider, bookingsWordsOf } from '@/bookings/words';
 import { Button } from '@/components/ui/button';
 import { CHECK_BOX } from '@/components/ui/check-field';
 import { Field, type FieldControl, HelpLine } from '@/components/ui/field';
@@ -27,7 +28,9 @@ import { ThemePicker } from '@/settings/ThemePicker';
 import { PAYMENT_WAIT, type PaymentAction, type Payments } from '@/settings/payments';
 import { BillingProvider, billingWordsOf, EmailsProvider, emailsWordsOf, PaymentsProvider, type PaymentsWords, paymentsWordsOf, type SettingsKey, SettingsProvider, type SettingsWords, settingsWordsOf, useEmails, useSettings } from '@/settings/words';
 import type { WeeklyWindow } from '@/shifts/model';
-import type { BillingStrings, EmailsStrings, LanguageChoice, PaymentsStrings, SettingsStrings, SharedProps } from '@/types';
+import { ChangeDialog, useClosureAdd } from '@/staff/BookingsInside';
+import { useToasts } from '@/toast/toasts';
+import type { BillingStrings, BookingsStrings, EmailsStrings, LanguageChoice, PaymentsStrings, SettingsStrings, SharedProps } from '@/types';
 
 /*
  * The Settings screen: the sections in one fixed order, all on the one page and none hidden behind
@@ -88,7 +91,7 @@ type Props = SharedProps & {
     countries: Record<string, string>;
     /** The default language's choices, each its code and its own name in its own language. */
     languages: LanguageChoice[];
-    strings: SharedProps['strings'] & { settings?: SettingsStrings; payments?: PaymentsStrings; billing?: BillingStrings; emails?: EmailsStrings };
+    strings: SharedProps['strings'] & { settings?: SettingsStrings; payments?: PaymentsStrings; billing?: BillingStrings; emails?: EmailsStrings; bookings?: BookingsStrings };
 };
 
 type Action = 'settings' | 'hours' | 'upload' | 'remove' | 'cover-upload' | 'cover-remove' | 'photo-add' | 'photo-remove' | PaymentAction;
@@ -165,6 +168,7 @@ function sectionLinks(words: SettingsWords, hours: boolean, danger: string | nul
 export default function Settings() {
     const { props } = usePage<Props>();
     const shell = useShell();
+    const toasts = useToasts();
     const words = settingsWordsOf(props.strings, shell.language);
     const payments = paymentsWordsOf(props.strings, shell.language);
     const clock = clockOf(props);
@@ -191,13 +195,21 @@ export default function Settings() {
         );
     };
 
-    const saveHours = (rules: WeeklyWindow[]) =>
+    // Opening hours that would leave bookings outside them are refused with the list, and the
+    // dialog over the page asks what becomes of them and saves again with the answer.
+    const asking = useClosureAdd((failure) => toasts.push('error', failure.sentence ?? words.text(HOURS_ERROR)), 'hours');
+
+    const saveHours = (rules: WeeklyWindow[]) => {
+        const body = { rules };
+        const landed = () => setHoursSeed((count) => count + 1);
+
         visit(
             'hours',
-            plainly(words.text(HOURS_ERROR)),
-            () => setHoursSeed((count) => count + 1),
-            (options) => router.put(HOURS, { rules }, options),
+            (failure, carried) => (asking.take(failure, carried, { method: 'put', path: HOURS, body, onAdded: landed }) ? null : (failure.sentence ?? words.text(HOURS_ERROR))),
+            landed,
+            (options) => router.put(HOURS, body, options),
         );
+    };
 
     const upload = (file: File) =>
         visit(
@@ -295,6 +307,9 @@ export default function Settings() {
                         </BillingProvider>
                     )}
                 </div>
+                <BookingsProvider words={bookingsWordsOf(props.strings, shell.language)}>
+                    <ChangeDialog asking={asking} change="hours" staffShown={false} clock={clock} weekStart={props.settings.week_start} />
+                </BookingsProvider>
             </EmailsProvider>
         </SettingsProvider>
     );

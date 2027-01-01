@@ -1,4 +1,3 @@
-import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -10,6 +9,7 @@ import { isoWeekday } from '@/lib/day';
 import { formatDate, formatTimeOfDay, type TenantClock } from '@/lib/format';
 import { weekdayName } from '@/lib/names';
 import { useShell } from '@/lib/strings';
+import { ChangeDialog } from '@/staff/BookingsInside';
 import { DEFAULT_WINDOW, type ShiftMember, type ShiftSource, type ShiftWindow, windowAfter, windowMinutes } from './model';
 import { useShiftWrite } from './useShiftWrite';
 import { hoursLine, MOST_WINDOWS, type ShiftWords } from './words';
@@ -31,7 +31,8 @@ import { hoursLine, MOST_WINDOWS, type ShiftWords } from './words';
  * says it landed and the redirect back answers the page's props again, so the grid redraws from
  * the server, and the editor closes. A refusal (the ordered and overlap sentences of shifts.php
  * among them) is the envelope's sentence as an error toast, the editor kept open with what was
- * typed.
+ * typed. Hours that would leave bookings outside them are asked about first, in the list that
+ * stands in the editor's place (useShiftWrite).
  *
  * The editor takes the member, the date, the day's windows and source and the windows its pattern
  * gives that date as props, so the Calendar's Day column menu mounts it too; its words are the
@@ -46,6 +47,7 @@ type Props = {
     /** What the pattern gives that date, the override left out: the server's resolver read. */
     patternWindows: readonly ShiftWindow[];
     clock: TenantClock;
+    weekStart: number;
     granularity: number;
     words: ShiftWords;
     onClose: () => void;
@@ -68,15 +70,15 @@ function shiftDayPath(staffId: number, date: string): string {
     return `/admin/shifts/${staffId}/days/${date}`;
 }
 
-export function DayEditor({ member, date, windows, source, patternWindows, clock, granularity, words, onClose }: Props) {
+export function DayEditor({ member, date, windows, source, patternWindows, clock, weekStart, granularity, words, onClose }: Props) {
     const shell = useShell();
     const [edited, setEdited] = useState<ShiftWindow[]>(() => windows.map((window) => ({ ...window })));
-    const { pending, write: send } = useShiftWrite<Action>(words.text('editor.not_saved'), onClose);
+    const { pending, write: send, asking } = useShiftWrite<Action>(words.text('editor.not_saved'), onClose);
 
     const write = (action: Action) => {
         const path = shiftDayPath(member.id, date);
 
-        send(action, (options) => (action === 'back' ? router.delete(path, options) : router.put(path, { windows: action === 'off' ? [] : edited }, options)));
+        send(action, action === 'back' ? { method: 'delete', path, body: {} } : { method: 'put', path, body: { windows: action === 'off' ? [] : edited } });
     };
 
     const change = (at: number, end: 'start' | 'end', value: string) => setEdited((current) => current.map((window, index) => (index === at ? { ...window, [end]: value } : window)));
@@ -86,6 +88,10 @@ export function DayEditor({ member, date, windows, source, patternWindows, clock
     const remove = (at: number) => setEdited((current) => current.filter((_, index) => index !== at));
 
     const busy = pending !== null;
+
+    if (asking.asked !== null || asking.toMove !== null) {
+        return <ChangeDialog asking={asking} change="hours" clock={clock} weekStart={weekStart} />;
+    }
 
     const footer = (
         <div className="admin-shift-day__foot flex w-full flex-wrap items-center justify-between gap-2">

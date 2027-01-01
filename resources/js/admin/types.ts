@@ -140,6 +140,8 @@ export type ShellStrings = {
             moved: string;
             done: string;
         };
+        deactivation: { title: string; keep: string; move: string; cancel: string; adding: string; note: string };
+        hours: { title: string; keep: string; move: string; cancel: string; adding: string; note: string };
     };
     validation: {
         login: { email_required: string; email_string: string; password_required: string; password_string: string };
@@ -335,7 +337,8 @@ export type ShiftsStrings = {
         not_saved: string;
     };
     validation: { cadence: string; starts_on: string; ends_on: string; day_list: string; day_times: string; day_order: string; day_overlap: string };
-    flashes: { pattern_saved: string; day_saved: string; day_reset: string };
+    flashes: { pattern_saved: string; day_saved: string; day_reset: string; hours_cancelled: string };
+    refusals: { outside_hours: string; outside_changed: string };
 };
 
 /**
@@ -385,6 +388,7 @@ export type CalendarStrings = {
         scheduled: string;
         all: string;
         me: string;
+        inactive: string;
         picked: string;
     };
     legend: {
@@ -399,7 +403,7 @@ export type CalendarStrings = {
         gap: string;
         hint: string;
     };
-    badges: { pending: string; payment: string; closure: string; noted: string };
+    badges: { pending: string; payment: string; closure: string; outside: string; noted: string };
     grid: {
         block: string;
         block_erased: string;
@@ -415,6 +419,7 @@ export type CalendarStrings = {
     };
     day: {
         other_bookings: string;
+        inactive: string;
         not_working: string;
         no_hours_ahead: string;
         next_working: string;
@@ -820,6 +825,7 @@ export type ServicesStrings = {
         minutes_gap: string;
         online: string;
         not_online: string;
+        nobody: string;
     };
     modes: { free: string; online: string; onsite: string };
     timeouts: { expire: string; auto_approve: string };
@@ -979,6 +985,9 @@ export type StaffStrings = {
         status: string;
         online: string;
         online_help: string;
+        implicit_aside: string;
+        me_ask: string;
+        me_add: string;
         implicit_online_help: string;
         title: string;
         title_help: string;
@@ -1088,12 +1097,15 @@ export type StaffStrings = {
         referenced: string;
         implicit: string;
         bookings_inside: string;
+        holds_bookings: string;
+        holds_changed: string;
         bookings_changed: string;
     };
     flashes: {
         created: string;
         saved: string;
         deactivated: string;
+        deactivated_cancelled: string;
         reactivated: string;
         deleted: string;
         closure_added: string;

@@ -462,6 +462,30 @@ it('gives the booking to another member at the same hour by dragging its block s
     }
 });
 
+it('lets go of nothing onto the column of a member no longer active, straight across or an hour down, and gives their own booking to an active one', function () {
+    $day = moveWednesday();
+    $uuid = moveBooking('Cora Cut', $day, '10:00');
+    $theirs = moveBooking('Nora Nail', $day, '14:00', 'Nikos Georgiou');
+    DB::table('tenant_luna.staff')->where('name', 'Nikos Georgiou')->update(['status' => 'inactive']);
+
+    $page = moveDay($this, $day);
+
+    foreach (['10:00', '11:00'] as $time) {
+        moveDrag($page, $uuid, '10:00', moveColumn('Nikos Georgiou', $day), $time);
+        moveDrawn($page, $uuid, moveColumn('Elena Papadaki', $day), '10:00')->assertNotPresent('.admin-move-confirm');
+    }
+
+    moveDrag($page, $theirs, '14:00', moveColumn('Elena Papadaki', $day), '14:00');
+    $page->waitForText(adminLine('admin/bookings.move.confirm.title'))
+        ->assertSeeIn('.admin-move-confirm__change', adminLine('admin/bookings.move.confirm.member', ['service' => 'Haircut', 'from' => 'Nikos Georgiou', 'to' => 'Elena Papadaki']))
+        ->click('.admin-move-confirm__confirm')
+        ->assertNotPresent('.admin-move-confirm');
+    moveDrawn($page, $theirs, moveColumn('Elena Papadaki', $day), '14:00')->assertNoJavaScriptErrors();
+
+    expect(moveStaffOf($uuid))->toBe('Elena Papadaki')
+        ->and(moveStaffOf($theirs))->toBe('Elena Papadaki');
+});
+
 it('says the server\'s sentence and puts the block back when it is dragged straight across onto a colleague who is busy then', function () {
     $day = moveWednesday();
     $uuid = moveBooking('Cora Cut', $day, '10:00');

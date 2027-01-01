@@ -19,8 +19,8 @@ use LogicException;
 /**
  * The service repository of one tenant, for a read that opens no transaction: the engine's
  * view of the active services among some ids, with the active staff members assigned to each,
- * the implicit member among them, since the engine is entitlement-blind and the implicit row
- * holds the tenant's opening hours, and the columns the hold copies onto a booking. Two
+ * the implicit member among them only while no other member is active (BusinessRow), since the
+ * engine is entitlement-blind and the implicit row holds the tenant's opening hours, and the columns the hold copies onto a booking. Two
  * statements for the whole list, never one per service.
  * Built per tenant rather than resolved from the container, so a use case holding one can
  * never read another tenant's rows, and per pool, so the public road reads only the services
@@ -101,6 +101,7 @@ final readonly class PostgresServiceRepository implements ServiceRepository
             ->join($this->tenant->schema_name.'.staff as staff', 'staff.id', '=', 'assignment.staff_id')
             ->whereIn('assignment.service_id', $serviceIds)
             ->where('staff.status', 'active')
+            ->where(BusinessRow::mayServe($this->tenant->schema_name, 'staff'))
             ->when($this->pool === Pool::Online, fn (Builder $query): Builder => $query->where('staff.online', true))
             ->orderBy('assignment.service_id')
             ->orderBy('staff.id')

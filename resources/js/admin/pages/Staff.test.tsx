@@ -640,6 +640,33 @@ describe('the list screen', () => {
     });
 });
 
+describe('the business row beside a team', () => {
+    it('says on the business\'s own row that it takes no bookings while a member is active, and says nothing where none is', () => {
+        render(propsWith({ kind: 'detail', id: 1 }));
+        expect(text('.admin-staff-aside')).toContain(staff.text('form.implicit_aside'));
+
+        render(propsWith({ kind: 'detail', id: 1 }, [LUNA, NIKOS]));
+        expect(document.querySelector('.admin-staff-aside')).toBeNull();
+        render(propsWith({ kind: 'detail', id: 2 }));
+        expect(document.querySelector('.admin-staff-aside')).toBeNull();
+    });
+
+    it('offers the viewer, on a new member, to add themselves with the account they have, and offers it no more once a member is linked to them', () => {
+        render(propsWith({ kind: 'create' }));
+        expect(text('.admin-staff-me')).toContain(staff.text('form.me_ask'));
+
+        press(document.querySelector('.admin-staff-me__add'));
+        expect([value('#staff-name'), value('#staff-email'), value('#staff-user')]).toEqual(['Alex Owner', 'owner@luna.example', staff.text('form.user_option', { user: 'Alex Owner', address: 'owner@luna.example' })]);
+        expect(document.querySelector('.admin-staff-me')).toBeNull();
+
+        press(document.querySelector('.admin-staff-save'));
+        expect(inertia.post.mock.calls.at(-1)?.[1]).toMatchObject({ name: 'Alex Owner', email: 'owner@luna.example', user_id: 11 });
+
+        render(propsWith({ kind: 'create' }, [LUNA, { ...ELENA, user_id: 11 }]));
+        expect(document.querySelector('.admin-staff-me')).toBeNull();
+    });
+});
+
 describe('the detail page', () => {
     it('spaces a waiting state under its page header as the loaded form is spaced', () => {
         render(propsWith({ kind: 'detail', id: 99 }));
@@ -979,6 +1006,72 @@ describe('the detail page', () => {
         start(visit);
         succeed(visit);
         expect(inertia.get.mock.lastCall?.[0]).toBe('/admin/staff');
+    });
+
+    /** The refusal of a deactivation over one booking still with Elena. */
+    const HOLDING = {
+        status: 409,
+        data: {
+            code: 'bookings_inside',
+            data: {
+                detail: 'holding-token',
+                choices: ['keep', 'move', 'cancel'],
+                bookings: [{ uuid: 'b1', status: 'confirmed', customer_name: 'Ada North', items: [{ service_name: 'Haircut', staff_name: 'Elena Papadaki', start: '2026-11-03T09:00:00Z' }] }],
+            },
+        },
+    };
+
+    it('asks about the bookings a deactivation would leave in a dialog, and saves the same form again with the answer and what was shown', () => {
+        render(propsWith({ kind: 'detail', id: 2 }));
+        press(document.querySelector('.admin-staff-save'));
+        const [, body, refused] = lastVisit(inertia.put);
+        start(refused);
+        fail(refused, HOLDING);
+
+        expect(text('.admin-deactivation .admin-modal__title')).toBe(shell.text('shared.deactivation.title'));
+        expect(text('.admin-inside__detail')).toBe('holding-token');
+        expect(text('.admin-inside__customer')).toBe('Ada North');
+        expect(text('.admin-deactivation__note')).toBe(shell.text('shared.deactivation.note'));
+        expect(text('.admin-inside__cancel')).toBe(shell.choice('shared.deactivation.cancel', 1));
+        expect(document.querySelector('.admin-toast')).toBeNull();
+
+        press(document.querySelector('.admin-inside__keep'));
+        const [url, again, visit] = lastVisit(inertia.put);
+        expect(url).toBe('/admin/staff/2');
+        expect(again).toEqual({ ...(body as object), choice: 'keep', seen: [{ uuid: 'b1', status: 'confirmed' }] });
+        start(visit);
+        succeed(visit);
+        expect(document.querySelector('.admin-deactivation')).toBeNull();
+        expect(document.querySelector('.admin-to-move')).toBeNull();
+    });
+
+    it('closes the dialog on Back with nothing saved, and keeps the page for the bookings to hand over after Deactivate them instead', () => {
+        render(propsWith({ kind: 'detail', id: 2 }));
+        press(document.querySelector('.admin-staff-delete'));
+        const [, , remove] = lastVisit(inertia.delete);
+        start(remove);
+        fail(remove, { status: 409, data: { code: 'referenced', data: { detail: 'referenced-refusal-token' } } });
+        press(document.querySelector('.admin-staff-deactivate'));
+        const [, , first] = lastVisit(inertia.put);
+        start(first);
+        fail(first, HOLDING);
+        const saves = inertia.put.mock.calls.length;
+        press(document.querySelector('.admin-inside__back'));
+        expect(document.querySelector('.admin-deactivation')).toBeNull();
+        expect(inertia.put.mock.calls.length).toBe(saves);
+
+        press(document.querySelector('.admin-staff-deactivate'));
+        const [, , second] = lastVisit(inertia.put);
+        start(second);
+        fail(second, HOLDING);
+        const gets = inertia.get.mock.calls.length;
+        press(document.querySelector('.admin-inside__move'));
+        const [, body, visit] = lastVisit(inertia.put);
+        expect(body).toEqual({ status: 'inactive', choice: 'move', seen: [{ uuid: 'b1', status: 'confirmed' }] });
+        start(visit);
+        succeed(visit);
+        expect(document.querySelectorAll('.admin-to-move__row')).toHaveLength(1);
+        expect(inertia.get.mock.calls.length).toBe(gets);
     });
 });
 

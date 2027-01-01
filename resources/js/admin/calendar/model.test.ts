@@ -216,6 +216,7 @@ describe('the blocks one window answer draws', () => {
             segment: 0,
             movable: false,
             inside: false,
+            outside: false,
         });
     });
 
@@ -323,7 +324,7 @@ describe('the month chips', () => {
         // 22:30 UTC on the second is 00:30 on the third in Athens; the chain starts at 23:00 on
         // the third in Athens and its second item at midnight, and is drawn once, on the third.
         expect(uuidsOn(chips)).toEqual({ '2026-11-03': ['e', 'b1', 'b2', 'c', 'chain'] });
-        expect(chips.get('2026-11-03')?.at(-1)).toEqual({ uuid: 'chain', start: '2026-11-03T23:00:00', customer: 'Ada North', status: 'confirmed', staffId: 2, category: 'Hair', badge: null, noted: false, inside: false, movable: false, segments: [0, 1] });
+        expect(chips.get('2026-11-03')?.at(-1)).toEqual({ uuid: 'chain', start: '2026-11-03T23:00:00', customer: 'Ada North', status: 'confirmed', staffId: 2, category: 'Hair', badge: null, noted: false, inside: false, outside: false, movable: false, segments: [0, 1] });
         expect(monthChipsOf([], null, ATHENS).size).toBe(0);
     });
 
@@ -419,7 +420,7 @@ describe('colour', () => {
 });
 
 describe('the initial scroll', () => {
-    const at = (start: string, id = start) => ({ id, kind: 'booking' as const, uuid: 'u', staffId: 1, start, end: start, minutes: 30, title: '', badge: null, category: null, status: 'confirmed', segment: 0, movable: false, inside: false });
+    const at = (start: string, id = start) => ({ id, kind: 'booking' as const, uuid: 'u', staffId: 1, start, end: start, minutes: 30, title: '', badge: null, category: null, status: 'confirmed', segment: 0, movable: false, inside: false, outside: false });
 
     it('lands one hour before the earliest block of the day shown, and ignores other days', () => {
         expect(scrollTimeOf([at('2026-11-03T10:30:00'), at('2026-11-03T09:15:00'), at('2026-11-04T06:00:00')], '2026-11-03')).toBe('08:15:00');
@@ -517,7 +518,7 @@ describe('Day as member columns', () => {
     const NONE: DayHours = { windows: [], closures: [], source: 'none', pattern: [] };
 
     function at(staffId: number, start: string, end: string, id = `${staffId}:${start}`): Block {
-        return { id, kind: 'booking', uuid: id, staffId, start: `${DAY}T${start}:00`, end: `${DAY}T${end}:00`, minutes: 60, title: 'Ada North, Haircut', badge: null, category: null, status: 'confirmed', segment: 0, movable: false, inside: false };
+        return { id, kind: 'booking', uuid: id, staffId, start: `${DAY}T${start}:00`, end: `${DAY}T${end}:00`, minutes: 60, title: 'Ada North, Haircut', badge: null, category: null, status: 'confirmed', segment: 0, movable: false, inside: false, outside: false };
     }
 
     const window = {

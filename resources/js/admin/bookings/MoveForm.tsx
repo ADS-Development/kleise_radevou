@@ -73,10 +73,11 @@ function groupsOf(starts: readonly Candidate[], clock: TenantClock, words: Booki
 /**
  * The members a segment's select lists: the read's, with the member the segment is with now put
  * first where the read leaves them out (the implicit member, or one no longer active), so the
- * select shows the segment as it stands and every member listed can be chosen.
+ * select shows the segment as it stands and every member listed can be chosen. A member who no
+ * longer performs the service is not listed, since nothing can be given to them.
  */
 function choicesOf(segment: MoveSegment): MoveSegment['members'] {
-    return segment.members.some((member) => member.id === segment.staff_id) ? segment.members : [{ id: segment.staff_id, name: segment.staff_name }, ...segment.members];
+    return segment.gone === true || segment.members.some((member) => member.id === segment.staff_id) ? segment.members : [{ id: segment.staff_id, name: segment.staff_name }, ...segment.members];
 }
 
 /** The booking's day in the tenant's zone. */
@@ -140,6 +141,14 @@ export function useMoveForm({ booking, clock, onMoved }: Input): MoveForm {
         }
 
         setSegments(day.segments);
+
+        // A segment whose member is gone starts on the first who can take it, in plain view in
+        // its select, so the times read are ones the booking can really go to.
+        const taken = day.segments.flatMap((segment) => (segment.gone === true && staff[segment.segment] === undefined && segment.members[0] !== undefined ? [[segment.segment, segment.members[0].id] as const] : []));
+
+        if (taken.length > 0) {
+            setStaff({ ...staff, ...Object.fromEntries(taken) });
+        }
 
         if (time !== '' && !day.starts.some((candidate) => candidate.start === time)) {
             setTimeState('');
@@ -250,7 +259,7 @@ export function MoveFields({ form, booking, staffShown, clock, weekStart }: Prop
     const services = listOf(distinct(booking.items.map((item) => item.service_name)), words.language);
     const when = formatInstant(startOf(booking), clock);
     const now = staffShown ? words.text('move.now', { services, when, staff: listOf(distinct(booking.items.map((item) => item.staff_name)), words.language) }) : words.text('move.now_alone', { services, when });
-    const choosing = staffShown ? form.segments.filter((segment) => choicesOf(segment).length > 1) : [];
+    const choosing = staffShown ? form.segments.filter((segment) => choicesOf(segment).length > 1 || segment.gone === true) : [];
     const { day } = form;
 
     return (

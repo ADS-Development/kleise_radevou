@@ -39,6 +39,10 @@ export const SHIFTS_PATH = '/admin/shifts';
  * ignores for it; its Offered online help says instead what unticking does to the
  * business's own row.
  *
+ * A new member's form offers the viewer, while no member is linked to them, to add themselves:
+ * their name, address and user filled in, their rights untouched. The business's own row says,
+ * while the team has an active member, that it takes no bookings.
+ *
  * Every word is a key of the staff section, read through the screen's words; the constants below
  * hold keys and keep their names.
  */
@@ -85,6 +89,10 @@ type Props = {
     creating: boolean;
     /** Whether the member is the implicit one, which renders no Title and no Bio. */
     implicit: boolean;
+    /** On the business's own row, whether the team has an active member, so the row takes no bookings. */
+    aside: boolean;
+    /** The viewer's own user where no member is linked to it, for a new member's form to offer; null otherwise. */
+    me: TenantUser | null;
     title: string;
     status: string | null;
     users: readonly TenantUser[];
@@ -126,7 +134,7 @@ export function PatternSummary({ pattern, clock }: { pattern: StaffPattern | nul
     );
 }
 
-export function StaffForm({ form, onChange, creating, implicit, title, status, users, services, clock, pattern, busy, wait, photo, photoLimit, onSave, onBack, listHref, exceptions, danger, copyLink }: Props) {
+export function StaffForm({ form, onChange, creating, implicit, aside, me, title, status, users, services, clock, pattern, busy, wait, photo, photoLimit, onSave, onBack, listHref, exceptions, danger, copyLink }: Props) {
     const words = useStaff();
     const set = <K extends keyof Form>(key: K) => (value: Form[K]) => onChange({ ...form, [key]: value });
     const tick = (id: number, ticked: boolean) => set('service_ids')(ticked ? [...form.service_ids, id] : form.service_ids.filter((linked) => linked !== id));
@@ -149,6 +157,20 @@ export function StaffForm({ form, onChange, creating, implicit, title, status, u
                     onSave();
                 }}
             >
+                {implicit && aside && (
+                    <Notice kind="info" className="admin-staff-aside">
+                        {words.text('form.implicit_aside')}
+                    </Notice>
+                )}
+                {creating && me !== null && form.user_id !== me.id && (
+                    <Notice kind="info" className="admin-staff-me">
+                        {words.text('form.me_ask')}{' '}
+                        <Button variant="link" className="admin-staff-me__add" onClick={() => onChange({ ...form, name: me.name, email: me.email, user_id: me.id })}>
+                            {words.text('form.me_add')}
+                        </Button>
+                    </Notice>
+                )}
+
                 <Basics form={form} set={set} users={users} implicit={implicit} photo={photo} photoLimit={photoLimit} />
 
                 <Section id="services" title={words.text('form.services')} wide>

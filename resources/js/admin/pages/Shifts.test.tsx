@@ -284,7 +284,7 @@ afterEach(() => {
 describe('the shifts section\'s type', () => {
     it('is the keys of lang/en/admin/shifts.php, no more and no fewer', () => {
         expectTypeOf<Shape<typeof ADMIN_LINES_EN.shifts>>().toEqualTypeOf<ShiftsStrings>();
-        expect(Object.keys(ADMIN_LINES_EN.shifts)).toEqual(['page', 'editor', 'pattern', 'validation', 'flashes']);
+        expect(Object.keys(ADMIN_LINES_EN.shifts)).toEqual(['page', 'editor', 'pattern', 'validation', 'flashes', 'refusals']);
     });
 });
 
@@ -1157,6 +1157,87 @@ describe('the pattern editor', () => {
 
         expect(modal).not.toBeNull();
         expect(left).toEqual([]);
+    });
+});
+
+/** The refusal of hours that would leave one booking of Nikos' outside them. */
+const OUTSIDE = {
+    status: 409,
+    data: {
+        code: 'bookings_inside',
+        data: {
+            detail: 'outside-token',
+            choices: ['keep', 'move', 'cancel'],
+            bookings: [{ uuid: 'b1', status: 'confirmed', customer_name: 'Ada North', items: [{ service_name: 'Haircut', staff_name: 'Nikos Georgiou', start: '2026-12-02T10:00:00Z' }] }],
+        },
+    },
+};
+
+const SEEN = [{ uuid: 'b1', status: 'confirmed' }];
+
+describe('hours that would leave bookings outside them', () => {
+    it('stands the list in the day editor\'s place, returns to what was entered on Back, and saves the same day again with the answer', () => {
+        render();
+        edit(3, '2026-12-02');
+        press(q('.admin-shift-day__remove'));
+        press(q('.admin-shift-day__save'));
+        const [path, body, first] = lastVisit(inertia.put);
+        start(first);
+        fail(first, OUTSIDE);
+
+        expect(q('.admin-shift-day')).toBeNull();
+        expect(q('.admin-inside__detail')?.textContent).toBe('outside-token');
+        expect(q('.admin-inside__customer')?.textContent).toBe('Ada North');
+        expect(q('.admin-hours__note')).not.toBeNull();
+        expect(q('.admin-toast')).toBeNull();
+
+        press(q('.admin-inside__back'));
+        expect(q('.admin-hours')).toBeNull();
+        expect(q('.admin-shift-day__window')).toBeNull();
+
+        press(q('.admin-shift-day__save'));
+        const [, , second] = lastVisit(inertia.put);
+        start(second);
+        fail(second, OUTSIDE);
+        press(q('.admin-inside__keep'));
+        const [again, answered, visit] = lastVisit(inertia.put);
+        expect(again).toBe(path);
+        expect(answered).toEqual({ ...(body as object), choice: 'keep', seen: SEEN });
+        start(visit);
+        succeed(visit);
+        expect(document.querySelector('.admin-hours, .admin-shift-day, .admin-to-move')).toBeNull();
+    });
+
+    it('carries the answer in the body of a day going back to the pattern', () => {
+        render();
+        edit(3, '2026-12-02');
+        press(q('.admin-shift-day__back'));
+        const [path, , first] = lastVisit(inertia.delete);
+        start(first);
+        fail(first, OUTSIDE);
+        press(q('.admin-inside__cancel'));
+        const [again, , visit] = lastVisit(inertia.delete);
+
+        expect(again).toBe(path);
+        expect(visit).toMatchObject({ data: { choice: 'cancel', seen: SEEN } });
+    });
+
+    it('opens the bookings to move once a pattern saved so lands, and closes with the editor on Done', () => {
+        render();
+        openPatternEditor(3);
+        press(q('.admin-shift-pattern__save'));
+        const [, , first] = lastVisit(inertia.put);
+        start(first);
+        fail(first, OUTSIDE);
+        press(q('.admin-inside__move'));
+        const [, answered, visit] = lastVisit(inertia.put);
+        expect(answered).toMatchObject({ cadence_weeks: 2, choice: 'move', seen: SEEN });
+        start(visit);
+        succeed(visit);
+
+        expect(document.querySelectorAll('.admin-to-move__row')).toHaveLength(1);
+        press(q('.admin-to-move__done'));
+        expect(document.querySelector('.admin-to-move, .admin-shift-pattern')).toBeNull();
     });
 });
 

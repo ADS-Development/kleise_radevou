@@ -95,6 +95,12 @@ final readonly class CalendarPage
      * one date included; All staff every active member; Me the viewer's own row, none where they
      * have none; a picked set the ids that exist. A closure adds nobody.
      *
+     * No booking that counts is ever left out of Scheduled staff or All staff: whoever holds one
+     * in the range (BookingRecords::holders) is a member there too, whether their hours were
+     * changed from under it or they are no longer active. An inactive member says so, and
+     * `inactive` lists every one of them holding a booking in the range whoever is shown, so Who
+     * can offer them; empty under Me.
+     *
      * The implicit row is never a member listed, since it stands for the business and is never
      * rendered, but under Scheduled staff and All staff its bookings are drawn, so a tenant whose
      * bookings sit on it, one with the staff feature and no named member yet, sees them: `implicit`
@@ -111,6 +117,7 @@ final readonly class CalendarPage
      * force on any date of the window has an entry in `next_working`: the first later date holding
      * a window that no whole-day closure takes, scanned through the resolver seam up to eight weeks
      * past the window, and its windows, or null; Day's column of a member with no hours names it.
+     * An inactive member has none: no day to come is a working day of theirs.
      *
      * `closed_days` names the dates of the range the business is closed all day, whoever Who
      * shows: a weekday the opening week holds no window on, or a date the business's own closures
@@ -122,7 +129,8 @@ final readonly class CalendarPage
      *     to: string,
      *     who: string,
      *     staff: list<int>,
-     *     members: list<array{id: int, name: string}>,
+     *     members: list<array{id: int, name: string, inactive?: true}>,
+     *     inactive: list<array{id: int, name: string, inactive?: true}>,
      *     implicit: int|null,
      *     hours: array<int, array<string, array{windows: list<array{start: string, end: string}>, closures: list<array{start: string|null, end: string|null, reason: string|null, business: bool}>, source: string, pattern: list<array{start: string, end: string}>}>>,
      *     next_working: array<int, array{date: string, windows: list<array{start: string, end: string}>}|null>,
@@ -133,20 +141,24 @@ final readonly class CalendarPage
      */
     public function window(Tenant $tenant, CalendarWindow $window, Principal $viewer, ?array $own): array
     {
-        $members = match ($window->who) {
-            CalendarWho::Scheduled, CalendarWho::All => $this->roster->active($tenant),
+        $holders = $window->who === CalendarWho::Me ? [] : $this->records->holders($tenant, $window);
+        $listed = match ($window->who) {
+            CalendarWho::Scheduled, CalendarWho::All => $this->roster->activeAnd($tenant, $holders),
             CalendarWho::Me => $own === null ? [] : [$own],
-            CalendarWho::Picked => $this->roster->named($tenant, $window->staff),
+            CalendarWho::Picked => $this->roster->named($tenant, [...$window->staff, ...$holders]),
         };
+        $inactive = array_values(array_filter($listed, fn (array $member): bool => isset($member['inactive']) && in_array($member['id'], $holders, true)));
+        $members = $window->who !== CalendarWho::Picked ? $listed : array_values(array_filter($listed, fn (array $member): bool => in_array($member['id'], $window->staff, true)));
         $hours = $this->hours->editable($tenant, array_column($members, 'id'), $window);
 
         if ($window->who === CalendarWho::Scheduled) {
-            $scheduled = StaffHours::scheduled($hours);
+            $scheduled = [...StaffHours::scheduled($hours), ...$holders];
             $members = array_values(array_filter($members, fn (array $member): bool => in_array($member['id'], $scheduled, true)));
             $hours = array_intersect_key($hours, array_flip($scheduled));
         }
 
-        $idle = array_values(array_diff(array_column($members, 'id'), StaffHours::scheduled($hours)));
+        $working = array_filter($members, fn (array $member): bool => ! isset($member['inactive']));
+        $idle = array_values(array_diff(array_column($working, 'id'), StaffHours::scheduled($hours)));
         $implicit = in_array($window->who, [CalendarWho::Scheduled, CalendarWho::All], true) ? $this->roster->implicitId($tenant) : null;
         $shown = [...array_column($members, 'id'), ...($implicit === null ? [] : [$implicit])];
         $bookings = $this->bookings($tenant, $window->narrowedTo($shown), $viewer, $own['id'] ?? null);
@@ -157,6 +169,7 @@ final readonly class CalendarPage
             'who' => $window->who->value,
             'staff' => $window->who === CalendarWho::Picked ? $window->staff : [],
             'members' => $members,
+            'inactive' => $inactive,
             'implicit' => $implicit,
             'hours' => $hours,
             'next_working' => $this->hours->nextWorking($tenant, $idle, $window->to),
