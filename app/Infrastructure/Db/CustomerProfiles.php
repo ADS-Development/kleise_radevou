@@ -8,6 +8,7 @@ use App\Application\Clock;
 use App\Application\Dto\CustomerProfile;
 use App\Tenancy\Tenant;
 use Illuminate\Database\DatabaseManager;
+use Illuminate\Database\Query\Builder;
 
 /**
  * The customers' profiles, the customer_profiles table: at most one row per customer, by their id.
@@ -124,14 +125,19 @@ final readonly class CustomerProfiles
     }
 
     /**
-     * Whether online booking is blocked for a customer of the address, matched as citext compares it: the
-     * hold's question.
+     * Whether online booking is blocked for a customer of the address, matched as citext compares it:
+     * the hold's question. A customer is of every address they are known by, the card's own, the ones
+     * of a card joined to it and the ones they booked under, so neither a corrected address nor a
+     * join lifts a block.
      */
     public function blocked(Tenant $tenant, string $email): bool
     {
         return $this->db->connection()->table($tenant->schema_name.'.customer_profiles', 'profile')
             ->join($tenant->schema_name.'.customers as customer', 'customer.id', '=', 'profile.customer_id')
-            ->whereRaw('customer.email = ?::citext', [$email])
+            ->where(fn (Builder $known): Builder => $known->whereRaw('customer.email = ?::citext', [$email])
+                ->orWhereRaw('customer.other_emails @> array[?::citext]', [$email])
+                ->orWhereExists(fn (Builder $booked): Builder => $booked->from($tenant->schema_name.'.bookings', 'booking')
+                    ->whereColumn('booking.customer_id', 'customer.id')->whereRaw('booking.customer_email = ?::citext', [$email])))
             ->whereNotNull('profile.blocked_at')
             ->exists();
     }

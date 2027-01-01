@@ -113,10 +113,10 @@ final readonly class CustomerErasure
             // The links and sessions are an address's: of every one the customer is known by.
             foreach (['customer_links', 'customer_sessions'] as $table) {
                 $db->delete(sprintf(
-                    'delete from %1$s.%2$s where email in (select email from %1$s.customers where id = ? union select customer_email from %1$s.bookings where customer_id = ?)',
+                    'delete from %1$s.%2$s where email in (select email from %1$s.customers where id = ? union select unnest(other_emails) from %1$s.customers where id = ? union select customer_email from %1$s.bookings where customer_id = ?)',
                     $schema,
                     $table,
-                ), [$customer, $customer]);
+                ), [$customer, $customer, $customer]);
             }
 
             $erased = $this->erasure->bookings($tenant, $ids);

@@ -81,7 +81,7 @@ final readonly class CustomerExport
         $now = $this->clock->now()->setTimezone($zone);
 
         $json = $this->runner->run($tenant, function (Connection $db) use ($tenant, $customer, $actor, $zone, $now): string {
-            $card = $db->selectOne(sprintf('select name, email::text as email, phone, kept_at is not null as kept from %s.customers where id = ?', $tenant->schema_name), [$customer]);
+            $card = $db->selectOne(sprintf('select name, email::text as email, phone, kept_at is not null as kept, other_emails::text[]::text as other_emails from %s.customers where id = ?', $tenant->schema_name), [$customer]);
             $rows = $db->select(self::statement($tenant->schema_name), [$customer]);
 
             if ($card === null) {
@@ -274,7 +274,7 @@ final readonly class CustomerExport
      * The customer as the business knows them: every name, address spelling and phone, each once,
      * the most recent first, the bookings being in first-start order; their own row's ahead of the
      * bookings' where the business wrote it, as the customer's page lists them, and after them
-     * where a booking did.
+     * where a booking did. Last the addresses of a card joined to theirs.
      *
      * @param  list<array<string, mixed>>  $bookings
      * @return array{names: list<string>, emails: list<string>, phones: list<string>}
@@ -283,8 +283,11 @@ final readonly class CustomerExport
     {
         $own = ['name' => $shape->string($card->name), 'email' => self::nullable($card->email, $shape), 'phone' => self::nullable($card->phone, $shape)];
         $recent = $shape->bool($card->kept) ? [$own, ...array_reverse($bookings)] : [...array_reverse($bookings), $own];
+        $emails = self::seen($recent, 'email');
+        $listed = array_map(mb_strtolower(...), $emails);
+        $joined = array_filter(TextArray::decode($shape->string($card->other_emails)), fn (string $email): bool => ! in_array(mb_strtolower($email), $listed, true));
 
-        return ['names' => self::seen($recent, 'name'), 'emails' => self::seen($recent, 'email'), 'phones' => self::seen($recent, 'phone')];
+        return ['names' => self::seen($recent, 'name'), 'emails' => [...$emails, ...array_values($joined)], 'phones' => self::seen($recent, 'phone')];
     }
 
     /**

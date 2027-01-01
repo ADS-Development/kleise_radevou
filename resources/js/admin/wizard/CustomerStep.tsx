@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { UserRound } from 'lucide-react';
-import { Initials } from '@/components/initials';
 import { Button } from '@/components/ui/button';
 import { CHOICE_CARD } from '@/components/ui/check-card';
 import { Field, HelpLine } from '@/components/ui/field';
 import { TextInput } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { SearchField } from '@/components/ui/search-field';
+import { Hits } from '@/customers/Hits';
 import { type Offered, searchQueryOf, useOffered } from '@/customers/offered';
 import type { WizardKey, WizardWords } from '@/customers/words';
 import { formatInstantDay, type TenantClock } from '@/lib/format';
@@ -44,9 +44,6 @@ const FIELDS: readonly [keyof State['customer'], WizardKey, string, string][] = 
     ['email', 'fields.email', 'email', ''],
 ];
 
-/** A customer offered by the search, a button the whole row wide. */
-const HIT = 'admin-wizard-hit focus-ring flex w-full min-w-0 items-center gap-3 rounded-notice px-3 py-2.5 text-start hover:bg-muted';
-
 /** What tells a customer from another of the same name: the phone, or the email where there is none, and the last visit. */
 function factsOf(customer: Offered, clock: TenantClock, words: WizardWords): string {
     const visit = customer.last_visit === null ? null : words.text('find.last_visit', { date: formatInstantDay(customer.last_visit, clock) });
@@ -64,19 +61,7 @@ function Find({ state, clock, onChange, words }: Omit<Props, 'alike'>) {
             <SearchField id="wizard-customer-search" label={words.text('find.label')} className="admin-wizard-search" value={search} autoComplete="off" onChange={(event) => setSearch(event.target.value)} />
             <HelpLine role="status">{words.text(found.kind === 'error' ? 'find.error' : found.kind === 'ready' && found.customers.length === 0 ? 'find.none' : 'find.help')}</HelpLine>
             {found.customers.length > 0 && (
-                <ul className="admin-wizard-hits flex flex-col rounded-notice p-1 ring-[1.5px] ring-border">
-                    {found.customers.map((customer) => (
-                        <li key={customer.id}>
-                            <button type="button" className={HIT} value={customer.id} onClick={() => onChange(pickCustomer(state, customer))}>
-                                <Initials name={customer.name} size="person" />
-                                <span className="flex min-w-0 flex-1 flex-col">
-                                    <span className="text-body font-semibold wrap-anywhere">{customer.name}</span>
-                                    <span className="text-small wrap-anywhere text-muted-foreground tabular-nums">{factsOf(customer, clock, words)}</span>
-                                </span>
-                            </button>
-                        </li>
-                    ))}
-                </ul>
+                <Hits customers={found.customers} factsOf={(customer) => factsOf(customer, clock, words)} onPick={(customer) => onChange(pickCustomer(state, customer))} />
             )}
             {startable(search) && (
                 <div>

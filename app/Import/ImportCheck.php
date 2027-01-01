@@ -115,6 +115,7 @@ final readonly class ImportCheck
         foreach ($this->db->connection()->select(sprintf(
             'with phones as materialized (select jsonb_array_elements_text(?::jsonb) as value), emails as materialized (select jsonb_array_elements_text(?::jsonb)::citext as value),'
             .' every as (select id, name, phone_tail as tail, email from %1$s.customers'
+            .' union select id, name, null, unnest(other_emails) from %1$s.customers'
             .' union select customer.id, customer.name, right(regexp_replace(booking.customer_phone, \'[^0-9]\', \'\', \'g\'), %2$d), booking.customer_email'
             .' from %1$s.bookings booking join %1$s.customers customer on customer.id = booking.customer_id)'
             .' select distinct id, name, \'phone\' as by, tail as value from every where tail in (select value from phones)'
