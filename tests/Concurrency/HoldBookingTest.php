@@ -69,7 +69,7 @@ afterEach(function () {
 });
 
 /**
- * The Cut and the Trim on the implicit member, and Sam with a Colour of his own and the Cut
+ * The Cut and the Trim on the first member, and Sam with a Colour of his own and the Cut
  * too, on Thursdays 09:00 to 17:00. Each schema numbers its rows from one, so the ids agree
  * across tenants.
  *
@@ -80,6 +80,8 @@ function seedHoldCatalog(string $schema): array
     $cut = DB::table($schema.'.services')->insertGetId(serviceRow('Cut', ['duration_min' => 60, 'price_minor' => 2500]));
     $trim = DB::table($schema.'.services')->insertGetId(serviceRow('Trim', ['duration_min' => 30, 'price_minor' => 1500]));
     DB::table($schema.'.service_staff')->insert([['service_id' => $cut, 'staff_id' => 1], ['service_id' => $trim, 'staff_id' => 1]]);
+    // Staff 1 a member like Sam, since the business's own row takes no booking beside one.
+    DB::table($schema.'.staff')->where('id', 1)->update(['is_implicit' => false]);
     $sam = DB::table($schema.'.staff')->insertGetId(['name' => 'Sam', 'status' => 'active', 'sort' => 1]);
     $colour = DB::table($schema.'.services')->insertGetId(serviceRow('Colour', ['duration_min' => 60, 'price_minor' => 2500]));
     DB::table($schema.'.service_staff')->insert([['service_id' => $colour, 'staff_id' => $sam], ['service_id' => $cut, 'staff_id' => $sam]]);
