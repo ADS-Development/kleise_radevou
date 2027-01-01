@@ -96,12 +96,12 @@ function importId(string $name): int
 }
 
 it('reads an Excel file into rows and columns and saves nothing', function () {
-    $path = Workbook::file([1 => ['A' => 'Ονοματεπώνυμο', 'B' => 'Κινητό'], 2 => ['A' => 'Μάριος Παππάς', 'B' => 6900004821]]);
+    $path = Workbook::file([1 => ['A' => "\u{039F}\u{03BD}\u{03BF}\u{03BC}\u{03B1}\u{03C4}\u{03B5}\u{03C0}\u{03CE}\u{03BD}\u{03C5}\u{03BC}\u{03BF}", 'B' => "\u{039A}\u{03B9}\u{03BD}\u{03B7}\u{03C4}\u{03CC}"], 2 => ['A' => "\u{039C}\u{03AC}\u{03C1}\u{03B9}\u{03BF}\u{03C2} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}\u{03C2}", 'B' => 6900004821]]);
 
     $this->actingAs(importOwner())->post(tenantUrl('luna', '/admin/customers/import/read'), ['file' => new UploadedFile($path, 'pelates-2026.xlsx', null, null, true)], ['Accept' => 'application/json'])
         ->assertOk()->assertExactJson([
             'name' => 'pelates-2026.xlsx', 'titles' => 1, 'columns' => ['name', 'phone'],
-            'rows' => [['line' => 1, 'cells' => ['Ονοματεπώνυμο', 'Κινητό']], ['line' => 2, 'cells' => ['Μάριος Παππάς', '6900004821']]],
+            'rows' => [['line' => 1, 'cells' => ["\u{039F}\u{03BD}\u{03BF}\u{03BC}\u{03B1}\u{03C4}\u{03B5}\u{03C0}\u{03CE}\u{03BD}\u{03C5}\u{03BC}\u{03BF}", "\u{039A}\u{03B9}\u{03BD}\u{03B7}\u{03C4}\u{03CC}"]], ['line' => 2, 'cells' => ["\u{039C}\u{03AC}\u{03C1}\u{03B9}\u{03BF}\u{03C2} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}\u{03C2}", '6900004821']]],
         ]);
 
     expect(DB::table('tenant_luna.customers')->count())->toBe(0);
@@ -116,10 +116,10 @@ it('refuses a file it cannot read, one too large and none, each in a sentence', 
 });
 
 it('finds the mistakes and the possible duplicates of 500 customers, and writes the rest whole', function () {
-    $eleni = importKnown('Ελένη Παππά', '690 000 4821', 'eleni@example.com');
+    $eleni = importKnown("\u{0395}\u{03BB}\u{03AD}\u{03BD}\u{03B7} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}", '690 000 4821', 'eleni@example.com');
     $rows = array_map(fn (int $at): array => importRow($at, 'Customer '.$at, sprintf('69%08d', $at), $at % 2 === 0 ? 'c'.$at.'@example.com' : ''), range(2, 501));
-    $rows[10] = importRow(12, 'ελενη παππα', '+30 6900004821');
-    $rows[20] = importRow(22, 'Μάριος Παππάς', '00306900004821');
+    $rows[10] = importRow(12, "\u{03B5}\u{03BB}\u{03B5}\u{03BD}\u{03B7} \u{03C0}\u{03B1}\u{03C0}\u{03C0}\u{03B1}", '+30 6900004821');
+    $rows[20] = importRow(22, "\u{039C}\u{03AC}\u{03C1}\u{03B9}\u{03BF}\u{03C2} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}\u{03C2}", '00306900004821');
     $rows[30] = importRow(32, 'Somebody', '', 'ELENI@example.com');
     $rows[40] = importRow(42, 'Customer 3 child', '6900000003');
     $rows[50] = importRow(52, '', '6900000052');
@@ -130,9 +130,9 @@ it('finds the mistakes and the possible duplicates of 500 customers, and writes 
 
     expect($answer->json('errors'))->toBe([['line' => 52, 'field' => 'name', 'code' => 'name_missing'], ['line' => 62, 'field' => 'phone', 'code' => 'phone'], ['line' => 72, 'field' => 'email', 'code' => 'email']])
         ->and($answer->json('duplicates'))->toBe([
-            ['line' => 12, 'customer' => $eleni, 'other_line' => null, 'name' => 'Ελένη Παππά', 'by' => 'phone', 'same' => true],
-            ['line' => 22, 'customer' => $eleni, 'other_line' => null, 'name' => 'Ελένη Παππά', 'by' => 'phone', 'same' => false],
-            ['line' => 32, 'customer' => $eleni, 'other_line' => null, 'name' => 'Ελένη Παππά', 'by' => 'email', 'same' => true],
+            ['line' => 12, 'customer' => $eleni, 'other_line' => null, 'name' => "\u{0395}\u{03BB}\u{03AD}\u{03BD}\u{03B7} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}", 'by' => 'phone', 'same' => true],
+            ['line' => 22, 'customer' => $eleni, 'other_line' => null, 'name' => "\u{0395}\u{03BB}\u{03AD}\u{03BD}\u{03B7} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}", 'by' => 'phone', 'same' => false],
+            ['line' => 32, 'customer' => $eleni, 'other_line' => null, 'name' => "\u{0395}\u{03BB}\u{03AD}\u{03BD}\u{03B7} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}", 'by' => 'email', 'same' => true],
             ['line' => 42, 'customer' => null, 'other_line' => 3, 'name' => 'Customer 3', 'by' => 'phone', 'same' => false],
         ])
         ->and($answer->json('ready'))->toBe(493)
@@ -151,14 +151,14 @@ it('finds the mistakes and the possible duplicates of 500 customers, and writes 
 });
 
 it('fills what the chosen customer lacks, changes nothing they have, and keeps the note once', function () {
-    $marios = importKnown('Μάριος', '690 000 4821');
-    $rows = [[...importRow(2, 'Marios P.', '2100000000', 'marios@example.com', 'Αλλεργία στην αμμωνία'), 'customer' => $marios]];
+    $marios = importKnown("\u{039C}\u{03AC}\u{03C1}\u{03B9}\u{03BF}\u{03C2}", '690 000 4821');
+    $rows = [[...importRow(2, 'Marios P.', '2100000000', 'marios@example.com', "\u{0391}\u{03BB}\u{03BB}\u{03B5}\u{03C1}\u{03B3}\u{03AF}\u{03B1} \u{03C3}\u{03C4}\u{03B7}\u{03BD} \u{03B1}\u{03BC}\u{03BC}\u{03C9}\u{03BD}\u{03AF}\u{03B1}"), 'customer' => $marios]];
 
     importWritten($rows);
     importWritten($rows);
 
-    expect(DB::table('tenant_luna.customers')->get(['name', 'phone', 'email'])->all())->toEqual([(object) ['name' => 'Μάριος', 'phone' => '690 000 4821', 'email' => 'marios@example.com']])
-        ->and(DB::table('tenant_luna.customer_notes')->pluck('body')->all())->toBe(['Αλλεργία στην αμμωνία']);
+    expect(DB::table('tenant_luna.customers')->get(['name', 'phone', 'email'])->all())->toEqual([(object) ['name' => "\u{039C}\u{03AC}\u{03C1}\u{03B9}\u{03BF}\u{03C2}", 'phone' => '690 000 4821', 'email' => 'marios@example.com']])
+        ->and(DB::table('tenant_luna.customer_notes')->pluck('body')->all())->toBe(["\u{0391}\u{03BB}\u{03BB}\u{03B5}\u{03C1}\u{03B3}\u{03AF}\u{03B1} \u{03C3}\u{03C4}\u{03B7}\u{03BD} \u{03B1}\u{03BC}\u{03BC}\u{03C9}\u{03BD}\u{03AF}\u{03B1}"]);
 });
 
 it('writes two rows said to be one customer as one', function () {
@@ -216,11 +216,11 @@ it('takes an import back for seven days and no longer', function () {
 });
 
 it('keeps each business to its own customers and imports', function () {
-    $luna = importKnown('Ελένη', '690 000 4821', 'eleni@example.com');
+    $luna = importKnown("\u{0395}\u{03BB}\u{03AD}\u{03BD}\u{03B7}", '690 000 4821', 'eleni@example.com');
     $import = importWritten([importRow(2, 'Anna')]);
 
-    importPost('/check', ['rows' => [importRow(2, 'Ελένη', '690 000 4821', 'eleni@example.com')]], 'pier')->assertOk()->assertJson(['ready' => 1, 'duplicates' => []]);
-    importPost('', ['file' => 'x.csv', 'rows' => [[...importRow(2, 'Ελένη'), 'customer' => $luna]], 'consent' => true], 'pier')->assertStatus(409);
+    importPost('/check', ['rows' => [importRow(2, "\u{0395}\u{03BB}\u{03AD}\u{03BD}\u{03B7}", '690 000 4821', 'eleni@example.com')]], 'pier')->assertOk()->assertJson(['ready' => 1, 'duplicates' => []]);
+    importPost('', ['file' => 'x.csv', 'rows' => [[...importRow(2, "\u{0395}\u{03BB}\u{03AD}\u{03BD}\u{03B7}"), 'customer' => $luna]], 'consent' => true], 'pier')->assertStatus(409);
     importPost('/'.$import.'/undo', [], 'pier')->assertStatus(409);
 
     expect(DB::table('tenant_pier.customers')->count())->toBe(0)->and(DB::table('tenant_luna.customers')->count())->toBe(2);

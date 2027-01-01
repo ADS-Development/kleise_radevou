@@ -33,13 +33,18 @@ final readonly class ColumnGuess
     /** How many rows a column's look is read from. */
     private const int LOOKED_AT = 50;
 
-    /** The titles known, folded, each a pattern; the first that matches is what the column is. */
+    /**
+     * The titles known, folded, each a pattern; the first that matches is what the column is. The
+     * Greek of each is, in order: for email, electronic, el. address and address of email; for a
+     * phone, mobile, tel, number of tel, no. tel and landline; the two words for a surname; name,
+     * name/surname and customer; and note, comment and remark, each by its stem.
+     */
     private const array TITLES = [
-        self::EMAIL => '/^(e-?mail|mail|ηλεκτρονικ|ηλ\.? ?ταχ|διευθυνση (e-?mail|ηλεκ))/u',
-        self::PHONE => '/^(κινητ|τηλ|mobile|phone|telephone|tel\b|cell|gsm|αριθμος τηλ|αρ\.? ?τηλ|σταθερ)/u',
-        self::SURNAME => '/^(επωνυμο|επιθετο|last ?name|surname|family ?name)/u',
-        self::NAME => '/^(ονομα|ον\/μο|πελατης$|full ?name|first ?name|name$|customer$|customer ?name|client$|client ?name)/u',
-        self::NOTE => '/^(σημειωσ|σχολι|παρατηρησ|notes?$|comments?$|remarks?$)/u',
+        self::EMAIL => '/^(e-?mail|mail|\x{03B7}\x{03BB}\x{03B5}\x{03BA}\x{03C4}\x{03C1}\x{03BF}\x{03BD}\x{03B9}\x{03BA}|\x{03B7}\x{03BB}\.? ?\x{03C4}\x{03B1}\x{03C7}|\x{03B4}\x{03B9}\x{03B5}\x{03C5}\x{03B8}\x{03C5}\x{03BD}\x{03C3}\x{03B7} (e-?mail|\x{03B7}\x{03BB}\x{03B5}\x{03BA}))/u',
+        self::PHONE => '/^(\x{03BA}\x{03B9}\x{03BD}\x{03B7}\x{03C4}|\x{03C4}\x{03B7}\x{03BB}|mobile|phone|telephone|tel\b|cell|gsm|\x{03B1}\x{03C1}\x{03B9}\x{03B8}\x{03BC}\x{03BF}\x{03C3} \x{03C4}\x{03B7}\x{03BB}|\x{03B1}\x{03C1}\.? ?\x{03C4}\x{03B7}\x{03BB}|\x{03C3}\x{03C4}\x{03B1}\x{03B8}\x{03B5}\x{03C1})/u',
+        self::SURNAME => '/^(\x{03B5}\x{03C0}\x{03C9}\x{03BD}\x{03C5}\x{03BC}\x{03BF}|\x{03B5}\x{03C0}\x{03B9}\x{03B8}\x{03B5}\x{03C4}\x{03BF}|last ?name|surname|family ?name)/u',
+        self::NAME => '/^(\x{03BF}\x{03BD}\x{03BF}\x{03BC}\x{03B1}|\x{03BF}\x{03BD}\/\x{03BC}\x{03BF}|\x{03C0}\x{03B5}\x{03BB}\x{03B1}\x{03C4}\x{03B7}\x{03C3}$|full ?name|first ?name|name$|customer$|customer ?name|client$|client ?name)/u',
+        self::NOTE => '/^(\x{03C3}\x{03B7}\x{03BC}\x{03B5}\x{03B9}\x{03C9}\x{03C3}|\x{03C3}\x{03C7}\x{03BF}\x{03BB}\x{03B9}|\x{03C0}\x{03B1}\x{03C1}\x{03B1}\x{03C4}\x{03B7}\x{03C1}\x{03B7}\x{03C3}|notes?$|comments?$|remarks?$)/u',
     ];
 
     /**
@@ -66,10 +71,10 @@ final readonly class ColumnGuess
     {
         $folded = preg_replace('/\p{M}/u', '', self::decomposed($title)) ?? '';
         // A final sigma is the same letter.
-        $folded = strtr(trim($folded), ['ς' => 'σ']);
+        $folded = strtr(trim($folded), ["\u{03C2}" => "\u{03C3}"]);
 
         foreach (self::TITLES as $column => $pattern) {
-            if (preg_match(strtr($pattern, ['ς' => 'σ']), $folded) === 1) {
+            if (preg_match($pattern, $folded) === 1) {
                 return $column;
             }
         }

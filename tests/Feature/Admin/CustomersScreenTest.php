@@ -358,6 +358,7 @@ it('renders the list through the payload class with the query read back from the
     customersBooking('Casey@Example.com', 'Casey C.', ['2026-11-03 10:00'], '+30 210 1111111', 'cancelled');
     customersBooking('casey@example.com', 'Casey Customer', ['2026-11-20 10:00'], '+30 210 2222222');
     customersBooking('ada@example.test', 'Ada North', ['2026-12-01 10:00'], null);
+    /** @var array<string, int> $ids */
     $ids = DB::table('tenant_luna.customers')->selectRaw('id, lower(email::text) as address')->pluck('id', 'address')->all();
 
     $this->actingAs(customersOwner())->get(tenantUrl('luna', '/admin/customers'))

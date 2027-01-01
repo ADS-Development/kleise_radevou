@@ -13,7 +13,7 @@ export type Offered = { id: number; name: string; email: string | null; phone: s
 
 type Answer = { kind: 'idle' | 'loading' | 'error' | 'ready'; customers: Offered[] };
 
-export const OFFERED_URL = '/admin/api/customers';
+const OFFERED_URL = '/admin/api/customers';
 
 /** How long the typing rests before the question is asked. */
 export const REST_MS = 250;

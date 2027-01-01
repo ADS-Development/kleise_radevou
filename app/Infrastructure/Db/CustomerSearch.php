@@ -17,9 +17,9 @@ use LogicException;
  */
 final readonly class CustomerSearch
 {
-    private const string ACCENTED = 'άέήίόύώϊϋΐΰς';
+    private const string ACCENTED = "\u{03AC}\u{03AD}\u{03AE}\u{03AF}\u{03CC}\u{03CD}\u{03CE}\u{03CA}\u{03CB}\u{0390}\u{03B0}\u{03C2}";
 
-    private const string PLAIN = 'αεηιουωιυιυσ';
+    private const string PLAIN = "\u{03B1}\u{03B5}\u{03B7}\u{03B9}\u{03BF}\u{03C5}\u{03C9}\u{03B9}\u{03C5}\u{03B9}\u{03C5}\u{03C3}";
 
     /**
      * The condition and what it binds.

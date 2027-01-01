@@ -134,6 +134,6 @@ final readonly class ImportCheck
     {
         $plain = preg_replace('/\p{M}/u', '', ColumnGuess::decomposed(trim($name))) ?? '';
 
-        return strtr(preg_replace('/\s+/u', ' ', $plain) ?? '', ['ς' => 'σ']);
+        return strtr(preg_replace('/\s+/u', ' ', $plain) ?? '', ["\u{03C2}" => "\u{03C3}"]);
     }
 }

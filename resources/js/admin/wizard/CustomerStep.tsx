@@ -12,7 +12,7 @@ import type { WizardKey, WizardWords } from '@/customers/words';
 import { formatInstantDay, type TenantClock } from '@/lib/format';
 import { useShell } from '@/lib/strings';
 import { cn } from '@/lib/utils';
-import { answerWho, editCustomer, pickCustomer, startable, startCustomer, type State, unpickCustomer, type Who, whoOf } from './model';
+import { answerWho, editCustomer, pickCustomer, startable, startCustomer, type State, unpickCustomer, type WhoIs, whoOf } from './model';
 
 /*
  * The wizard's last step: who the booking is for. First a search of the customers the business has,
@@ -99,7 +99,7 @@ function WhoIsIt({ state, alike, clock, onChange, words }: Props) {
     const who = whoOf(state, alike);
     const email = state.customer.email.trim().toLowerCase();
     const byEmail = alike.some((customer) => email !== '' && customer.email?.toLowerCase() === email);
-    const answers: { value: Who; name: string; line: string }[] = [
+    const answers: { value: WhoIs; name: string; line: string }[] = [
         { value: 'other', name: words.text('same.other'), line: words.text('same.other_help') },
         ...alike.map((customer) => ({ value: customer.id, name: words.text('same.is', { name: customer.name }), line: [factsOf(customer, clock, words), words.text('same.is_help')].filter((part) => part !== '').join('. ') })),
     ];

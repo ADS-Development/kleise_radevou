@@ -7,7 +7,7 @@ import { useCustomers } from '../words';
  * the ones behind it ticked.
  */
 
-export const STEPS = ['file', 'columns', 'check', 'done'] as const;
+const STEPS = ['file', 'columns', 'check', 'done'] as const;
 
 export type Step = (typeof STEPS)[number];
 

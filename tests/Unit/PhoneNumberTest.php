@@ -14,6 +14,6 @@ it('reads one number however it is spelled', function (string $spelled) {
 it('searches by three digits or more, and by no words', function () {
     expect(PhoneNumber::searched('4821'))->toBe('4821')
         ->and(PhoneNumber::searched('48'))->toBeNull()
-        ->and(PhoneNumber::searched('Ελένη'))->toBeNull()
+        ->and(PhoneNumber::searched("\u{0395}\u{03BB}\u{03AD}\u{03BD}\u{03B7}"))->toBeNull()
         ->and(PhoneNumber::searched('casey2024@example.com'))->toBeNull();
 });

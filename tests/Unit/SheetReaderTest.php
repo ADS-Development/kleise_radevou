@@ -34,25 +34,25 @@ function unreadable(string $path): ?string
 
 it('reads a workbook, its texts, its phones kept as numbers, its blank cells and its rows by their number', function () {
     $path = Workbook::file([
-        1 => ['A' => 'Ονοματεπώνυμο', 'B' => 'Κινητό', 'C' => 'e-mail'],
-        2 => ['A' => ' Μάριος Παππάς ', 'B' => 6900004821],
+        1 => ['A' => "\u{039F}\u{03BD}\u{03BF}\u{03BC}\u{03B1}\u{03C4}\u{03B5}\u{03C0}\u{03CE}\u{03BD}\u{03C5}\u{03BC}\u{03BF}", 'B' => "\u{039A}\u{03B9}\u{03BD}\u{03B7}\u{03C4}\u{03CC}", 'C' => 'e-mail'],
+        2 => ['A' => " \u{039C}\u{03AC}\u{03C1}\u{03B9}\u{03BF}\u{03C2} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}\u{03C2} ", 'B' => 6900004821],
         5 => ['B' => 6.9E+9, 'C' => 'niki@example.com'],
     ]);
 
     expect(SheetReader::rows($path))->toBe([
-        1 => ['Ονοματεπώνυμο', 'Κινητό', 'e-mail'],
-        2 => ['Μάριος Παππάς', '6900004821', ''],
+        1 => ["\u{039F}\u{03BD}\u{03BF}\u{03BC}\u{03B1}\u{03C4}\u{03B5}\u{03C0}\u{03CE}\u{03BD}\u{03C5}\u{03BC}\u{03BF}", "\u{039A}\u{03B9}\u{03BD}\u{03B7}\u{03C4}\u{03CC}", 'e-mail'],
+        2 => ["\u{039C}\u{03AC}\u{03C1}\u{03B9}\u{03BF}\u{03C2} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}\u{03C2}", '6900004821', ''],
         5 => ['', '6900000000', 'niki@example.com'],
     ]);
 });
 
 it('reads a CSV in every encoding and with every separator Excel saves one in', function (string $bytes) {
-    expect(SheetReader::rows(sheetOf($bytes)))->toBe([1 => ['Όνομα', 'Κινητό'], 2 => ['Άννα, Ρήγα', '6900004821']]);
+    expect(SheetReader::rows(sheetOf($bytes)))->toBe([1 => ["\u{038C}\u{03BD}\u{03BF}\u{03BC}\u{03B1}", "\u{039A}\u{03B9}\u{03BD}\u{03B7}\u{03C4}\u{03CC}"], 2 => ["\u{0386}\u{03BD}\u{03BD}\u{03B1}, \u{03A1}\u{03AE}\u{03B3}\u{03B1}", '6900004821']]);
 })->with([
-    'Greek Windows, semicolons' => fn () => iconv('UTF-8', 'WINDOWS-1253', "Όνομα;Κινητό\r\nΆννα, Ρήγα;6900004821\r\n"),
-    'UTF-8 with its mark, commas' => "\u{FEFF}Όνομα,Κινητό\n\"Άννα, Ρήγα\",6900004821\n",
-    'UTF-8 bare, blank lines after' => "Όνομα;Κινητό\nΆννα, Ρήγα;6900004821\n\n;\n",
-    'UTF-16, tabs' => fn () => "\xFF\xFE".mb_convert_encoding("Όνομα\tΚινητό\r\nΆννα, Ρήγα\t6900004821\r\n", 'UTF-16LE', 'UTF-8'),
+    'Greek Windows, semicolons' => fn () => iconv('UTF-8', 'WINDOWS-1253', "\u{038C}\u{03BD}\u{03BF}\u{03BC}\u{03B1};\u{039A}\u{03B9}\u{03BD}\u{03B7}\u{03C4}\u{03CC}\r\n\u{0386}\u{03BD}\u{03BD}\u{03B1}, \u{03A1}\u{03AE}\u{03B3}\u{03B1};6900004821\r\n"),
+    'UTF-8 with its mark, commas' => "\u{FEFF}\u{038C}\u{03BD}\u{03BF}\u{03BC}\u{03B1},\u{039A}\u{03B9}\u{03BD}\u{03B7}\u{03C4}\u{03CC}\n\"\u{0386}\u{03BD}\u{03BD}\u{03B1}, \u{03A1}\u{03AE}\u{03B3}\u{03B1}\",6900004821\n",
+    'UTF-8 bare, blank lines after' => "\u{038C}\u{03BD}\u{03BF}\u{03BC}\u{03B1};\u{039A}\u{03B9}\u{03BD}\u{03B7}\u{03C4}\u{03CC}\n\u{0386}\u{03BD}\u{03BD}\u{03B1}, \u{03A1}\u{03AE}\u{03B3}\u{03B1};6900004821\n\n;\n",
+    'UTF-16, tabs' => fn () => "\xFF\xFE".mb_convert_encoding("\u{038C}\u{03BD}\u{03BF}\u{03BC}\u{03B1}\t\u{039A}\u{03B9}\u{03BD}\u{03B7}\u{03C4}\u{03CC}\r\n\u{0386}\u{03BD}\u{03BD}\u{03B1}, \u{03A1}\u{03AE}\u{03B3}\u{03B1}\t6900004821\r\n", 'UTF-16LE', 'UTF-8'),
 ]);
 
 it('reads a cell our own files kept as text behind an apostrophe', function () {
@@ -81,9 +81,9 @@ it('admits no document type in a workbook', function () {
 });
 
 it('guesses the columns by their titles, in Greek and English, and by their looks where there are none', function () {
-    expect(ColumnGuess::of([1 => ['Κωδ. πελ.', 'ΕΠΩΝΥΜΟ', 'Όνομα', 'Κινητό', 'E-mail', 'Σχόλια']]))->toBe(['titles' => 1, 'columns' => ['skip', 'surname', 'name', 'phone', 'email', 'note']])
+    expect(ColumnGuess::of([1 => ["\u{039A}\u{03C9}\u{03B4}. \u{03C0}\u{03B5}\u{03BB}.", "\u{0395}\u{03A0}\u{03A9}\u{039D}\u{03A5}\u{039C}\u{039F}", "\u{038C}\u{03BD}\u{03BF}\u{03BC}\u{03B1}", "\u{039A}\u{03B9}\u{03BD}\u{03B7}\u{03C4}\u{03CC}", 'E-mail', "\u{03A3}\u{03C7}\u{03CC}\u{03BB}\u{03B9}\u{03B1}"]]))->toBe(['titles' => 1, 'columns' => ['skip', 'surname', 'name', 'phone', 'email', 'note']])
         ->and(ColumnGuess::of([1 => ['My shop', '', ''], 3 => ['Full name', 'Mobile', 'Notes'], 4 => ['Anna', '6900004821', '']]))->toBe(['titles' => 3, 'columns' => ['name', 'phone', 'note']])
-        ->and(ColumnGuess::of([1 => ['00318', 'Άννα Ρήγα', '690 000 4821', 'anna@example.com'], 2 => ['00319', 'Νίκος', '2100000000', '']]))->toBe(['titles' => null, 'columns' => ['skip', 'name', 'phone', 'email']]);
+        ->and(ColumnGuess::of([1 => ['00318', "\u{0386}\u{03BD}\u{03BD}\u{03B1} \u{03A1}\u{03AE}\u{03B3}\u{03B1}", '690 000 4821', 'anna@example.com'], 2 => ['00319', "\u{039D}\u{03AF}\u{03BA}\u{03BF}\u{03C2}", '2100000000', '']]))->toBe(['titles' => null, 'columns' => ['skip', 'name', 'phone', 'email']]);
 });
 
 it('says what is wrong with a row, a field at a time', function () {

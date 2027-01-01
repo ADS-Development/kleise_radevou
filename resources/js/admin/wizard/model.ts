@@ -35,7 +35,7 @@ type Customer = { name: string; email: string; phone: string };
 export type Picked = { id: number; name: string };
 
 /** Who a new customer with somebody's phone or email is: another person, or the customer of an id. */
-export type Who = 'other' | number;
+export type WhoIs = 'other' | number;
 
 export type Step = 0 | 1 | 2;
 
@@ -49,7 +49,7 @@ export type State = {
     /** The customer the booking is for where one was picked, null for one being written down. */
     picked: Picked | null;
     /** The answer to who the customer is where the phone or the email is already somebody's, null while unanswered. */
-    who: Who | null;
+    who: WhoIs | null;
 };
 
 /**
@@ -174,7 +174,7 @@ export function startable(typed: string): boolean {
     return typed.trim().length > 1 && (!readsAsPhone(typed) || digitsOf(typed) >= WHOLE_PHONE);
 }
 
-export function answerWho(state: State, who: Who): State {
+export function answerWho(state: State, who: WhoIs): State {
     return { ...state, who };
 }
 
@@ -188,7 +188,7 @@ export function alikeQuery(state: State): string | null {
  * the same email (of the same name first, else the oldest), and another person where only the phone
  * is shared, since two people often share one.
  */
-export function whoOf(state: State, alike: readonly Offered[]): Who {
+export function whoOf(state: State, alike: readonly Offered[]): WhoIs {
     const email = state.customer.email.trim().toLowerCase();
     const name = state.customer.name.trim().toLowerCase();
     const named = alike.filter((each) => email !== '' && each.email?.toLowerCase() === email).sort((one, two) => Number(two.name.toLowerCase() === name) - Number(one.name.toLowerCase() === name) || one.id - two.id);

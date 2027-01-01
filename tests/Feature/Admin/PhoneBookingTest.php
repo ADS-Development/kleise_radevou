@@ -103,7 +103,7 @@ function phoneFound(string $search): array
 }
 
 it('books a customer with a name and a phone alone, confirmed, and writes to nobody, where one with an email is written to', function () {
-    $booking = phoneBooked(['customer_name' => 'Μάριος Παππάς', 'customer_phone' => '690 000 4821']);
+    $booking = phoneBooked(['customer_name' => "\u{039C}\u{03AC}\u{03C1}\u{03B9}\u{03BF}\u{03C2} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}\u{03C2}", 'customer_phone' => '690 000 4821']);
 
     expect($booking->status)->toBe('confirmed')
         ->and($booking->customer_email)->toBeNull()
@@ -113,7 +113,7 @@ it('books a customer with a name and a phone alone, confirmed, and writes to nob
 
     $this->get(tenantUrl('luna', phoneCard($booking)))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('Customer')
-            ->where('customer.name', 'Μάριος Παππάς')->where('customer.email', null)->where('customer.phones', ['690 000 4821'])
+            ->where('customer.name', "\u{039C}\u{03AC}\u{03C1}\u{03B9}\u{03BF}\u{03C2} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}\u{03C2}")->where('customer.email', null)->where('customer.phones', ['690 000 4821'])
             ->where('customer.bookings', 1)->where('customer.upcoming', 1)->where('bookings.total', 1));
 
     phoneBooked(['customer_name' => 'Ada', 'customer_email' => 'ada@example.test'], '11:00');
@@ -144,9 +144,9 @@ it('cancels, completes and moves a booking with no email, and writes to nobody f
 });
 
 it('never joins two customers by their phone, and books the one picked when it is said', function () {
-    $mother = phoneBooked(['customer_name' => 'Ελένη Παππά', 'customer_email' => 'eleni@example.com', 'customer_phone' => '690 000 4821']);
-    $child = phoneBooked(['customer_name' => 'Μάριος Παππάς', 'customer_phone' => '+30 6900004821'], '11:00');
-    $again = phoneBooked(['customer_name' => 'Μάριος Παππάς', 'customer_phone' => '6900004821', 'customer_id' => $child->customer_id], '12:00');
+    $mother = phoneBooked(['customer_name' => "\u{0395}\u{03BB}\u{03AD}\u{03BD}\u{03B7} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}", 'customer_email' => 'eleni@example.com', 'customer_phone' => '690 000 4821']);
+    $child = phoneBooked(['customer_name' => "\u{039C}\u{03AC}\u{03C1}\u{03B9}\u{03BF}\u{03C2} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}\u{03C2}", 'customer_phone' => '+30 6900004821'], '11:00');
+    $again = phoneBooked(['customer_name' => "\u{039C}\u{03AC}\u{03C1}\u{03B9}\u{03BF}\u{03C2} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}\u{03C2}", 'customer_phone' => '6900004821', 'customer_id' => $child->customer_id], '12:00');
 
     expect($child->customer_id)->not->toBe($mother->customer_id)
         ->and($again->customer_id)->toBe($child->customer_id)
@@ -180,18 +180,18 @@ it('refuses a customer this business does not have, writing nothing', function (
 });
 
 it('finds customers by the last four digits, by a phone however it is spelled, and by a name without its accents', function () {
-    phoneBooked(['customer_name' => 'Ελένη Παππά', 'customer_phone' => '690 000 4821']);
-    phoneBooked(['customer_name' => 'Θανάσης Κόκκινος', 'customer_phone' => '+30 697-000-4821'], '11:00');
-    phoneBooked(['customer_name' => 'Νίκη', 'customer_phone' => '690 000 0000'], '12:00');
+    phoneBooked(['customer_name' => "\u{0395}\u{03BB}\u{03AD}\u{03BD}\u{03B7} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}", 'customer_phone' => '690 000 4821']);
+    phoneBooked(['customer_name' => "\u{0398}\u{03B1}\u{03BD}\u{03AC}\u{03C3}\u{03B7}\u{03C2} \u{039A}\u{03CC}\u{03BA}\u{03BA}\u{03B9}\u{03BD}\u{03BF}\u{03C2}", 'customer_phone' => '+30 697-000-4821'], '11:00');
+    phoneBooked(['customer_name' => "\u{039D}\u{03AF}\u{03BA}\u{03B7}", 'customer_phone' => '690 000 0000'], '12:00');
 
-    expect(phoneFound('4821'))->toBe(['Ελένη Παππά', 'Θανάσης Κόκκινος'])
-        ->and(phoneFound('6900004821'))->toBe(['Ελένη Παππά'])
-        ->and(phoneFound('+30 690 000 4821'))->toBe(['Ελένη Παππά'])
-        ->and(phoneFound('παππα'))->toBe(['Ελένη Παππά']);
+    expect(phoneFound('4821'))->toBe(["\u{0395}\u{03BB}\u{03AD}\u{03BD}\u{03B7} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}", "\u{0398}\u{03B1}\u{03BD}\u{03AC}\u{03C3}\u{03B7}\u{03C2} \u{039A}\u{03CC}\u{03BA}\u{03BA}\u{03B9}\u{03BD}\u{03BF}\u{03C2}"])
+        ->and(phoneFound('6900004821'))->toBe(["\u{0395}\u{03BB}\u{03AD}\u{03BD}\u{03B7} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}"])
+        ->and(phoneFound('+30 690 000 4821'))->toBe(["\u{0395}\u{03BB}\u{03AD}\u{03BD}\u{03B7} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}"])
+        ->and(phoneFound("\u{03C0}\u{03B1}\u{03C0}\u{03C0}\u{03B1}"))->toBe(["\u{0395}\u{03BB}\u{03AD}\u{03BD}\u{03B7} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}"]);
 
     $this->get(tenantUrl('luna', '/admin/bookings?search=4821'))->assertInertia(fn (Assert $page) => $page->where('bookings.total', 2));
     $this->getJson(tenantUrl('luna', '/admin/api/customers?search=4821'))->assertOk()->assertJsonCount(2, 'customers');
-    $this->getJson(tenantUrl('luna', '/admin/api/customers?phone=6900004821'))->assertOk()->assertJsonCount(1, 'customers')->assertJsonPath('customers.0.name', 'Ελένη Παππά');
+    $this->getJson(tenantUrl('luna', '/admin/api/customers?phone=6900004821'))->assertOk()->assertJsonCount(1, 'customers')->assertJsonPath('customers.0.name', "\u{0395}\u{03BB}\u{03AD}\u{03BD}\u{03B7} \u{03A0}\u{03B1}\u{03C0}\u{03C0}\u{03AC}");
 });
 
 it('adds a customer by hand, lists them with no booking, and keeps them two years', function () {
