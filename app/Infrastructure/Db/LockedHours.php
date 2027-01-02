@@ -16,8 +16,8 @@ use DateTimeZone;
 use Illuminate\Database\Connection;
 
 /**
- * A save of a member's hours, their pattern, one date's own hours or the business's opening hours,
- * written only once somebody has answered for the bookings it leaves outside them.
+ * A save of a member's hours, their pattern, one date's own hours, the business's opening hours or
+ * the one week setup gives every member, written only once somebody has answered for the bookings it leaves outside them.
  *
  * **Which bookings are asked about.** Those AnsweredWrite counts with a service of the member's
  * that has not ended yet, which the hours held whole before the save and no longer do after it. A
@@ -30,7 +30,7 @@ use Illuminate\Database\Connection;
  * block outside the hours (outsideHours in calendar/model.ts): on every date it touches, its own
  * part of that date lies inside one stretch of work, windows that touch read as one.
  *
- * **Why the lock.** The save takes the member's row for update, which a booking being taken holds
+ * **Why the lock.** The save takes each member's row for update, in the order of their ids, which a booking being taken holds
  * with a key share while it reads the hours (BookingWriter::activeStaff). So a booking either
  * lands first and is among those read here, or reads the new hours. None lands unseen.
  */
@@ -46,9 +46,11 @@ final readonly class LockedHours
 
     /**
      * Runs the save, which answers whether the member it names exists, and answers the bookings it
-     * left outside the hours, soonest first, or null where there is no such member. A null id is
-     * the implicit member, the one the opening hours belong to.
+     * left outside the hours, soonest first, or null where there is no such member. A list is the
+     * members one save gives the same week to, and null is the implicit member, the one the
+     * opening hours belong to.
      *
+     * @param  int|list<int>|null  $staff
      * @param  list<array{uuid: string, status: string}>|null  $seen
      * @param  Closure(): bool  $write
      * @return list<BookingRecord>|null
@@ -58,30 +60,33 @@ final readonly class LockedHours
      * @throws RetriesExhausted when the save lost to a concurrent transaction
      * @throws BudgetExceeded when a statement was cancelled past its time
      */
-    public function save(Tenant $tenant, ?int $staffId, ?array $seen, Closure $write): ?array
+    public function save(Tenant $tenant, int|array|null $staff, ?array $seen, Closure $write): ?array
     {
         $found = true;
 
-        $left = $this->answered->run($tenant, $seen, function (Connection $connection) use ($tenant, $staffId, $write, &$found): array {
-            $member = $connection->table($tenant->schema_name.'.staff')
-                ->where(...($staffId === null ? ['is_implicit', true] : ['id', $staffId]))
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->value('id');
+        $left = $this->answered->run($tenant, $seen, function (Connection $connection) use ($tenant, $staff, $write, &$found): array {
+            $rows = $connection->table($tenant->schema_name.'.staff');
+            $members = array_values(array_filter(
+                ($staff === null ? $rows->where('is_implicit', true) : $rows->whereIn('id', (array) $staff))->orderBy('id')->lockForUpdate()->pluck('id')->all(),
+                is_int(...),
+            ));
             Checkpoint::reach(self::LOCKED);
 
-            if (! is_int($member)) {
-                $found = $write();
+            $held = [];
 
-                return [];
+            foreach ($members as $member) {
+                $services = $this->services($connection, $tenant, $member);
+                $before = $this->hours($connection, $tenant, $member, self::dates($services));
+                $held[$member] = array_filter($services, fn (array $parts): bool => self::held($parts, $before));
             }
 
-            $services = $this->services($connection, $tenant, $member);
-            $dates = self::dates($services);
-            $before = $this->hours($connection, $tenant, $member, $dates);
             $found = $write();
-            $after = $this->hours($connection, $tenant, $member, $dates);
-            $outside = array_keys(array_filter($services, fn (array $parts): bool => self::held($parts, $before) && ! self::held($parts, $after)));
+            $outside = [];
+
+            foreach ($held as $member => $services) {
+                $after = $this->hours($connection, $tenant, $member, self::dates($services));
+                array_push($outside, ...array_keys(array_filter($services, fn (array $parts): bool => ! self::held($parts, $after))));
+            }
 
             return $outside === [] ? [] : AnsweredWrite::holding(
                 $connection,

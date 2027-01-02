@@ -23,7 +23,11 @@ import { type BookingsKey, type BookingsWords, useBookings } from './words';
  * staff and the segment has more than one member to give it to; and Time, the day's candidates
  * from the move's read in the tenant's clock, each that crosses the member's hours or a closure
  * marked so in its own words. A change of the day or a member reads again; a time still offered
- * stays chosen, any other clears. Save waits for a time and says so beside it; Back returns to
+ * stays chosen, any other clears; and where a member changed and the booking's own time is free
+ * with the new one, that time is chosen, since a handover rarely means another hour. A day with no
+ * free time says so and offers the next one that has (the read's next), and lists the times
+ * outside working hours only once they are asked for, opened on the booking's own, so a day off is not a day's worth of marked
+ * rows. Save waits for a time and says so beside it; Back returns to
  * the detail and moves nothing.
  *
  * Save opens the confirmation (MoveConfirm) over the dialog, and its confirm posts the move: the
@@ -80,13 +84,20 @@ function choicesOf(segment: MoveSegment): MoveSegment['members'] {
     return segment.gone === true || segment.members.some((member) => member.id === segment.staff_id) ? segment.members : [{ id: segment.staff_id, name: segment.staff_name }, ...segment.members];
 }
 
-/** The booking's day in the tenant's zone. */
-function dayOf(booking: Movable, clock: TenantClock): string {
+/** The day an instant falls on in the tenant's zone. */
+function dayOf(instant: string, clock: TenantClock): string {
     try {
-        return wallClockOf(startOf(booking), clock.timezone).date;
+        return wallClockOf(instant, clock.timezone).date;
     } catch {
         return '';
     }
+}
+
+/** The candidate at the booking's own time, where the day offers it: only a change of member does. */
+function ownStart(starts: readonly Candidate[], booking: Movable): Candidate | undefined {
+    const own = Date.parse(startOf(booking));
+
+    return starts.find((candidate) => Date.parse(candidate.start) === own);
 }
 
 /** onMoved: told the booking's id once a move of it lands. */
@@ -106,6 +117,8 @@ export type MoveForm = {
     time: string;
     setTime: (time: string) => void;
     day: MoveDay;
+    /** Goes to a start on another day, chosen once that day is read. */
+    goTo: (start: string) => void;
     segments: MoveSegment[];
     /** The sentence a refused move said in the form, or null. */
     refused: string | null;
@@ -153,6 +166,11 @@ export function useMoveForm({ booking, clock, onMoved }: Input): MoveForm {
         if (time !== '' && !day.starts.some((candidate) => candidate.start === time)) {
             setTimeState('');
         }
+
+        if (time === '' && booking !== null && Object.keys(staff).length > 0) {
+            const own = ownStart(day.starts, booking);
+            setTimeState(own?.crossings.length === 0 ? own.start : '');
+        }
     }, [day]);
 
     const begin = () => {
@@ -160,7 +178,7 @@ export function useMoveForm({ booking, clock, onMoved }: Input): MoveForm {
             return;
         }
 
-        setDateState(dayOf(booking, clock));
+        setDateState(dayOf(startOf(booking), clock));
         setStaff({});
         setTimeState('');
         setSegments([]);
@@ -234,6 +252,11 @@ export function useMoveForm({ booking, clock, onMoved }: Input): MoveForm {
             setTimeState(next);
         },
         day,
+        goTo: (start) => {
+            setRefused(null);
+            setTimeState(start);
+            setDateState(dayOf(start, clock));
+        },
         segments,
         refused,
         saveable: offered !== undefined && !busy,
@@ -261,6 +284,20 @@ export function MoveFields({ form, booking, staffShown, clock, weekStart }: Prop
     const now = staffShown ? words.text('move.now', { services, when, staff: listOf(distinct(booking.items.map((item) => item.staff_name)), words.language) }) : words.text('move.now_alone', { services, when });
     const choosing = staffShown ? form.segments.filter((segment) => choicesOf(segment).length > 1 || segment.gone === true) : [];
     const { day } = form;
+    const [beyond, setBeyond] = useState(false);
+    const starts = day.kind === 'ready' ? day.starts : [];
+    const free = starts.some((candidate) => candidate.crossings.length === 0);
+    const listed = free || (starts.length > 0 && (beyond || starts.some((candidate) => candidate.start === form.time)));
+    const next = day.kind === 'ready' ? day.next : undefined;
+
+    // The list opens on the booking's own time where the move may take it, not on midnight.
+    const showBeyond = () => {
+        setBeyond(true);
+        form.setTime(ownStart(starts, booking)?.start ?? '');
+    };
+
+    // Another day or member asks afresh whether the times outside working hours are wanted.
+    useEffect(() => setBeyond(false), [form.date, form.staff]);
 
     return (
         <div className="admin-move flex flex-col gap-4">
@@ -286,14 +323,14 @@ export function MoveFields({ form, booking, staffShown, clock, weekStart }: Prop
                     {form.refused}
                 </Notice>
             )}
-            {day.kind === 'ready' && day.starts.length > 0 ? (
+            {listed ? (
                 <Field id="move-time" label={words.text('move.time')} help={words.text('move.time_help')}>
                     {(control) => (
                         <Select
                             {...control}
                             className="admin-move__time w-full"
                             options={[{ value: '', label: words.text('move.choose') }]}
-                            groups={groupsOf(day.starts, clock, words)}
+                            groups={groupsOf(starts, clock, words)}
                             value={form.time}
                             onChange={form.setTime}
                         />
@@ -306,9 +343,21 @@ export function MoveFields({ form, booking, staffShown, clock, weekStart }: Prop
                             {day.sentence}
                         </p>
                     ) : day.kind === 'ready' ? (
-                        <p role="status" className="admin-move__none text-sm text-muted-foreground">
-                            {words.text('move.none')}
-                        </p>
+                        <div className="flex flex-col items-start gap-3">
+                            <p role="status" className="admin-move__none text-sm text-muted-foreground">
+                                {words.text(next === undefined ? 'move.none' : 'move.none_today')}
+                            </p>
+                            {next !== undefined && (
+                                <Button wrap className="admin-move__next" onClick={() => form.goTo(next)}>
+                                    {words.text('move.next', { when: formatInstant(next, clock) })}
+                                </Button>
+                            )}
+                            {starts.length > 0 && (
+                                <Button wrap className="admin-move__beyond" onClick={showBeyond}>
+                                    {words.text('move.beyond')}
+                                </Button>
+                            )}
+                        </div>
                     ) : (
                         <p role="status" className="admin-move__loading text-sm text-muted-foreground">
                             {words.text('move.loading')}

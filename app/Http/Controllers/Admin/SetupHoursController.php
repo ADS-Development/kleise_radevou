@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\AdminLines;
 use App\Http\AdminSession;
 use App\Http\ErrorEnvelope;
+use App\Http\HoursAnswered;
 use App\Http\Requests\OpeningHoursRequest;
 use App\Http\Setup\SetupWizard;
 use App\Infrastructure\Db\ShiftRecords;
@@ -21,7 +22,8 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  * (OpeningHoursRequest), then written where the step shows it. Without the staff feature that is
  * the implicit member's week, the write Settings' Opening hours makes; with it, every member the
  * Shifts screen lists is given the week in one transaction (ShiftRecords::replaceEveryWeek).
- * Either stamps the hours marker, which closes the step.
+ * Either stamps the hours marker, which closes the step. A week that would leave bookings outside
+ * it is refused with them and written once they are answered for, as in Settings (HoursAnswered).
  *
  * A week with no window is refused here, in either mode, as the 400 naming the week with the
  * step's own sentence, and nothing is written: Settings may save a closed week, but the step is
@@ -45,6 +47,7 @@ final readonly class SetupHoursController
         private SetupWizard $wizard,
         private ShiftRecords $shifts,
         private StaffRecords $staff,
+        private HoursAnswered $hours,
     ) {}
 
     public function __invoke(OpeningHoursRequest $request): RedirectResponse|JsonResponse
@@ -61,10 +64,26 @@ final readonly class SetupHoursController
             return (new ErrorEnvelope('invalid_request', 400, AdminLines::line(self::EMPTY), ['field' => OpeningHoursRequest::FIELD]))->toResponse();
         }
 
-        if ($progress->applies('team')) {
-            $this->shifts->replaceEveryWeek($tenant, $request->windows());
-        } else {
-            $this->staff->replaceWeek($tenant, $request->windows());
+        $everyone = $progress->applies('team');
+        $write = function () use ($tenant, $request, $everyone): bool {
+            if ($everyone) {
+                $this->shifts->replaceEveryWeek($tenant, $request->windows());
+            } else {
+                $this->staff->replaceWeek($tenant, $request->windows());
+            }
+
+            return true;
+        };
+        $members = $everyone ? array_column($this->shifts->members($tenant), 'id') : null;
+        $flash = $this->hours->save($request, $members, $request->choice(), $request->seen(), $write, SettingsController::HOURS_SAVED);
+
+        if ($flash instanceof JsonResponse) {
+            return $flash;
+        }
+
+        // The wizard moving on says a plain save landed; what became of bookings is said in words.
+        if ($request->choice() !== null) {
+            $request->session()->flash('flash', $flash);
         }
 
         return redirect()->back(fallback: AdminSession::at($request, AdminSession::PREFIX));

@@ -300,7 +300,7 @@ final readonly class RescheduleBooking
                 ...($actor->isCustomer() ? [] : self::businessFacts($locked, $moving, $overridden, $choices->tellCustomer)),
             ]));
 
-            $announce[] = new BookingRescheduled($uuid, $locked->status, $locked->holdClass, $actor, $leaving, $taken, $session, $choices->tellCustomer);
+            $announce[] = new BookingRescheduled($uuid, $locked->status, $locked->holdClass, $actor, $leaving, $taken, $session, $choices->tellCustomer, self::staffChanged($locked, $moving) !== []);
 
             $writer->warmAfterCommit($keys, $revisions);
         });
@@ -318,6 +318,25 @@ final readonly class RescheduleBooking
      */
     private static function businessFacts(LockedBooking $locked, PlacedChain $moving, array $overridden, bool $told): array
     {
+        $changed = self::staffChanged($locked, $moving);
+
+        return [
+            ...($changed === [] ? [] : [AuditKey::StaffChanged->value => $changed]),
+            ...($overridden === [] ? [] : [AuditKey::Overridden->value => array_map(
+                fn (MaskCrossing $crossing): array => ['segment' => $crossing->segment, 'kind' => $crossing->kind],
+                $overridden,
+            )]),
+            AuditKey::CustomerTold->value => $told,
+        ];
+    }
+
+    /**
+     * Each segment whose member changed, read off the locked rows and the rows inserted.
+     *
+     * @return list<array{segment: int, from: int, to: int}>
+     */
+    private static function staffChanged(LockedBooking $locked, PlacedChain $moving): array
+    {
         $changed = [];
 
         foreach ($locked->blocks() as $segment => $left) {
@@ -328,14 +347,7 @@ final readonly class RescheduleBooking
             }
         }
 
-        return [
-            ...($changed === [] ? [] : [AuditKey::StaffChanged->value => $changed]),
-            ...($overridden === [] ? [] : [AuditKey::Overridden->value => array_map(
-                fn (MaskCrossing $crossing): array => ['segment' => $crossing->segment, 'kind' => $crossing->kind],
-                $overridden,
-            )]),
-            AuditKey::CustomerTold->value => $told,
-        ];
+        return $changed;
     }
 
     /**

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\StaffController;
+use App\Infrastructure\Db\SqlText;
 use App\Site\SiteLanguage;
 use Database\Seeders\DemoTenantsSeeder;
 use Illuminate\Support\Facades\DB;
@@ -49,7 +50,8 @@ it('asks what becomes of the bookings of a member being deactivated, and hands o
         ->waitForText(trans('admin/bookings.move.time_help', [], $el))
         ->assertValue('#move-staff-0', (string) $nikos)
         ->assertMissing('#move-staff-0 option[value="'.$elena.'"]')
-        ->select('#move-time', $start);
+        // The booking's own time, free with the new member, is already chosen.
+        ->assertValue('#move-time', $start);
     $page->click('.admin-move__save')
         ->waitForText(trans('admin/bookings.move.confirm.title', [], $el))
         ->click('.admin-move-confirm__confirm')
@@ -60,4 +62,37 @@ it('asks what becomes of the bookings of a member being deactivated, and hands o
 
     expect(DB::table('tenant_luna.staff')->where('id', $elena)->value('status'))->toBe('inactive')
         ->and(DB::table('tenant_luna.booking_items')->join('tenant_luna.bookings', 'bookings.id', '=', 'booking_items.booking_id')->where('bookings.uuid', $uuid)->value('booking_items.staff_id'))->toBe($nikos);
+});
+
+it('offers the next free time of a member who is away that day in place of a day of closed times, and moves the booking there', function () {
+    $today = athensToday();
+    $day = $today->add(new DateInterval('P'.((3 - (int) $today->format('N') + 7) % 7 ?: 7).'D'))->format('Y-m-d');
+    $uuid = LunaFixture::booking('confirmed', start: $day.' 11:00');
+    $elena = LunaFixture::id('staff', 'Elena Papadaki');
+    $nikos = LunaFixture::id('staff', 'Nikos Georgiou');
+    DB::table('tenant_luna.staff')->where('id', $elena)->update(['status' => 'inactive']);
+    DB::table('users')->where('email', 'owner@luna.example')->update(['locale' => SiteLanguage::Greek->value]);
+    $el = SiteLanguage::Greek->value;
+    DB::table('tenant_luna.blackouts')->insert(['staff_id' => $nikos, 'date' => $day, 'start_time' => null, 'end_time' => null, 'reason' => null]);
+
+    Admin::signedIn($this, 'luna', Admin::owner('luna'))
+        ->navigate(Admin::url('luna', '/bookings/'.$uuid))
+        ->click('.admin-booking-move')
+        ->waitForText(trans('admin/bookings.move.none_today', [], $el))
+        ->assertValue('#move-staff-0', (string) $nikos)
+        ->assertNotPresent('#move-time')
+        ->assertPresent('.admin-move__beyond')
+        ->click('.admin-move__next')
+        ->waitForText(trans('admin/bookings.move.time_help', [], $el))
+        ->assertValue('#move-staff-0', (string) $nikos)
+        ->click('.admin-move__save')
+        ->assertNotPresent('.admin-move-confirm__warning')
+        ->click('.admin-move-confirm__confirm')
+        ->assertMissing('.admin-move')
+        ->assertNoJavaScriptErrors();
+
+    $start = DB::table('tenant_luna.booking_items')->join('tenant_luna.bookings', 'bookings.id', '=', 'booking_items.booking_id')->where('bookings.uuid', $uuid)->value('booking_items.start_utc');
+    assert(is_string($start));
+
+    expect(SqlText::readInstant($start)->setTimezone(new DateTimeZone('Europe/Athens'))->format('Y-m-d H:i'))->toBeGreaterThan($day.' 23:59')->toEndWith(' 11:00');
 });
