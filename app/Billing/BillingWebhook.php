@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Billing;
 
+use App\OwnDomain\DomainSubscriptions;
 use Illuminate\Database\DatabaseManager;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -35,6 +36,10 @@ use Throwable;
  * neither open grace on a paid tenant nor close it on an unpaid one. Every other kind is
  * recorded, marked and acted on by nobody.
  *
+ * The invoice a succeeded charge paid is recorded for the payments list before any of that, whatever
+ * subscription it is of and however the subscription stands: the money came in and its tax document
+ * is owed. One the port could not read is logged as an error, and the charge handled all the same.
+ *
  * For one tenant, the comparison, the re-read, the status decision and the write hold together:
  * the row is read with its revision, the provider is asked outside any transaction, and the
  * sync's write, the checkout seam's included, is made at that revision under the tenant row's
@@ -56,6 +61,8 @@ final readonly class BillingWebhook
 
     public const string UNHANDLED = 'The billing webhook could not finish handling an event; it is left unprocessed for the provider to deliver again';
 
+    public const string INVOICE_UNREAD = 'The billing webhook heard of a paid invoice it could not read; the payment is not in the payments list and is to be added to the ERP by hand';
+
     /**
      * How many times an event is handled from the row before a row that keeps moving leaves it
      * for the provider's retry.
@@ -67,6 +74,8 @@ final readonly class BillingWebhook
         private BillingProvider $provider,
         private SubscriptionSync $sync,
         private CheckoutCompletion $checkout,
+        private SubscriptionPayments $payments,
+        private DomainSubscriptions $domains,
         private LoggerInterface $log,
     ) {}
 
@@ -84,7 +93,12 @@ final readonly class BillingWebhook
         }
 
         try {
-            $this->handle($notice);
+            $this->recordPayment($notice);
+
+            // A business's own domain is a subscription apart from the account's, known by its customer.
+            if (! $this->domains->heard($notice)) {
+                $this->handle($notice);
+            }
         } catch (Throwable $cause) {
             $this->log->error(self::UNHANDLED, ['event' => $notice->eventId, 'exception' => $cause::class, 'message' => $cause->getMessage()]);
 
@@ -113,6 +127,17 @@ final readonly class BillingWebhook
         $row = (array) $db->selectOne('select processed_at from webhook_events where provider_event_id = ?', [$notice->eventId]);
 
         return ($row['processed_at'] ?? null) === null;
+    }
+
+    private function recordPayment(BillingNotice $notice): void
+    {
+        if ($notice->invoiceUnread) {
+            $this->log->error(self::INVOICE_UNREAD, ['event' => $notice->eventId, 'customer' => $notice->customerId]);
+        }
+
+        if ($notice->invoice !== null && $notice->customerId !== null) {
+            $this->payments->record($notice->invoice, $notice->customerId);
+        }
     }
 
     private function handle(BillingNotice $notice): void

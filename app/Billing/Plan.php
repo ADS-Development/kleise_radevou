@@ -12,7 +12,8 @@ use App\Domain\Money\Money;
  * config/billing.php the one home, every screen that names a plan reading it here), the provider
  * price it is sold under (never empty: the catalogue refuses a plan whose price the environment
  * leaves unset or blank), the features it grants and the monthly price the Billing screen and
- * the site's pricing page show, in minor units beside its currency.
+ * the site's pricing page show, in minor units beside its currency. A tax rate is the provider's id
+ * of the one added to every charge, for what is sold at a net price without automatic tax.
  */
 final readonly class Plan
 {
@@ -22,6 +23,7 @@ final readonly class Plan
         public string $priceId,
         public Entitlements $features,
         public Money $price,
+        public ?string $taxRate = null,
     ) {}
 
     /**

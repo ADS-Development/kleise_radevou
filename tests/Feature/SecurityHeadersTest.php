@@ -39,6 +39,15 @@ it('keeps a page\'s own stricter Referrer-Policy', function () {
     $this->get(tenantUrl('luna', '/manage/7b7f0e5a-0000-4000-8000-000000000001'))->assertHeader('Referrer-Policy', 'no-referrer');
 });
 
+it('reserves its content from the training of models on every host, and leaves a page\'s own noindex alone', function () {
+    foreach ([tenantUrl('luna', '/'), tenantUrl('luna', '/admin/login'), consoleUrl('/login'), centralUrl('/')] as $url) {
+        $this->get($url)->assertHeader('TDM-Reservation', '1')->assertHeader('X-Robots-Tag', 'noai, noimageai');
+    }
+
+    Route::get('/_own', fn () => response('ok', 200, ['X-Robots-Tag' => 'noindex']));
+    $this->get(centralUrl('/_own'))->assertHeader('X-Robots-Tag', 'noindex');
+});
+
 it('asks for HTTPS from then on over HTTPS', function () {
     $this->get(str_replace('http://', 'https://', consoleUrl('/login')))->assertHeader('Strict-Transport-Security');
 });

@@ -42,12 +42,13 @@ use UnexpectedValueException;
  * holds the user's row and then takes the ticket's, and the drop takes the two in that same order,
  * so the reply and the drop never each hold the row the other waits for; the tenant's payment
  * routes and support sessions deleted by tenant_id, and its tax details before them all; the billing notifications naming the tenant's
- * provider customer deleted, the customer read from the subscriptions row and found in each payload
+ * provider customers deleted, the customer read from the subscriptions row and its own domain's
+ * from own_domain_subscriptions, and found in each payload
  * where the bound billing provider's own shape carries it (BillingProvider::customerPath()), a
  * notification naming no customer there being left to the ninety days of its own line; and the row
  * written closed, its closed_at the clock's now as UTC text with its offset and its slug nulled,
  * which releases the address for a new signup. The schema_name and the name are kept, and so are
- * the subscriptions row, the platform audit rows, to their own 24 months, and the payment events,
+ * the subscriptions row, the own domain's, every row of subscription_payments, the platform audit rows, to their own 24 months, and the payment events,
  * with their tenant id to their ninety days. The schema is the one the slug names, refused
  * otherwise, so the statement can never name another.
  *
@@ -105,8 +106,8 @@ final readonly class TenantDrop
         /** @var array{slug: Slug, dropped: DroppedTenant}|null $dropped */
         $dropped = $this->db->connection()->transaction(function (Connection $db) use ($tenantId, $at): ?array {
             $row = $db->selectOne(
-                'select t.slug, t.schema_name, s.provider_customer_id
-                 from tenants t left join subscriptions s on s.tenant_id = t.id
+                'select t.slug, t.schema_name, s.provider_customer_id, d.provider_customer_id as domain_customer_id
+                 from tenants t left join subscriptions s on s.tenant_id = t.id left join own_domain_subscriptions d on d.tenant_id = t.id
                  where t.id = ? and '.self::DUE.' for update of t',
                 [$tenantId, ...$this->dueBindings()],
             );
@@ -117,7 +118,7 @@ final readonly class TenantDrop
 
             $slug = Slug::of(CentralRow::text($row, 'slug', self::READER));
             $schema = CentralRow::text($row, 'schema_name', self::READER);
-            $customer = CentralRow::optionalText($row, 'provider_customer_id', self::READER);
+            $customers = array_values(array_filter([CentralRow::optionalText($row, 'provider_customer_id', self::READER), CentralRow::optionalText($row, 'domain_customer_id', self::READER)], is_string(...)));
 
             if ($schema !== $slug->schemaName()) {
                 throw new UnexpectedValueException(sprintf('The drop found tenant %d naming a schema its slug does not derive.', $tenantId));
@@ -134,9 +135,9 @@ final readonly class TenantDrop
                 helpTickets: $db->delete('delete from help_tickets where tenant_id = ?', [$tenantId]),
                 paymentRoutes: $db->delete('delete from payment_routes where tenant_id = ?', [$tenantId]),
                 supportSessions: $db->delete('delete from support_sessions where tenant_id = ?', [$tenantId]),
-                webhookEvents: $customer === null ? 0 : $db->delete(
-                    'delete from webhook_events where payload #>> ?::text[] = ?',
-                    [TextArray::encode($this->billing->customerPath()), $customer],
+                webhookEvents: $customers === [] ? 0 : $db->delete(
+                    'delete from webhook_events where payload #>> ?::text[] = any(?::text[])',
+                    [TextArray::encode($this->billing->customerPath()), TextArray::encode($customers)],
                 ),
             );
 

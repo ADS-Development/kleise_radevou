@@ -38,6 +38,8 @@ describe('the Own domain screen', () => {
             bought: true,
             open: true,
             price: { amount: 2500, currency: 'EUR' },
+            billing: { sold: true, state: null, until: null },
+            permissions: ['manageSettings', 'manageBilling'],
             domain: null,
             ...props,
         };
@@ -64,6 +66,42 @@ describe('the Own domain screen', () => {
         open({ bought: false });
         expect(text()).toMatch(/costs \S*25\S* a month \+ VAT/);
         expect(document.querySelector('input')).toBeNull();
+    });
+
+    it('sells the add-on to an owner, and says what happens to the account', () => {
+        open({ bought: false });
+        expect(document.querySelector('.admin-domain__buy')?.textContent).toMatch(/25/);
+        expect(text()).toContain('your account and your bookings stay as they are');
+        press(document.querySelector('.admin-domain__buy'));
+        expect(inertia.post.mock.calls[0]?.[0]).toBe('/admin/settings/domain/buy');
+    });
+
+    it('offers no payment to a manager, where it is not sold or where it is given free', () => {
+        open({ bought: false, permissions: ['manageSettings'] });
+        expect(document.querySelector('.admin-domain__buy')).toBeNull();
+        expect(text()).toContain(ADMIN_LINES_EN.domain.billing.owner);
+        view?.unmount();
+        open({ bought: false, billing: { sold: false, state: null, until: null } });
+        expect(document.querySelector('.admin-domain__buy')).toBeNull();
+        expect(text()).toContain(ADMIN_LINES_EN.domain.off.next);
+        view?.unmount();
+        open({ bought: true });
+        expect(document.querySelector('#billing')).toBeNull();
+    });
+
+    it.each(['active', 'grace', 'unpaid'] as const)('opens the card and the payments while the payment is %s', (state) => {
+        open({ bought: state !== 'unpaid', billing: { sold: true, state, until: state === 'unpaid' ? null : '2026-11-15T09:00:00Z' } });
+        expect(document.querySelector('.admin-domain__billing')).not.toBeNull();
+        press(document.querySelector('.admin-domain__manage'));
+        expect(inertia.post.mock.calls[0]?.[0]).toBe('/admin/settings/domain/payment');
+    });
+
+    it('lets an open payment be finished and an ended one be bought again', () => {
+        open({ bought: false, billing: { sold: true, state: 'open', until: null } });
+        expect(document.querySelector('.admin-domain__buy')?.textContent).toBe(ADMIN_LINES_EN.domain.billing.continue);
+        view?.unmount();
+        open({ bought: false, billing: { sold: true, state: 'ended', until: null } });
+        expect(document.querySelector('.admin-domain__buy')?.textContent).toMatch(/25/);
     });
 
     it('offers no field where no domain can be connected yet', () => {

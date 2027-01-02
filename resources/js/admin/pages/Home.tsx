@@ -188,6 +188,7 @@ export default function Home() {
             <div className="admin-home-screen @container flex flex-col gap-4.5 max-wide:gap-3.5">
                 <SetupOnHome setup={props.setup} strings={props.strings.setup} finished={props.setup_finished === true} />
                 <PageHeader title={words.text('title')} />
+                <DomainOffer price={props.domain_offer} strings={props.strings.domain} size="strip" />
                 {props.tax_id_missing && (
                     <Notice kind="info" className="admin-home-tax-id">
                         {words.text('tax_id.text')}{' '}
@@ -196,7 +197,6 @@ export default function Home() {
                         </Link>
                     </Notice>
                 )}
-                <DomainOffer price={props.domain_offer} strings={props.strings.domain} size="strip" />
                 <div className={ROW}>
                     <Awaiting rows={props.awaiting} clock={clock} words={words} staffShown={shown} onOpen={opening.open} pending={pending} />
                     <NextUp rows={props.next_up} clock={clock} words={words} staffShown={shown} onOpen={opening.open} />

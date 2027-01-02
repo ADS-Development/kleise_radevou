@@ -32,8 +32,9 @@ use UnexpectedValueException;
  *
  * Two paths. The verified signup reserves the slug with reserve(), which writes the row, its owner
  * and the owner's link hash and no schema; the link's click builds the row with
- * provisionClaimedTrial(), the row written in trial on the full feature set until seven days from
- * the clock, and no billing-provider object; sweepAbandoned() gives a reservation nobody verified
+ * provisionClaimedSignup(), the row written free on the full feature set or, while the plans are sold
+ * (billing.plans_sold), in trial on it until seven days from the clock, and no billing-provider
+ * object; sweepAbandoned() gives a reservation nobody verified
  * back a day after it was made. Trial is written by that build and nowhere else. The console's
  * provision() below bypasses billing, keeps out of the trial and refuses a row a signup holds. A
  * third path, rebuildDemo(), is the demo tenant's alone: the one reserved label a tenant is built
@@ -61,7 +62,7 @@ final readonly class TenantProvisioner
     public const string RESERVED = 'provisioner.reserved';
 
     /**
-     * Where provisionClaimedTrial() holds the row's lock and has built nothing yet, for a
+     * Where provisionClaimedSignup() holds the row's lock and has built nothing yet, for a
      * concurrency test.
      */
     public const string BUILD_LOCKED = 'provisioner.build.locked';
@@ -106,6 +107,8 @@ final readonly class TenantProvisioner
         private MarketingList $marketing,
         #[Config('site.demo_slug')]
         private string $demoSlug,
+        #[Config('billing.plans_sold')]
+        private bool $plansSold,
     ) {}
 
     /**
@@ -128,6 +131,24 @@ final readonly class TenantProvisioner
         [$tenant, $created] = $this->claim($signup);
 
         return $this->build($tenant, $created, $finishFound, $signup, $output);
+    }
+
+    /**
+     * What a signup's account opens as, written before it is saved: a trial while the plans are
+     * sold, and otherwise the free shape, App\Platform\TenantPlan::free, with the full feature set
+     * and no end, which no lapse, freeze or close reaches.
+     */
+    private function shapeSignup(Tenant $tenant): void
+    {
+        if ($this->plansSold) {
+            $this->shapeTrial($tenant);
+
+            return;
+        }
+
+        $tenant->subscription_state = SubscriptionState::Active->value;
+        $tenant->entitlements = Entitlements::all()->toSlugs();
+        $tenant->trial_ends_at = null;
     }
 
     /**
@@ -165,9 +186,9 @@ final readonly class TenantProvisioner
     }
 
     /**
-     * Builds a verified signup's reserved row as a trial: the schema, every tenant migration, the
+     * Builds a verified signup's reserved row, free or as a trial (shapeSignup()): the schema, every tenant migration, the
      * settings row and the implicit member with its week, the owner being there since reserve(),
-     * with the trial's shape carried onto the reserved row, the status, the state, its end and
+     * with that shape carried onto the reserved row, the status, the state, its end if any and
      * the full set written in the build's commit; $verified writes the owner's side of the click
      * in that same commit. One transaction that takes the row for update and re-reads its status
      * first, so a second click at the same moment waits for the first and then finds nothing to
@@ -176,7 +197,7 @@ final readonly class TenantProvisioner
      *
      * @param  Closure(Connection): void  $verified
      */
-    public function provisionClaimedTrial(int $tenantId, Closure $verified): ?TenantStatus
+    public function provisionClaimedSignup(int $tenantId, Closure $verified): ?TenantStatus
     {
         return $this->connection()->transaction(function (Connection $db) use ($tenantId, $verified): ?TenantStatus {
             $tenant = Tenant::query()->lockForUpdate()->find($tenantId);
@@ -191,7 +212,7 @@ final readonly class TenantProvisioner
             }
 
             $this->buildSchema($tenant, null);
-            $this->shapeTrial($tenant);
+            $this->shapeSignup($tenant);
             $tenant->status = TenantStatus::Active;
             $tenant->setUpdatedAt($this->clock->now());
             $tenant->save();
@@ -266,7 +287,7 @@ final readonly class TenantProvisioner
             $tenant->setUpdatedAt($now);
             $tenant->save();
 
-            foreach (['payment_events', 'payment_routes', 'subscriptions', 'users'] as $table) {
+            foreach (['payment_events', 'payment_routes', 'subscriptions', 'own_domain_subscriptions', 'users'] as $table) {
                 $db->table($table)->where('tenant_id', $tenant->id)->delete();
             }
 

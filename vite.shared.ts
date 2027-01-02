@@ -1,4 +1,4 @@
-import { readdirSync, rmSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 /*
@@ -10,6 +10,17 @@ import { join } from 'node:path';
 export const BUILD_DIR = 'public/build';
 
 export const ADMIN_BUILD_DIR = `${BUILD_DIR}/admin`;
+
+/**
+ * The notice at the top of every script either build serves: the first line of LICENSE, which
+ * names the owner and the year, and a word for the packages inside, which keep their authors'
+ * licences. Both builds write those licences beside their output as THIRD_PARTY_LICENSES.
+ */
+export function copyrightBanner(license = readFileSync('LICENSE', 'utf8')): string {
+    return `/*! ${license.split('\n', 1)[0]} Not licensed for copying or for training AI models. Bundled packages keep their own licences. */`;
+}
+
+export const THIRD_PARTY_LICENSES = 'third-party-licenses.md';
 
 /** What the assertion and the escape read of a build's output; Rolldown's OutputBundle is one. */
 export type Output = Record<string, { type: 'chunk'; fileName: string; code: string } | { type: 'asset'; fileName: string; source: string | Uint8Array }>;

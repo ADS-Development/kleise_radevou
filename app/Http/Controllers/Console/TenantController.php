@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Console;
 use App\Application\Registry\BusinessRegistry;
 use App\Billing\PlanCatalogue;
 use App\Http\ConsoleFeatures;
+use App\OwnDomain\DomainSubscriptions;
 use App\OwnDomain\OwnDomains;
 use App\Platform\BusinessReview;
 use App\Platform\ClosingWindow;
@@ -75,6 +76,7 @@ final readonly class TenantController
         private BusinessRegistry $registry,
         private NotFoundController $notFound,
         private OwnDomains $domains,
+        private DomainSubscriptions $domainPayments,
     ) {}
 
     public function __invoke(Request $request, string $slug): Response
@@ -133,14 +135,20 @@ final readonly class TenantController
     /**
      * The own-domain add-on and the domain connected, where one is.
      *
-     * @return array{bought: bool, host: string|null, status: string|null, problem: string|null, checked: string|null}
+     * @return array{given: bool, payment: string|null, host: string|null, status: string|null, problem: string|null, checked: string|null}
      */
     private function ownDomain(Tenant $tenant): array
     {
         $domain = $this->domains->of($tenant);
+        $payment = $this->domainPayments->of($tenant);
 
         return [
-            'bought' => $this->domains->bought($tenant),
+            'given' => $this->domains->given($tenant),
+            'payment' => $payment?->subscriptionId === null ? null : match (true) {
+                ! $payment->entitled => 'stopped',
+                $payment->graceEndsAt !== null => 'grace',
+                default => 'active',
+            },
             'host' => $domain?->host->shown(),
             'status' => $domain?->status->value,
             'problem' => $domain?->problem?->value,

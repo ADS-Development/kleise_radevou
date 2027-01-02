@@ -262,9 +262,10 @@ it('reads a page in two statements, the count and the messages, whatever it hold
     expect($statements)->toHaveCount(2);
 });
 
-it('hands the console\'s rail as Tenants, Businesses, Messages, Tickets, Audit, Messages lit on the messages screen', function () {
+it('hands the console\'s rail as Tenants, Payments, Businesses, Messages, Tickets, Audit, Messages lit on the messages screen', function () {
     $pat = addOperator();
     $tenants = ['key' => 'tenants', 'label' => 'Tenants', 'url' => '/', 'group' => 'Platform', 'pending' => null];
+    $payments = ['key' => 'payments', 'label' => 'Payments', 'url' => '/payments', 'group' => 'Platform', 'pending' => null];
     $businesses = ['key' => 'businesses', 'label' => 'Businesses', 'url' => '/businesses', 'group' => 'Platform', 'pending' => null];
     $messages = ['key' => 'messages', 'label' => 'Messages', 'url' => '/messages', 'group' => 'Platform', 'pending' => null];
     $tickets = ['key' => 'tickets', 'label' => 'Tickets', 'url' => '/tickets', 'group' => 'Platform', 'pending' => null];
@@ -272,6 +273,7 @@ it('hands the console\'s rail as Tenants, Businesses, Messages, Tickets, Audit, 
 
     messagesScreen($this, $pat)->assertInertia(fn (Assert $page) => $page->where('nav', [
         [...$tenants, 'current' => false],
+        [...$payments, 'current' => false],
         [...$businesses, 'current' => false],
         [...$messages, 'current' => true],
         [...$tickets, 'current' => false],

@@ -13,13 +13,13 @@ use App\Tenancy\Tenant;
 use App\Tenancy\TenantUrls;
 use DateTimeZone;
 use Illuminate\Container\Attributes\Config;
-use LogicException;
 
 /**
  * The welcome email: the platform's own message, sent in its name through the platform's seam to
- * the owner once, by the verification click that built the trial and no other, after the build
+ * the owner once, by the verification click that built the account and no other, after the build
  * has committed, at once and never queued. It names the business, its sign-in address and its
- * booking page's address, the trial's end in the tenant's clock with the zone named once, three
+ * booking page's address, the trial's end in the tenant's clock with the zone named once, or that
+ * the account is free where it has no end, three
  * first steps, and the set-up offer: a reply to the contact address, site.contact_address, and
  * the set-up is done with the owner (the benchmark's decision 19). A click that builds nothing
  * sends nothing, so no second click sends a second welcome; a free tenant the console creates
@@ -33,8 +33,6 @@ use LogicException;
  */
 final readonly class Welcome
 {
-    private const string UNBUILT = 'A built trial carries the instant it ends.';
-
     public function __construct(
         private PlatformMessenger $platform,
         private TenantUrls $urls,
@@ -49,7 +47,7 @@ final readonly class Welcome
     public function send(Tenant $tenant, User $owner): void
     {
         $slug = Slug::of($tenant->slug);
-        $end = $tenant->trial_ends_at ?? throw new LogicException(self::UNBUILT);
+        $end = $tenant->trial_ends_at;
 
         $this->platform->send(PlatformMessageKind::Welcome, $tenant->id, function () use ($tenant, $owner, $slug, $end): PlatformMessage {
             $zone = new DateTimeZone($tenant->timezone);
@@ -57,7 +55,9 @@ final readonly class Welcome
             $subject = $mail->line('welcome.subject', ['business' => $tenant->name]);
             $paragraphs = [
                 $mail->line('greeting', ['owner' => $owner->name]),
-                $mail->line('welcome.ready', ['business' => $tenant->name, 'end' => $mail->instant($end, $zone)]),
+                $end === null
+                    ? $mail->line('welcome.ready_free', ['business' => $tenant->name])
+                    : $mail->line('welcome.ready', ['business' => $tenant->name, 'end' => $mail->instant($end, $zone)]),
                 $mail->line('welcome.sign_in'),
                 new MailLink($this->urls->signIn($slug)),
                 $mail->line('welcome.page'),
@@ -67,7 +67,7 @@ final readonly class Welcome
                 $mail->line('welcome.step_hours'),
                 $mail->line('welcome.step_share'),
                 $mail->line('welcome.offer', ['contact' => $this->contactAddress]),
-                $mail->line('welcome.zone', ['zone' => $zone->getName()]),
+                ...($end === null ? [] : [$mail->line('welcome.zone', ['zone' => $zone->getName()])]),
             ];
 
             return new PlatformMessage(

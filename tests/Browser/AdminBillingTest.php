@@ -187,6 +187,7 @@ it('subscribes again from canceled through the checkout and its completion, read
         'email' => Admin::owner('pier'),
         'success' => Admin::url('pier', '/billing'),
         'cancel' => Admin::url('pier', '/billing'),
+        'first_charge' => null,
     ]]]);
 
     billingFake()->script(billingSnapshot('sub_back', 'cus_pier', 'active', ['price_staff_test']));
@@ -241,6 +242,7 @@ it('chooses a plan in a trial through the checkout and its completion, reading a
         'email' => Admin::owner('pier'),
         'success' => Admin::url('pier', '/billing'),
         'cancel' => Admin::url('pier', '/billing'),
+        'first_charge' => $ends->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
     ]]]);
 
     billingFake()->script(billingSnapshot('sub_chosen', 'cus_fake_1', 'active', ['price_staff_test']));

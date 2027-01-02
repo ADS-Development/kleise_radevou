@@ -16,8 +16,8 @@ it('holds the vocabulary\'s twenty actions and seven keys, the console\'s close 
     expect(array_map(fn (PlatformAuditAction $action): string => $action->value, PlatformAuditAction::cases()))->toBe([
         'sign_in', 'sign_out', 'tenant_suspended', 'tenant_resumed', 'tenant_created',
         'features_changed', 'password_link_sent', 'support_opened', 'support_ended', 'contact_archived',
-        'tenant_closed', 'tenant_reopened', 'help_ticket_replied', 'help_ticket_closed', 'help_ticket_reopened',
-        'own_domain_changed', 'business_reviewed', 'business_rechecked', 'activity_added', 'activity_removed',
+        'tenant_closed', 'tenant_reopened', 'help_ticket_replied', 'help_ticket_closed', 'help_ticket_reopened', 'own_domain_changed',
+        'business_reviewed', 'business_rechecked', 'activity_added', 'activity_removed',
     ])->and(array_map(fn (PlatformAuditKey $key): string => $key->value, PlatformAuditKey::cases()))->toBe(['reason', 'features', 'user', 'message', 'ticket', 'own_domain', 'activity']);
 });
 

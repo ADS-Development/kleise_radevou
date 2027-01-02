@@ -1626,7 +1626,7 @@ export type BillingStrings = {
         unreadable: string;
     };
     change: { add: string; remove: string; add_line: string; remove_line: string; busy: string; staff_link: string };
-    checkout: { choose_plan: string; subscribe: string; subscribe_again: string; continue: string; on_its_way: string; busy: string; plans: string; option: string; choose: string };
+    checkout: { first_charge: string; invoice_details: string; choose_plan: string; subscribe: string; subscribe_again: string; continue: string; on_its_way: string; busy: string; plans: string; option: string; choose: string };
     payment: { title: string; sentence: string; button: string; busy: string };
     danger: {
         title: string;
@@ -1867,6 +1867,7 @@ export type DomainStrings = {
     address: { title: string; help: string };
     offer: { title: string; body: string; short: string; action: string; close: string; example: string };
     off: { title: string; what: string; next: string; stopped: string; inactive: string };
+    billing: { title: string; keeps: string; details: string; active: string; grace: string; open: string; unpaid: string; ended: string; cancel: string; owner: string; buy: string; continue: string; manage: string; opening: string; wait: string; refusals: { closed: string; running: string; nothing: string; failed: string } };
     closed: { what: string; next: string };
     form: { title: string; price: string; label: string; help: string; site: string; connect: string; connecting: string; wait: string };
     status: { title: string; live: string; pending: string; failing: string; checked: string; open: string; check: string; checking: string; check_wait: string };

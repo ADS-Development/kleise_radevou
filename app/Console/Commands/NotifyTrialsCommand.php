@@ -8,6 +8,7 @@ use App\Billing\TrialDeadlines;
 use App\Billing\TrialNotice;
 use App\Notifications\TrialEnding;
 use Illuminate\Console\Command;
+use Illuminate\Container\Attributes\Config;
 
 /**
  * The trial's two notices: every tenant in trial is told by the platform, through its own seam,
@@ -22,8 +23,14 @@ final class NotifyTrialsCommand extends Command
 
     protected $description = 'Send the trial\'s three days left and ends today notices to the owners of every tenant in trial they are due for, each once. Scheduled every hour.';
 
-    public function handle(TrialDeadlines $deadlines, TrialEnding $notices): int
+    public function handle(TrialDeadlines $deadlines, TrialEnding $notices, #[Config('billing.plans_sold')] bool $plansSold): int
     {
+        if (! $plansSold) {
+            $this->info('The plans are not sold: no trial ends and nobody is told of one.');
+
+            return self::SUCCESS;
+        }
+
         foreach (TrialNotice::cases() as $notice) {
             $told = $deadlines->notice($notice);
 

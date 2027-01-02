@@ -143,13 +143,15 @@ export type TenantLinks = { hosted_page: string; sign_in: string; audit: string 
 export type TenantFeatures = { current: string[]; offered: FeatureChoice[] } | null;
 
 /** The own-domain add-on, and the domain connected with where its last check left it. */
-type TenantOwnDomain = { bought: boolean; host: string | null; status: DomainStatus | null; problem: DomainProblem | null; checked: string | null };
+type TenantOwnDomain = { given: boolean; payment: 'active' | 'grace' | 'stopped' | null; host: string | null; status: DomainStatus | null; problem: DomainProblem | null; checked: string | null };
 
 type DomainStatus = 'pending' | 'live' | 'failing';
 
 type DomainProblem = 'record' | 'certificate' | 'forbidden' | 'refused' | 'unreachable' | 'unknown';
 
 const DOMAIN_STATUS_WORDS: Record<DomainStatus, string> = { pending: 'Waiting', live: 'Connected', failing: 'Stopped answering' };
+
+const DOMAIN_PAYMENT_WORDS = { active: 'Paid by the business', grace: 'The last charge failed; the domain still works', stopped: 'Ended or unpaid' } as const;
 
 const DOMAIN_PROBLEM_WORDS: Record<DomainProblem, string> = {
     record: 'The DNS record is missing or points elsewhere',
@@ -160,7 +162,7 @@ const DOMAIN_PROBLEM_WORDS: Record<DomainProblem, string> = {
     unknown: 'Cloudflare could not be asked',
 };
 
-export const DOMAIN_NOTE = 'A paid extra, switched here by hand: billing does not charge it. While it is off, a connected domain leads visitors to the subdomain.';
+export const DOMAIN_NOTE = 'A paid extra the business buys from its own Settings. The switch here gives it free of charge. With neither, a connected domain leads visitors to the subdomain.';
 
 /** An open support session at the tenant, its two instants spelled by the server on the console's clock. */
 export type OpenSupportSession = { id: number; operator: string; opened: string; ends: string };
@@ -520,7 +522,7 @@ function OwnDomain({ slug, domain }: { slug: string; domain: TenantOwnDomain }) 
 
         router.post(
             `/tenants/${encodeURIComponent(slug)}/own-domain`,
-            { on: !domain.bought },
+            { on: !domain.given },
             {
                 preserveScroll: true,
                 onStart: () => {
@@ -540,8 +542,11 @@ function OwnDomain({ slug, domain }: { slug: string; domain: TenantOwnDomain }) 
             <div className="flex flex-col gap-4">
                 <p className="text-sm text-muted-foreground">{DOMAIN_NOTE}</p>
                 <dl className={FACTS}>
-                    <Fact label="Add-on" className="admin-tenant__domain-addon">
-                        {domain.bought ? 'On' : 'Off'}
+                    <Fact label="Given free" className="admin-tenant__domain-addon">
+                        {domain.given ? 'On' : 'Off'}
+                    </Fact>
+                    <Fact label="Payment" className="admin-tenant__domain-payment">
+                        {domain.payment === null ? NONE : DOMAIN_PAYMENT_WORDS[domain.payment]}
                     </Fact>
                     <Fact label="Domain" className="admin-tenant__domain-host">
                         {domain.host ?? NONE}
@@ -564,7 +569,7 @@ function OwnDomain({ slug, domain }: { slug: string; domain: TenantOwnDomain }) 
                 </dl>
                 <div className="flex">
                     <Button className="admin-tenant-domain__switch" busy={saving} busyLabel="Saving" onClick={change}>
-                        {domain.bought ? 'Switch the add-on off' : 'Switch the add-on on'}
+                        {domain.given ? 'Stop giving it free' : 'Give it free'}
                     </Button>
                 </div>
             </div>

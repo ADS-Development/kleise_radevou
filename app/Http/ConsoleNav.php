@@ -12,8 +12,8 @@ namespace App\Http;
  * receives is every entry, the current one marked, and the client renders it verbatim, as the
  * admin's rail is rendered.
  *
- * Each screen's entry is in entries(), in rail order: the tenant list's first, Businesses and
- * Messages after it, then Tickets, Audit last. An entry is current when the request's route is the entry's route or
+ * Each screen's entry is in entries(), in rail order: the tenant list's first, Payments and
+ * Businesses after it, then Messages and Tickets, Audit last. An entry is current when the request's route is the entry's route or
  * one named under it, so a tenant's detail named under console.tenants lights Tenants, a ticket's
  * thread under console.tickets lights Tickets, and the console's 404 page lights none: under a
  * route of its own, and from a routed page answering a path naming nothing, the request
@@ -34,6 +34,9 @@ final readonly class ConsoleNav
 
     /** The tenant list's entry, the console's home. */
     public const string TENANTS_LABEL = 'Tenants';
+
+    /** The subscription payments' entry. */
+    public const string PAYMENTS_LABEL = 'Payments';
 
     /** The entry of the businesses worth a look and the activities the platform is for. */
     public const string BUSINESSES_LABEL = 'Businesses';
@@ -57,6 +60,7 @@ final readonly class ConsoleNav
     {
         return [
             ['key' => 'tenants', 'label' => self::TENANTS_LABEL, 'url' => '/', 'group' => self::PLATFORM, 'route' => 'console.tenants'],
+            ['key' => 'payments', 'label' => self::PAYMENTS_LABEL, 'url' => '/payments', 'group' => self::PLATFORM, 'route' => 'console.payments'],
             ['key' => 'businesses', 'label' => self::BUSINESSES_LABEL, 'url' => '/businesses', 'group' => self::PLATFORM, 'route' => 'console.businesses'],
             ['key' => 'messages', 'label' => self::MESSAGES_LABEL, 'url' => '/messages', 'group' => self::PLATFORM, 'route' => 'console.messages'],
             ['key' => 'tickets', 'label' => self::TICKETS_LABEL, 'url' => '/tickets', 'group' => self::PLATFORM, 'route' => self::TICKETS],

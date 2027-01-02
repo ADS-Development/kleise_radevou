@@ -14,6 +14,7 @@ use App\Tenancy\Slug;
 use App\Tenancy\Tenant;
 use App\Tenancy\TenantProvisioner;
 use App\Tenancy\TenantUrls;
+use Illuminate\Container\Attributes\Config;
 
 /**
  * The signup's verification link: the platform's own message, sent in its name through the
@@ -29,7 +30,8 @@ use App\Tenancy\TenantUrls;
  * chosen no language, no sign-in having reached them, so they read the tenant default, which for a
  * row whose trial is not built is tenants.locale. The link's window and the trial's length are the
  * code's, SignupVerification::LINK_LIFETIME in hours as Lifetime reads it and
- * TenantProvisioner::trialDays(), each a choice by its count in a paragraph of its own.
+ * TenantProvisioner::trialDays(), each a choice by its count in a paragraph of its own. While the
+ * plans are not sold no trial starts, and that paragraph says the account is free instead.
  */
 final readonly class VerificationLink
 {
@@ -38,6 +40,7 @@ final readonly class VerificationLink
         private TenantUrls $urls,
         private SignupLinks $links,
         private BrandedMails $mails,
+        #[Config('billing.plans_sold')] private bool $plansSold,
     ) {}
 
     public function send(Tenant $tenant, string $toAddress, string $toName, string $token): void
@@ -50,7 +53,7 @@ final readonly class VerificationLink
                 $mail->line('verification.confirm', ['business' => $tenant->name, 'address' => $this->urls->origin(Slug::of($tenant->slug))]),
                 new MailLink($this->links->verify($token, $mail->language)),
                 $mail->choice('verification.window', Lifetime::hours(SignupVerification::LINK_LIFETIME)),
-                $mail->choice('verification.trial', TenantProvisioner::trialDays()),
+                $this->plansSold ? $mail->choice('verification.trial', TenantProvisioner::trialDays()) : $mail->line('verification.free'),
                 $mail->line('verification.ignore'),
             ];
 

@@ -1,7 +1,7 @@
 {{--
     The footer: a link to every page of the site but the home, in the page's language, as the
     router holds them, in the composer's groups; the wordmark; and on a line of its own the entity
-    line, the legal entity's name, address and VAT number from configuration. The signup's frame
+    line, the legal entity's name, address and VAT number from configuration, and the copyright notice under it. The signup's frame
     renders this same partial below the Inertia root, so it is spelled in utilities both builds
     scan. While the analytics tag's id is set it carries "Cookie settings", which the consent
     script makes reopen the banner and which is a link to the cookie notice where no script runs;
@@ -29,6 +29,7 @@
 @if ($chrome->consent !== null)
                 <a href="{{ $chrome->consent->notice }}" class="site-consent-settings hover:text-brand-primary hover:underline">{{ $chrome->consent->settings }}</a>
 @endif
+                <p class="site-rights -mt-2 basis-full text-xs">{{ $chrome->rights }}</p>
             </div>
         </div>
     </footer>

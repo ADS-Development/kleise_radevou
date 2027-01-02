@@ -19,6 +19,9 @@
         .hosted-hero-acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
         .hosted-hero-acts a { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 28px; border-radius: 999px; color: var(--kr-primary-foreground); background: var(--kr-primary); font-weight: 700; text-decoration: none; }
         .hosted-hero-acts a + a { color: #111827; background: #ffffff; }
+        .hosted-hero:has(> img) .hosted-hero-acts a:first-child { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5); }
+        .hosted-hero:not(:has(> img)) .hosted-hero-acts a:first-child { color: #111827; background: #ffffff; }
+        .hosted-hero:not(:has(> img)) .hosted-hero-acts a + a { color: #ffffff; background: transparent; box-shadow: inset 0 0 0 1px #ffffff; }
         .hosted-business .hosted-main { gap: 88px; padding-top: 80px; padding-bottom: 88px; }
         .hosted-section h2, .hosted-flow-title { font-size: 32px; }
         .hosted-flow-title { margin: 0 0 20px; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; }

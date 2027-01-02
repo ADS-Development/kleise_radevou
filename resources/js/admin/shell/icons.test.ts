@@ -1,10 +1,10 @@
-import { Building2, Calendar, CalendarOff, ChartColumn, Circle, Clock, CreditCard, House, LifeBuoy, List, type LucideIcon, Mail, Scissors, ScrollText, Settings, ShieldCheck, User, Users } from 'lucide-react';
+import { Building2, Calendar, CalendarOff, ChartColumn, Circle, Clock, CreditCard, House, LifeBuoy, List, type LucideIcon, Mail, Receipt, Scissors, ScrollText, Settings, ShieldCheck, User, Users } from 'lucide-react';
 import { describe, expect, it } from 'vitest';
 import { navIcon } from './icons';
 
 /*
  * Each menu entry's icon, chosen by the one word the server names the entry by: the admin's
- * twelve and the console's four. A word the client does not know draws a plain circle, so an
+ * twelve and the console's five. A word the client does not know draws a plain circle, so an
  * entry the server adds before the client learns it still lines up with the rest.
  */
 
@@ -24,6 +24,7 @@ describe('navIcon', () => {
             ['settings', Settings],
             ['billing', CreditCard],
             ['tenants', Building2],
+            ['payments', Receipt],
             ['messages', Mail],
             ['tickets', LifeBuoy],
             ['audit', ScrollText],

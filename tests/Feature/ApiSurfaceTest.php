@@ -28,6 +28,7 @@ use App\Http\Requests\CloseRequest;
 use App\Http\Requests\ColourByRequest;
 use App\Http\Requests\ConsoleAuditRequest;
 use App\Http\Requests\ConsoleMessagesRequest;
+use App\Http\Requests\ConsolePaymentsRequest;
 use App\Http\Requests\ConsoleTenantsRequest;
 use App\Http\Requests\ConsoleTicketReplyRequest;
 use App\Http\Requests\ConsoleTicketsRequest;
@@ -314,6 +315,8 @@ it('names the public surface, the routes behind the manage token and the pages b
         'admin.settings.domain.store' => ['permission:manageSettings'],
         'admin.settings.domain.check' => ['permission:manageSettings'],
         'admin.settings.domain.destroy' => ['permission:manageSettings'],
+        'admin.settings.domain.buy' => ['permission:manageBilling'],
+        'admin.settings.domain.payment' => ['permission:manageBilling'],
         'admin.settings.domain.offer.close' => ['permission:manageBilling'],
         'admin.settings.business' => ['permission:manageBilling'],
         'admin.settings.business.update' => ['permission:manageBilling'],
@@ -659,6 +662,8 @@ it('spells the admin surface under the prefix, verb by path: the door, the forgo
         'POST /admin/settings/domain' => $configures,
         'POST /admin/settings/domain/check' => $configures,
         'DELETE /admin/settings/domain' => $configures,
+        'POST /admin/settings/domain/buy' => adminAccess('permission:manageBilling'),
+        'POST /admin/settings/domain/payment' => adminAccess('permission:manageBilling'),
         'POST /admin/settings/domain/offer/close' => adminAccess('permission:manageBilling'),
         // Who the business is to the tax office, and the platform's news: neither configures the
         // salon, and a no to the news must always be taken, so never behind the gate.
@@ -905,6 +910,8 @@ it('counts every API route under a limit and counts two posts of the pages alone
         'admin.settings.domain.store' => ['throttle:domain-checks'],
         'admin.settings.domain.check' => ['throttle:domain-checks'],
         'admin.settings.domain.destroy' => [],
+        'admin.settings.domain.buy' => ['throttle:billing'],
+        'admin.settings.domain.payment' => ['throttle:billing'],
         'admin.settings.domain.offer.close' => [],
         'admin.settings.business' => [],
         'admin.settings.business.update' => [],
@@ -1104,6 +1111,7 @@ const SURFACE_PLAIN_REQUESTS = [
     // The console's, on its own host behind its own guard; the reason's two writes, the
     // suspension's and the close's, stand on the reason's own.
     CloseRequest::class,
+    ConsolePaymentsRequest::class,
     ConsoleAuditRequest::class,
     ConsoleMessagesRequest::class,
     ConsoleTenantsRequest::class,

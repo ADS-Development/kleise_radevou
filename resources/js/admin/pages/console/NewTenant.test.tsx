@@ -123,7 +123,7 @@ beforeEach(() => {
 afterEach(() => view.unmount());
 
 describe('the free tenant\'s form', () => {
-    it('starts at Europe/Athens, EUR and English with no kind of business and no feature, the language offered as English and Greek, says what the account is, and asks for no password', () => {
+    it('starts at Europe/Athens, EUR and English with no kind of business and every feature, the language offered as English and Greek, says what the account is, and asks for no password', () => {
         show();
 
         expect(one('h1')?.textContent).toBe('New tenant');
@@ -138,7 +138,7 @@ describe('the free tenant\'s form', () => {
         expect(one('label[for="new-tenant-locale"]')?.textContent).toBe('Language');
         expect(control('#new-tenant-category', HTMLSelectElement).value).toBe('');
         expect([...control('#new-tenant-category', HTMLSelectElement).options].map((option) => option.textContent)).toEqual(['None', 'Hair salon', 'Barber']);
-        expect(control('#new-tenant-feature-staff', HTMLInputElement).checked).toBe(false);
+        expect(control('#new-tenant-feature-staff', HTMLInputElement).checked).toBe(true);
         expect(one('label[for="new-tenant-feature-staff"]')?.textContent).toBe('Staff');
         expect(one('#new-tenant-feature-staff-help')?.textContent).toBe(STAFF.help);
         expect(one('input[type="password"]')).toBeNull();
@@ -166,7 +166,6 @@ describe('the free tenant\'s form', () => {
         type('#new-tenant-owner_name', 'Alex Owner');
         type('#new-tenant-owner_email', 'alex@acme.example');
         choose('#new-tenant-locale', 'el');
-        press(one('#new-tenant-feature-staff'));
         submit();
 
         const [path, body, visit] = lastVisit();
@@ -199,6 +198,7 @@ describe('the free tenant\'s form', () => {
 
     it('posts the features as the empty list where none is checked', () => {
         show();
+        press(one('#new-tenant-feature-staff'));
         submit();
 
         expect(lastVisit()[1]['features']).toEqual([]);

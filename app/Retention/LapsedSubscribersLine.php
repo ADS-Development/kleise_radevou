@@ -32,6 +32,8 @@ use stdClass;
  * standing, and the sweep logs it as it logs any line. A second run finds every row it closed
  * closing, so nothing is due twice.
  *
+ * While the plans are not sold (billing.plans_sold) nobody is due: every account is free.
+ *
  * What it answers is how many rows it closed, which the sweep logs by its table, tenants, and
  * nothing of a row.
  */
@@ -47,6 +49,8 @@ final readonly class LapsedSubscribersLine implements RetentionLine
         private AccountClosing $closing,
         #[Config('site.demo_slug')]
         private string $demoSlug,
+        #[Config('billing.plans_sold')]
+        private bool $plansSold,
     ) {}
 
     public function table(): string
@@ -78,6 +82,10 @@ final readonly class LapsedSubscribersLine implements RetentionLine
      */
     private function due(): array
     {
+        if (! $this->plansSold) {
+            return [];
+        }
+
         $rows = $this->db->connection()->select(
             'select t.id from tenants t left join subscriptions s on s.tenant_id = t.id
              where '.LapsedClose::DUE.' and t.slug <> ? order by t.id',

@@ -31,6 +31,7 @@
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BILLING_AUTOMATIC_TAX" value="(false)" force="true"/>
         <env name="BILLING_FLOOR_PRICE" value="price_floor_test"/>
+        <env name="BILLING_PLANS_SOLD" value="(true)" force="true"/>
         <env name="BILLING_PROVIDER" value="Tests\Support\FakeBillingProvider" force="true"/>
         <env name="BILLING_SECRET_KEY" value="" force="true"/>
         <env name="BILLING_STAFF_PRICE" value="price_staff_test"/>
@@ -43,6 +44,8 @@
         <env name="GA_MEASUREMENT_ID" value=""/>
         <env name="GOOGLE_MAPS_KEY" value=""/>
         <env name="MAIL_MAILER" value="array"/>
+        <env name="OWN_DOMAINS_PRICE" value="price_domain_test" force="true"/>
+        <env name="OWN_DOMAINS_TAX_RATE" value="txr_test" force="true"/>
         <env name="PAYMENT_PLATFORM_FEE_FIXED" value=""/>
         <env name="PAYMENT_PLATFORM_FEE_PERCENT" value=""/>
         <env name="PAYMENT_PLATFORM_STRIPE_SECRET_KEY" value=""/>

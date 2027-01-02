@@ -19,9 +19,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final readonly class OwnDomainAddonController
 {
-    public const string ON = 'The own-domain add-on is on. The business can connect its domain from Settings.';
+    public const string ON = 'The business has the own-domain add-on free of charge. It can connect its domain from Settings.';
 
-    public const string OFF = 'The own-domain add-on is off. A connected domain now leads to the subdomain.';
+    public const string OFF = 'The own-domain add-on is no longer given free of charge. Unless the business pays for it, a connected domain now leads to the subdomain.';
 
     public function __construct(
         private OwnDomainAddon $addon,

@@ -68,7 +68,7 @@ export default function NewTenant({ categories, timezones, centralHost, features
     const toasts = useToasts();
     const shell = useShell();
     const [data, setData] = useState<NewTenantData>(STARTING);
-    const { chosen, toggle } = useFeatureChoice([]);
+    const { chosen, toggle } = useFeatureChoice(features.map((feature) => feature.value));
     const [errors, setErrors] = useState<Errors>({});
     const [creating, setCreating] = useState(false);
     const form = useFocusFirstFailing(errors);

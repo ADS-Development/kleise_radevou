@@ -13,6 +13,7 @@ use App\Billing\SubscriptionState;
 use App\Billing\SubscriptionSync;
 use App\Infrastructure\Db\SqlState;
 use App\Infrastructure\Db\SqlText;
+use App\OwnDomain\DomainSubscriptions;
 use App\Tenancy\Tenant;
 use App\Tenancy\TenantStatus;
 use DateTimeImmutable;
@@ -76,6 +77,7 @@ final readonly class AccountClose
         private Clock $clock,
         private BillingProvider $provider,
         private SubscriptionSync $sync,
+        private DomainSubscriptions $domains,
         private LoggerInterface $log,
     ) {}
 
@@ -139,6 +141,9 @@ final readonly class AccountClose
         if ($closed['cancel'] !== null) {
             $this->cancel($tenant, $closed['cancel']);
         }
+
+        // The own domain's subscription is apart from the account's and ends with it all the same.
+        $this->domains->end($tenant);
 
         $closer->tell($closed['owners'], $at, $closed['free']);
 

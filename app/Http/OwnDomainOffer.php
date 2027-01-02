@@ -48,6 +48,7 @@ final readonly class OwnDomainOffer
 
     private function stands(Tenant $tenant): bool
     {
-        return $this->db->connection()->scalar('select own_domain_since is null and own_domain_offer_closed_at is null from tenants where id = ?', [$tenant->id]) === true;
+        return ! $this->domains->bought($tenant)
+            && $this->db->connection()->scalar('select own_domain_offer_closed_at is null from tenants where id = ?', [$tenant->id]) === true;
     }
 }

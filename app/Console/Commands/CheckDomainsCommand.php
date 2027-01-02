@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\OwnDomain\DomainSubscriptions;
 use App\OwnDomain\OwnDomains;
 use App\OwnDomain\OwnDomainStatus;
 use Illuminate\Console\Command;
@@ -11,7 +12,7 @@ use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
- * The businesses' own domains, one after the other: each is checked and the removed ones are let go
+ * Ends the payment graces that ran out, then the businesses' own domains, one after the other: each is checked and the removed ones are let go
  * at the provider. One that raises is logged and holds no other back.
  */
 final class CheckDomainsCommand extends Command
@@ -20,8 +21,9 @@ final class CheckDomainsCommand extends Command
 
     protected $description = 'Check every business\'s own domain: open the page on the ones that became ready, send the visitors of the ones that stopped answering back to the subdomain, and let go the removed ones. Scheduled every five minutes.';
 
-    public function handle(OwnDomains $domains, LoggerInterface $log): int
+    public function handle(OwnDomains $domains, DomainSubscriptions $subscriptions, LoggerInterface $log): int
     {
+        $subscriptions->lapse();
         $live = 0;
         $due = $domains->open() ? $domains->due() : [];
 
