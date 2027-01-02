@@ -466,7 +466,7 @@ it('answers the console\'s 404 inside its shell for {case}, the rail lighting no
 
     detailScreen($this, addOperator(), $slug)
         ->assertNotFound()
-        ->assertInertia(fn (Assert $page) => $page->component('console/NotFound')->where('operator', 'Pat Operator')->has('nav', 5)
+        ->assertInertia(fn (Assert $page) => $page->component('console/NotFound')->where('operator', 'Pat Operator')->has('nav', 6)
             ->where('nav', fn (Collection $nav): bool => $nav->where('current', true)->isEmpty()));
 })->with([
     'a slug no row holds' => ['nobody'],
