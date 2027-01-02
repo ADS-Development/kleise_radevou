@@ -280,9 +280,9 @@ it('prints the copyright notice under the entity line, and names the entity in t
     expect(siteTexts($document, 'footer .site-rights'))->toBe([$line])
         ->and($document->querySelector('meta[name="copyright"]')?->getAttribute('content'))->toBe('Example Ltd');
 })->with([
-    'the home' => ['/', SiteLanguage::English, 'Copyright 2025 Example Ltd. All rights reserved.'],
-    'the Greek terms' => ['/terms', SiteLanguage::Greek, "Copyright 2025 Example Ltd. \u{039C}\u{03B5} \u{03B5}\u{03C0}\u{03B9}\u{03C6}\u{03CD}\u{03BB}\u{03B1}\u{03BE}\u{03B7} \u{03C0}\u{03B1}\u{03BD}\u{03C4}\u{03CC}\u{03C2} \u{03B4}\u{03B9}\u{03BA}\u{03B1}\u{03B9}\u{03CE}\u{03BC}\u{03B1}\u{03C4}\u{03BF}\u{03C2}."],
-    'the 404' => ['/no-such-page', SiteLanguage::English, 'Copyright 2025 Example Ltd. All rights reserved.'],
+    'the home' => ['/', SiteLanguage::English, 'Copyright 2025 Example Ltd, all rights reserved.'],
+    'the Greek terms' => ['/terms', SiteLanguage::Greek, "Copyright 2025 Example Ltd, \u{03BC}\u{03B5} \u{03B5}\u{03C0}\u{03B9}\u{03C6}\u{03CD}\u{03BB}\u{03B1}\u{03BE}\u{03B7} \u{03C0}\u{03B1}\u{03BD}\u{03C4}\u{03CC}\u{03C2} \u{03B4}\u{03B9}\u{03BA}\u{03B1}\u{03B9}\u{03CE}\u{03BC}\u{03B1}\u{03C4}\u{03BF}\u{03C2}."],
+    'the 404' => ['/no-such-page', SiteLanguage::English, 'Copyright 2025 Example Ltd, all rights reserved.'],
 ]);
 
 it('follows a changed entity in the legal pages and the footer alike', function () {

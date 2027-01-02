@@ -45,7 +45,7 @@ return [
     'entity_vat' => ':entity, :address, ΑΦΜ: :vat',
     // The copyright notice under the entity line in the footer of every page: the year from
     // site.rights_since and the legal entity's name from site.entity.
-    'rights' => 'Copyright :year :entity. Με επιφύλαξη παντός δικαιώματος.',
+    'rights' => 'Copyright :year :entity, με επιφύλαξη παντός δικαιώματος.',
     // The legal pages' frame: the draft notice each carries at its top while the texts are
     // unreviewed (site.legal_reviewed), and the line naming its version's date.
     'legal' => [

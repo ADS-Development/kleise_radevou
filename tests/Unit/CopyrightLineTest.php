@@ -109,5 +109,5 @@ it('names in LICENSE the entity and the year of the site\'s footer', function ()
     assert(is_array($site) && is_array($site['entity']) && is_string($site['entity']['name']) && is_string($site['rights_since']));
 
     expect(explode("\n", File::get(base_path('LICENSE')))[0])
-        ->toBe("Copyright (c) {$site['rights_since']} {$site['entity']['name']} All rights reserved.");
+        ->toBe("Copyright (c) {$site['rights_since']} ".rtrim($site['entity']['name'], '.').'. All rights reserved.');
 });
