@@ -29,8 +29,8 @@ use Throwable;
  * message per person the rule names.
  *
  * **It is queued in the clear, because it carries nothing that must not be**: the tenant's id,
- * the booking's public identifier, whether it was still a request, the actor as the trail spells
- * it, and the start the booking left as UTC text, read back naming its zone like every instant
+ * the booking's public identifier, whether it was still a request, whether a service of it changed
+ * member, the actor as the trail spells it, and the start the booking left as UTC text, read back naming its zone like every instant
  * that crosses a row.
  *
  * **Who acted is turned into a name here**, from the tenant's users at the moment the message
@@ -48,6 +48,7 @@ final class SendMoveNotice implements ShouldQueue
      * @param  bool  $wasARequest  whether the booking was still a request in front of the owner when it moved
      * @param  string  $actor  who moved it, as the trail spells an actor
      * @param  string  $movedFrom  the start the booking left, as UTC text with its offset
+     * @param  bool  $staffChanged  whether a service of it went to another member
      */
     public function __construct(
         public readonly int $tenantId,
@@ -55,6 +56,7 @@ final class SendMoveNotice implements ShouldQueue
         public readonly bool $wasARequest,
         public readonly string $actor,
         public readonly string $movedFrom,
+        public readonly bool $staffChanged = false,
     ) {}
 
     public function handle(BookingReader $bookings, SettingsReader $settings, Messengers $messengers, BusinessDirectories $directories, Brand $brand, Languages $languages, LoggerInterface $log): void
@@ -83,7 +85,7 @@ final class SendMoveNotice implements ShouldQueue
             foreach ($recipients as $recipient) {
                 // Written inside the seam's promise, after its switch, one recipient's apart
                 // from the next.
-                $messenger->send(MessageKey::MoveNotice, $booking->uuid, fn (): Message => MoveNotice::of($booking, $tenant->name, $tenantClock, $recipient, $movedFrom, $this->wasARequest, $movedBy));
+                $messenger->send(MessageKey::MoveNotice, $booking->uuid, fn (): Message => MoveNotice::of($booking, $tenant->name, $tenantClock, $recipient, $movedFrom, $this->wasARequest, $movedBy, $this->staffChanged));
             }
         } catch (Throwable $failure) {
             // Nothing from below this line leaves the job. What it holds is people's addresses,

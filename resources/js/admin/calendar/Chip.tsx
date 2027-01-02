@@ -4,7 +4,7 @@ import { statusLabel } from '@/components/ui/status-chip';
 import { formatTimeOfDay, type TenantClock } from '@/lib/format';
 import { useShell } from '@/lib/strings';
 import { cn } from '@/lib/utils';
-import { InsideMark } from './Badge';
+import { MARKED_WORDS, TimeMark } from './Badge';
 import { type Badge, blockFillOf, blockHueOf, type Chip, type Colouring, struckOf } from './model';
 import { type CalendarKey, useCalendarWords } from './words';
 
@@ -17,8 +17,8 @@ import { type CalendarKey, useCalendarWords } from './words';
  * a word: a request is outlined solid in the attention colour deepened to an amber that holds as a
  * line on a light ground, an approved
  * booking awaiting payment dashed in the theme colour, as its badge is, a
- * note the customer wrote is a folded sheet and a closure holding the booking's time the
- * exclamation mark a narrow block wears, each of those two named for a screen reader and on
+ * note the customer wrote is a folded sheet, and a closure holding the booking's time, or its
+ * member's hours not holding it, the mark a narrow block wears, each of these named for a screen reader and on
  * hover. The chip's own name says the time, the customer and the status in words, then the marks'
  * names.
  *
@@ -36,7 +36,7 @@ export const ERASED_CUSTOMER: CalendarKey = 'cells.erased';
 
 export const NOTED: CalendarKey = 'badges.noted';
 
-export const INSIDE: CalendarKey = 'badges.closure';
+export const INSIDE: CalendarKey = MARKED_WORDS.inside;
 
 /**
  * The outline a badged booking's chip wears, as its block's; the legend's swatch for it wears the
@@ -108,7 +108,12 @@ export function BookingChip({ chip, colouring, clock, onOpen, short = false, cla
             )}
             {chip.inside && (
                 <Mark name={words.text(INSIDE)} className={cn('admin-calendar-chip__inside', short && 'sr-only')}>
-                    <InsideMark />
+                    <TimeMark marked="inside" />
+                </Mark>
+            )}
+            {chip.outside && (
+                <Mark name={words.text(MARKED_WORDS.outside)} className={cn('admin-calendar-chip__outside', short && 'sr-only')}>
+                    <TimeMark marked="outside" />
                 </Mark>
             )}
         </button>

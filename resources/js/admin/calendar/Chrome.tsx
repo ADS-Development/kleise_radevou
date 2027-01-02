@@ -10,7 +10,7 @@ import { statusLabel } from '@/components/ui/status-chip';
 import type { Choice } from '@/bookings/model';
 import { useShell } from '@/lib/strings';
 import { cn } from '@/lib/utils';
-import { BADGE_ORDER, BlockBadge, badgeMeaning, InsideMark } from './Badge';
+import { BADGE_ORDER, BlockBadge, badgeMeaning, MARKED_WORDS, TimeMark } from './Badge';
 import { CHIP_OUTLINES, NOTED } from './Chip';
 import { Chevron, NoteSheet, SelectChevron, Tick } from '@/components/glyphs';
 import { Initials } from '@/components/initials';
@@ -189,7 +189,7 @@ const WHO_ROW = 'justify-start focus-visible:bg-accent focus-visible:outline-non
  * chevron, summarising the chosen set, that opens the kit's popover, its rows the menu's: the
  * presets as buttons, the chosen one pressed, Scheduled staff, All staff and Me where the viewer
  * has an own row, the chosen one ticked; then "Or pick who to show" over a checkbox row per active
- * member, their initials ringed in their hue, the boxes ticked for the members drawn, the picked
+ * member, and per inactive one still holding a booking in the range, who says so, their initials ringed in their hue, the boxes ticked for the members drawn, the picked
  * set or under a preset those the window shows, so a box changed under a preset switches Who to
  * that set with the one change; then the line on what Scheduled staff and a staff member's own
  * sign-in show, which a pinned viewer, whose trigger is disabled, reads under the field instead.
@@ -254,6 +254,7 @@ function WhoField({ filters, options, own, pinned, shown, colours, onChange }: O
                                             <input type="checkbox" className={CHECK_BOX} checked={ticked.includes(member.id)} onChange={(event) => toggle(member.id, event.target.checked)} />
                                             <Initials name={member.name} hue={hueOf(member.id, colours)} size="list" />
                                             <span className="admin-calendar-who__name truncate">{member.name}</span>
+                                            {member.inactive === true && <span className="admin-calendar-who__inactive ms-auto shrink-0 text-xs text-muted-foreground">{words.text('who.inactive')}</span>}
                                         </label>
                                     ))}
                                 </fieldset>
@@ -348,7 +349,19 @@ export const LEGEND_OUTSIDE: CalendarKey = 'legend.outside';
 /** A swatch's shape, every entry's alike. */
 const SWATCH = 'admin-calendar-legend__swatch inline-block size-3.5 shrink-0 rounded-[0.3125rem]';
 
-/** The marks blocks wear: the two badges, the closure's mark and the gap's hatch. */
+/** The two marks of a booking's time, a closure holding it and its member's hours not, each beside its words. */
+function TimeMarks() {
+    const words = useCalendarWords();
+
+    return (['inside', 'outside'] as const).map((marked) => (
+        <li key={marked} className={`admin-calendar-legend__${marked === 'inside' ? 'inside' : 'hours'} flex items-center`}>
+            <TimeMark marked={marked} />
+            {words.text(MARKED_WORDS[marked])}
+        </li>
+    ));
+}
+
+/** The marks blocks wear: the two badges, the closure's and the hours' marks and the gap's hatch. */
 function BlockMarks() {
     const shell = useShell();
     const words = useCalendarWords();
@@ -361,10 +374,7 @@ function BlockMarks() {
                     {badgeMeaning(badge, shell, words)}
                 </li>
             ))}
-            <li className="admin-calendar-legend__inside flex items-center">
-                <InsideMark />
-                {words.text('badges.closure')}
-            </li>
+            <TimeMarks />
             <li className="admin-calendar-legend__gap flex items-center gap-1.5">
                 <span className={cn(SWATCH, 'admin-calendar-gap-swatch')} aria-hidden="true" />
                 {words.text('legend.gap')}
@@ -390,10 +400,7 @@ function ChipMarks({ closed }: { closed: boolean }) {
                 <NoteSheet />
                 {words.text(NOTED)}
             </li>
-            <li className="admin-calendar-legend__inside flex items-center">
-                <InsideMark />
-                {words.text('badges.closure')}
-            </li>
+            <TimeMarks />
             {closed && (
                 <li className="admin-calendar-legend__closed flex items-center gap-1.5">
                     <span className={cn(SWATCH, 'admin-calendar-hatch')} aria-hidden="true" />
@@ -409,9 +416,9 @@ type LegendProps = { by: ColourBy; swatches: readonly Swatch[]; chips?: boolean;
 /**
  * The legend, as the grid card's foot: one swatch per member shown, per category or per status as
  * Colour by says, from the same hue functions the blocks and the chips use; then the marks. Where
- * the grid draws blocks, the two block badges each beside what it marks, the mark of a booking
- * inside a closure as a narrow block draws it, beside its words, and the gap's hatch; where it
- * draws chips, the outline each badge's chip wears, the note's mark, the closure's mark and the
+ * the grid draws blocks, the two block badges each beside what it marks, the marks of a booking
+ * inside a closure and of one outside the hours as a narrow block draws them, beside their words, and the gap's hatch; where it
+ * draws chips, the outline each badge's chip wears, the note's mark, the same two marks and the
  * hatch of a day the business is closed. In Day's member columns and Week's grid of people then
  * Closure and Outside the member's hours, each drawn as the columns and the rows draw it, the
  * hatch named once; and, where an empty slot starts a booking, the line saying so at the end. The

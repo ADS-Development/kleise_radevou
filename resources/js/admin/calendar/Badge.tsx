@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react';
+import { Clock } from 'lucide-react';
 import { statusLabel } from '@/components/ui/status-chip';
 import { type ShellWords, useShell } from '@/lib/strings';
 import { cn } from '@/lib/utils';
 import type { Badge } from './model';
-import { type CalendarWords, useCalendarWords } from './words';
+import { type CalendarKey, type CalendarWords, useCalendarWords } from './words';
 
 /*
  * The block badges, one register: small, bold, in capitals, before the title. Pending marks a
@@ -16,7 +18,8 @@ import { type CalendarWords, useCalendarWords } from './words';
  * booking inside a closure is a pill in the same register, its own outline in the theme's
  * destructive red, first on the line and before a badge: worded where its block has the room for
  * the title beside it, an exclamation mark alone where it has not, and that mark in the legend
- * beside the words.
+ * beside the words. A booking its member's hours do not hold wears the same pill in the theme's
+ * attention colours, a clock in place of the exclamation mark.
  */
 
 /** A badge's word and what it marks, each read in the shell's words where it is a chip's and in the calendar's otherwise. */
@@ -58,7 +61,15 @@ export function badgeMeaning(badge: Badge, shell: ShellWords, calendar: Calendar
 }
 
 /** The marker's pill, drawn alike on a block and in the legend. */
-const INSIDE = 'mr-1 inline-block rounded-full border border-destructive bg-card px-1.5 align-[1px] text-xs leading-[14px] font-bold tracking-wide text-destructive uppercase';
+const PILL = 'mr-1 inline-block rounded-full border px-1.5 align-[1px] text-xs leading-[14px] font-bold tracking-wide uppercase';
+
+/** What a marker says of a booking's time: a closure holds it, or its member's hours do not. */
+export type Marked = 'inside' | 'outside';
+
+const MARKERS: Record<Marked, { words: CalendarKey; className: string; mark: ReactNode }> = {
+    inside: { words: 'badges.closure', className: 'border-destructive bg-card text-destructive', mark: '!' },
+    outside: { words: 'badges.outside', className: 'border-attention-line bg-attention-soft-strong text-attention-ink', mark: <Clock className="inline size-2.5 align-[-1px]" strokeWidth={3} /> },
+};
 
 /**
  * The width of a block's body under which the marker is its mark alone, by what shares the
@@ -73,31 +84,37 @@ const DRAWINGS = {
 };
 
 /**
- * The marker of a booking whose time a closure holds: one pill in two drawings, by the width of
+ * The marker of a booking whose time a closure holds, or its member's hours do not: one pill in two drawings, by the width of
  * the block's body it is measured against. Where the body is wide the pill is worded in full;
- * where it is narrow, Week's columns among them, the pill holds an exclamation mark alone, so the
+ * where it is narrow, Week's columns among them, the pill holds its mark alone, so the
  * title beside it always keeps room. The words stay the pill's name in the narrow drawing, read by
  * a screen reader and shown on hover. beside: a badge follows the marker on the same line.
  */
-export function InsideMarker({ beside = false }: { beside?: boolean }) {
-    const words = useCalendarWords().text('badges.closure');
+export function TimeMarker({ marked, beside = false }: { marked: Marked; beside?: boolean }) {
+    const marker = MARKERS[marked];
+    const words = useCalendarWords().text(marker.words);
     const drawing = DRAWINGS[beside ? 'beside' : 'alone'];
 
     return (
-        <span className={cn('admin-calendar-inside', INSIDE)} title={words}>
+        <span className={cn('admin-calendar-inside', marked === 'outside' && 'admin-calendar-inside--hours', PILL, marker.className)} title={words}>
             <span className={cn('admin-calendar-inside__mark', drawing.mark)} aria-hidden="true">
-                !
+                {marker.mark}
             </span>
             <span className={cn('admin-calendar-inside__words', drawing.words)}>{words}</span>
         </span>
     );
 }
 
+/** The marker's words, as the legend writes them and a chip's mark is named. */
+export const MARKED_WORDS: Record<Marked, CalendarKey> = { inside: MARKERS.inside.words, outside: MARKERS.outside.words };
+
 /** The marker as the legend draws it, the narrow drawing at any width: the mark alone, the legend writing the words beside it. */
-export function InsideMark() {
+export function TimeMark({ marked }: { marked: Marked }) {
+    const { className, mark } = MARKERS[marked];
+
     return (
-        <span className={cn('admin-calendar-legend__mark', INSIDE)} aria-hidden="true">
-            !
+        <span className={cn('admin-calendar-legend__mark', PILL, className)} aria-hidden="true">
+            {mark}
         </span>
     );
 }

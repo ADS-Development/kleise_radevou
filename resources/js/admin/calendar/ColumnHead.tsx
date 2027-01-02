@@ -2,7 +2,7 @@ import { DropdownMenu, type MenuItem } from '@/components/ui/dropdown-menu';
 import type { TenantClock } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Initials } from '@/components/initials';
-import { type DayColumn, dayTitleOf, headHoursOf, type Member, OTHER_BOOKINGS } from './model';
+import { type DayColumn, dayTitleOf, headHoursOf, INACTIVE_MEMBER, type Member, OTHER_BOOKINGS } from './model';
 import { type CalendarKey, type CalendarWords, useCalendarWords } from './words';
 
 /*
@@ -13,7 +13,9 @@ import { type CalendarKey, type CalendarWords, useCalendarWords } from './words'
  * head as no button. The trailing column of the other bookings is headed by its name alone, and a
  * member's column whose day is not yet read by the initials and the name, no hours line, its button
  * disabled until the day is read: its items would act on the hours of the window read before, Edit
- * this day's hours opening on a day that window does not hold. Every word is a key of the calendar
+ * this day's hours opening on a day that window does not hold. A member no longer active, there for
+ * a booking still with them, reads Inactive member in place of the hours, and their menu keeps the
+ * staff page alone: nothing new is put on them from here. Every word is a key of the calendar
  * section, each reading on any date shown, the menu's title one whole line.
  */
 
@@ -33,7 +35,7 @@ export const OPEN_STAFF_PAGE: CalendarKey = 'day.staff_page';
 
 /** The menu's items for a member, in order, each only where its action is handed. */
 function columnItems(member: Member, actions: ColumnActions, words: CalendarWords): MenuItem[] {
-    const { book, close, edit, staffPage } = actions;
+    const { book, close, edit, staffPage }: ColumnActions = member.inactive === true ? { staffPage: actions.staffPage } : actions;
 
     return [
         ...(book === undefined ? [] : [{ key: 'book', label: words.text(NEW_BOOKING_HERE), className: 'admin-calendar-column__book', onSelect: () => book(member) }]),
@@ -64,7 +66,11 @@ export function ColumnHead({ column, date, clock, hue, actions }: { column: DayC
         <>
             <Initials name={member.name} hue={hue} size="head" className="admin-calendar-head__initials" />
             <span className="admin-calendar-head__name max-w-full truncate text-sm font-semibold">{member.name}</span>
-            {hours !== null && <span className="admin-calendar-head__hours max-w-full truncate text-xs text-muted-foreground tabular-nums">{headHoursOf(hours, clock, words)}</span>}
+            {member.inactive === true ? (
+                <span className="admin-calendar-head__inactive max-w-full truncate text-xs text-muted-foreground">{words.text(INACTIVE_MEMBER)}</span>
+            ) : (
+                hours !== null && <span className="admin-calendar-head__hours max-w-full truncate text-xs text-muted-foreground tabular-nums">{headHoursOf(hours, clock, words)}</span>
+            )}
         </>
     );
 

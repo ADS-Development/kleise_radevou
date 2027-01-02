@@ -33,7 +33,7 @@ const NIKOS = { id: 4, name: 'Nikos Georgiou' };
 const DAYS = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08'];
 
 function chip(uuid: string, start: string, overrides: Partial<Chip> = {}): Chip {
-    return { uuid, start, customer: 'Ada North', status: 'confirmed', staffId: 2, category: null, badge: null, noted: false, inside: false, movable: true, segments: [0], ...overrides };
+    return { uuid, start, customer: 'Ada North', status: 'confirmed', staffId: 2, category: null, badge: null, noted: false, inside: false, outside: false, movable: true, segments: [0], ...overrides };
 }
 
 function line(start: string, end: string, reason: string | null): ClosureLine {
