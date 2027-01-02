@@ -14,12 +14,11 @@ return [
     'title' => 'Pricing - :name',
     'description' => ':name is free for your whole team, with no card and no commission on bookings. You pay only if you connect your own domain.',
     'heading' => 'Free, for the whole team',
-    'lead' => 'You pay only if you want your page on your own domain. No contract, and no card to start.',
-    // What follows the domain's amount: with nothing said of VAT, with VAT on top, or inside it.
+    'lead' => 'A website and a booking system in one. You pay only if you want them on your own domain. No contract, and no card to start.',
+    // What follows the domain's amount: VAT on top, or inside it.
     'period' => [
-        'plain' => 'a month',
-        'excluded' => 'a month, plus VAT',
-        'included' => 'a month, VAT included',
+        'excluded' => 'a month + VAT',
+        'included' => 'a month with VAT',
     ],
     'free' => [
         'name' => 'The whole product',
@@ -28,7 +27,7 @@ return [
     ],
     'domain' => [
         'name' => 'Your own domain',
-        'body' => 'Optional. Your page also opens at an address you own, such as yourshop.com. Without it, you keep your free address on ours.',
+        'body' => 'Your page becomes your shop\'s website, at an address you own, such as yourshop.com. Without it, you keep the free address we give you.',
     ],
     // What the free product includes, the list on the pricing page.
     'includes' => [

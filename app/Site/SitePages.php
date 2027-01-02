@@ -59,6 +59,9 @@ final readonly class SitePages
     /** The sign-in page, which finds a shop's own sign-in from its address. */
     public const string SIGNIN = 'site.sign-in';
 
+    /** The contact page. */
+    public const string CONTACT = 'site.contact';
+
     /** The legal pages, the footer's last group. */
     public const array LEGAL = [self::TERMS, self::PRIVACY, self::COOKIES, self::DPA];
 

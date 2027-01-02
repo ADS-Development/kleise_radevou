@@ -23,13 +23,13 @@ it('sets out the features in their groups, each its heading over its paragraphs 
     $document = siteDocument($response);
     $groups = siteCopyKeys('features.groups', $language);
 
-    expect($groups)->toBe(['page', 'calendar', 'emails', 'payments', 'phone'])
+    expect($groups)->toBe(['page', 'look', 'calendar', 'customers', 'team', 'reports', 'emails', 'payments', 'phone'])
         ->and(siteTexts($document, 'main h1'))->toBe([siteSentence('features.heading', $language)])
         ->and(siteTexts($document, 'main .site-features-lead'))->toBe([siteSentence('features.lead', $language)])
-        ->and(siteTexts($document, 'main .site-features-group > h2'))->toBe(array_map(fn (string $group): string => siteSentence('features.groups.'.$group.'.heading', $language), $groups));
+        ->and(siteTexts($document, 'main .site-features-group h2'))->toBe(array_map(fn (string $group): string => siteSentence('features.groups.'.$group.'.heading', $language), $groups));
 
     foreach ($groups as $group) {
-        expect(siteTexts($document, 'main .site-features-group#'.$group.' > p'))->toBe(siteSentences('features.groups.'.$group.'.body', $language), $group);
+        expect(siteTexts($document, 'main .site-features-group#'.$group.' p'))->toBe(siteSentences('features.groups.'.$group.'.body', $language), $group);
     }
 })->with([
     'English' => [SiteLanguage::English],

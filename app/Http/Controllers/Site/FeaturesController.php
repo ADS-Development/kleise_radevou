@@ -21,9 +21,12 @@ final readonly class FeaturesController
 {
     public function __invoke(Request $request, SitePages $pages, Brand $brand, Factory $views): View
     {
+        $language = SiteLanguage::ofPath($request->path());
+
         return $views->make('site.features', [
             'name' => $brand->name,
-            'signup' => $pages->signup(SiteLanguage::ofPath($request->path())),
+            'signup' => $pages->signup($language),
+            'contact' => $pages->url(SitePages::CONTACT, $language),
         ]);
     }
 }

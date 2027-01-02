@@ -1,7 +1,8 @@
 {{--
     The pricing page, every sentence from pricing.php in the page's language, the public name filled
     in: its heading over a lead; the two cards, the whole product at nought beside a shop's own
-    domain, $price (partials/price); what the free product includes; then the questions about the
+    domain, $price (partials/price); what the free product includes; the banner for a shop that
+    already has a website; then the questions about the
     price, the question's key its anchor, and the signup once more.
 --}}
 @extends('site.layout', ['wide' => true])
@@ -20,6 +21,7 @@
 @endforeach
             </ul>
         </section>
+        <div class="site-section site-wrap">@include('site.partials.banner', ['message' => 'own_site', 'href' => $contact])</div>
         <section class="site-pricing-faq site-section site-wrap" aria-labelledby="pricing-faq-heading">
             <h2 id="pricing-faq-heading" class="site-heading">{{ __('pricing.faq.heading') }}</h2>
             <div class="mt-12 grid gap-x-16 gap-y-10 sm:grid-cols-2">

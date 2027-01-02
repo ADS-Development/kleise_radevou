@@ -24,13 +24,13 @@ it('renders faq.php\'s questions as headings over their answers, every answer in
     $document = siteDocument($response);
     $items = siteCopyKeys('faq.items', $language);
 
-    expect($items)->toBe(['trial', 'ends', 'card', 'commission', 'data', 'embed', 'accounts'])
+    expect($items)->toBe(['website', 'free', 'card', 'help', 'move', 'commission', 'data', 'own_site', 'embed', 'accounts'])
         ->and(siteTexts($document, 'main h1'))->toBe([siteSentence('faq.heading', $language)])
         ->and(siteTexts($document, 'main .site-faq-lead'))->toBe([siteSentence('faq.lead', $language)])
         ->and(siteTexts($document, 'main .site-faq-item > h2'))->toBe(array_map(fn (string $item): string => siteSentence('faq.items.'.$item.'.question', $language), $items));
 
     foreach ($items as $item) {
-        expect(siteTexts($document, 'main .site-faq-item#'.$item.' > p'))->toBe(siteSentences('faq.items.'.$item.'.answer', $language, siteTrialDays()), $item);
+        expect(siteTexts($document, 'main .site-faq-item#'.$item.' > p'))->toBe(siteSentences('faq.items.'.$item.'.answer', $language), $item);
     }
 })->with([
     'English' => [SiteLanguage::English],

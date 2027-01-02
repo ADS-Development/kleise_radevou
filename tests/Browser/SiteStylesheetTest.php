@@ -41,7 +41,7 @@ it('links the site\'s stylesheet from the admin build, the home styled and in fu
     expect($sheets)->toHaveCount(1)
         ->and($sheets[0] ?? null)->toBeString()->toStartWith('/build/admin/assets/site-')->toEndWith('.css')
         ->and($page->script('document.documentElement.lang'))->toBe($language)
-        ->and($page->script("getComputedStyle(document.querySelector('main')).maxWidth"))->toBe('1024px')
+        ->and($page->script("getComputedStyle(document.querySelector('main .site-hero .site-tile')).borderRadius"))->toBe('32px')
         ->and($page->script('Array.from(document.scripts).map((script) => script.src)'))->toBe([$urls->embedScript(siteDemoSlug())])
         ->and($page->script('[...new Set('.SITE_SHEET_SCRIPT_REQUESTS.'.map((entry) => new URL(entry.name).origin))]'))->toBe([$demo])
         ->and($page->script(SITE_SHEET_SCRIPT_REQUESTS.'.map((entry) => new URL(entry.name).pathname)'))->toContain('/embed.js', '/api/v1/config');

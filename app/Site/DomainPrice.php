@@ -14,13 +14,13 @@ use NumberFormatter;
 /**
  * The one price the site shows, a shop's own domain, from config/site.php: the amount spelled in
  * the page's language, without its decimals where it has none to say, and the words after it, a
- * month's price and, once the configuration says which, whether VAT is on top or inside. Every
+ * month's price with VAT on top or inside, as the configuration says. Every
  * page that names the price reads it here, so a change of it is one setting.
  */
 final readonly class DomainPrice
 {
     /**
-     * @param  array{minor: int, currency: string, vat: string|null}  $price
+     * @param  array{minor: int, currency: string, vat: string}  $price
      */
     public function __construct(
         #[Config('site.domain_price')]
@@ -29,13 +29,17 @@ final readonly class DomainPrice
     ) {}
 
     /**
-     * The price as a page's view takes it: nought, the amount and the words after it.
+     * The price as a page's view takes it: nought, the amount, the words after it, and
+     * the amount and its words together, for a sentence.
      *
-     * @return array{nothing: string, amount: string, period: string}
+     * @return array{nothing: string, amount: string, period: string, full: string}
      */
     public function in(SiteLanguage $language): array
     {
-        return ['nothing' => $this->nothing($language), 'amount' => $this->amount($language), 'period' => $this->period($language)];
+        $amount = $this->amount($language);
+        $period = $this->period($language);
+
+        return ['nothing' => $this->nothing($language), 'amount' => $amount, 'period' => $period, 'full' => $amount.' '.$period];
     }
 
     /** The amount, 25 with the currency's sign where the language puts it. */
@@ -55,11 +59,11 @@ final readonly class DomainPrice
     {
         $vat = $this->price['vat'];
 
-        if ($vat !== null && ! in_array($vat, ['excluded', 'included'], true)) {
-            throw new LogicException('site.domain_price.vat is excluded, included or unset.');
+        if (! in_array($vat, ['excluded', 'included'], true)) {
+            throw new LogicException('site.domain_price.vat is excluded or included.');
         }
 
-        $period = $this->translator->get('pricing.period.'.($vat ?? 'plain'), [], $language->value);
+        $period = $this->translator->get('pricing.period.'.$vat, [], $language->value);
 
         return is_string($period) ? $period : '';
     }

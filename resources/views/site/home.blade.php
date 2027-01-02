@@ -1,13 +1,13 @@
 {{--
     The home page, every sentence from home.php in the page's language. The hero: the headline over
-    a lead and two actions, the signup and the demo below, on the primary's tile, the product's own
-    calendar and a phone with a shop's page running out of its foot, then the four claims. A day at
-    a shop: five hours in order, each under the calendar's now line at its time, each with the
-    screen a shop sees then. How a shop sets itself up in four steps, the import among them. The
+    a lead and two actions, the signup and the demo below, on the primary's tile, a shop's page as a
+    website and its calendar on a phone running out of the tile's foot, then the four claims. The
     shop's page in its three layouts, its free address and the one thing that costs, $price, the
-    shop's own domain. What else every shop gets. The price. The demo section the second action
-    reaches (#demo). The verticals strip, $verticals. Four questions from faq.php. A closing call
-    to the signup.
+    shop's own domain. A day at a shop: five hours in order, each under the calendar's now line at
+    its time, each with the screen a shop sees then. How a shop sets itself up in four steps, the
+    import among them. What else every shop gets. The price. The demo section the second action
+    reaches (#demo). The verticals strip, $verticals. Five questions from faq.php. A closing call to
+    the signup.
 
     Every picture is a photograph of the running product with an invented shop's data, in the
     page's language (partials/shot). Every signup action links $signup, the form the controller's
@@ -38,12 +38,30 @@
                 </div>
             </div>
             <div class="site-wrap relative -mt-[40vw] lg:-mt-[20.5rem]">
-                <div class="mr-[9%] sm:mr-[12%]">@include('site.partials.shot', ['shot' => 'calendar', 'w' => 1600, 'h' => 1067, 'eager' => true])</div>
-                <div class="absolute right-5 -bottom-10 w-[27%] max-w-60 sm:right-8">@include('site.partials.shot', ['shot' => 'phone-page', 'eager' => true])</div>
+                <div class="mr-[9%] sm:mr-[12%]">@include('site.partials.shot', ['shot' => 'page-photo', 'w' => 1600, 'h' => 1040, 'eager' => true])</div>
+                <div class="absolute right-5 -bottom-10 w-[27%] max-w-60 sm:right-8">@include('site.partials.shot', ['shot' => 'phone-calendar', 'eager' => true])</div>
             </div>
             <ul class="site-hero-claims site-wrap mt-20 grid gap-x-10 gap-y-5 font-medium sm:grid-cols-2 lg:grid-cols-4">
-@foreach (['free', 'team', 'commission', 'guests'] as $claim)
-                <li class="site-ticked">{{ __('home.hero.claims.'.$claim) }}</li>
+@foreach (['free', 'team', 'commission', 'domain'] as $claim)
+                <li class="site-ticked">{{ __('home.hero.claims.'.$claim, ['price' => $price['full']]) }}</li>
+@endforeach
+            </ul>
+        </section>
+
+        <section class="site-home-page site-section site-wrap" aria-labelledby="home-page-heading">
+            <div class="grid gap-x-16 gap-y-6 lg:grid-cols-2">
+                <h2 id="home-page-heading" class="site-heading">{{ __('home.page.heading') }}</h2>
+                <div>
+                    <p class="site-lead">{{ __('home.page.body') }}</p>
+                    <p class="mt-5 leading-relaxed">{{ __('home.page.domain', ['price' => $price['full']]) }}</p>
+                </div>
+            </div>
+            <ul class="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
+@foreach (['photo', 'classic', 'side'] as $design)
+                <li class="sm:last:max-lg:hidden">
+                    @include('site.partials.shot', ['shot' => 'page-'.$design, 'w' => $design === 'photo' ? 1600 : 1200, 'h' => $design === 'photo' ? 1040 : 780])
+                    <p class="mt-5 font-semibold">{{ __('home.page.designs.'.$design) }}</p>
+                </li>
 @endforeach
             </ul>
         </section>
@@ -52,7 +70,7 @@
             <h2 id="home-day-heading" class="site-heading">{{ __('home.day.heading') }}</h2>
             <p class="site-lead mt-5 max-w-2xl">{{ __('home.day.lead') }}</p>
             <ol class="mt-14 grid gap-20 sm:gap-28">
-@foreach (['morning' => ['08:30', ['phone-home', 'phone-calendar']], 'booking' => ['11:20', ['phone-page', 'phone-who']], 'call' => ['14:05', ['newbooking', 1200, 804]], 'reminder' => ['18:30', null], 'close' => ['21:00', ['reports', 1400, 933]]] as $hour => [$time, $shot])
+@foreach (['morning' => ['08:30', ['calendar', 1600, 1067]], 'booking' => ['11:20', ['phone-page', 'phone-who']], 'call' => ['14:05', ['newbooking', 1200, 804]], 'reminder' => ['18:30', null], 'close' => ['21:00', ['reports', 1400, 933]]] as $hour => [$time, $shot])
                 <li class="site-hour">
                     <p class="site-hour__now"><time datetime="{{ $time }}">{{ $time }}</time></p>
                     <div class="grid items-center gap-10 lg:grid-cols-12 lg:gap-16">
@@ -103,24 +121,6 @@
             </div>
         </section>
 
-        <section class="site-home-page site-section site-wrap" aria-labelledby="home-page-heading">
-            <div class="grid gap-x-16 gap-y-6 lg:grid-cols-2">
-                <h2 id="home-page-heading" class="site-heading">{{ __('home.page.heading') }}</h2>
-                <div>
-                    <p class="site-lead">{{ __('home.page.body') }}</p>
-                    <p class="mt-5 leading-relaxed">{{ __('home.page.domain', ['price' => $price['amount']]) }}</p>
-                </div>
-            </div>
-            <ul class="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
-@foreach (['photo', 'classic', 'side'] as $design)
-                <li class="sm:last:max-lg:hidden">
-                    @include('site.partials.shot', ['shot' => 'page-'.$design, 'w' => 1200, 'h' => 780])
-                    <p class="mt-5 font-semibold">{{ __('home.page.designs.'.$design) }}</p>
-                </li>
-@endforeach
-            </ul>
-        </section>
-
         <section class="site-home-more site-section site-wrap" aria-labelledby="home-more-heading">
             <h2 id="home-more-heading" class="site-heading">{{ __('home.more.heading') }}</h2>
             <ul class="mt-12 grid gap-x-16 border-t border-brand-line sm:grid-cols-2">
@@ -162,7 +162,7 @@
                 <p class="mt-6"><a href="{{ $faq }}" class="site-link">{{ __('home.faq.link') }}</a></p>
             </div>
             <div class="border-t border-brand-line lg:col-span-8">
-@foreach (['free', 'help', 'move', 'accounts'] as $question)
+@foreach (['website', 'own_site', 'help', 'move', 'free'] as $question)
                 <details class="site-question border-b border-brand-line">
                     <summary>{{ __('faq.items.'.$question.'.question') }}</summary>
 @foreach (__('faq.items.'.$question.'.answer') as $paragraph)

@@ -34,7 +34,7 @@ export function PendingNotice({ strings, business, email, verified, address }: W
     if (!verified) {
         return (
             <div className="admin-signup-pending flex flex-col gap-3" role="status" aria-live="polite">
-                <h1 className="text-dialog-title wrap-anywhere">{words.waiting_heading}</h1>
+                <h1 className="font-display text-dialog-title wrap-anywhere">{words.waiting_heading}</h1>
                 <p>{fill(words.waiting, { email: email ?? words.your_address, business: business ?? words.your_business, address })}</p>
             </div>
         );
@@ -42,7 +42,7 @@ export function PendingNotice({ strings, business, email, verified, address }: W
 
     return (
         <div className="admin-signup-pending flex flex-col gap-3" role="status" aria-live="polite">
-            <h1 className="text-dialog-title wrap-anywhere">{fill(words.verified_heading, { business: business ?? words.your_business })}</h1>
+            <h1 className="font-display text-dialog-title wrap-anywhere">{fill(words.verified_heading, { business: business ?? words.your_business })}</h1>
             <p>{fill(words.verified, { address })}</p>
         </div>
     );

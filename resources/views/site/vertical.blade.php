@@ -2,7 +2,8 @@
     The vertical pages' one template, every sentence from the slots under the vertical's key in
     verticals.php, $copy, in the page's language, the public name filled in: the headline over the
     intro and the signup, beside a customer's phone; the three benefits, each a title over a
-    sentence; the example services under their heading; and the closing line over the signup action
+    sentence; the example services under their heading; the banner that says no other
+    website is needed; and the closing line over the signup action
     to $signup, the form the controller's one helper names for the page's language.
 --}}
 @extends('site.layout', ['wide' => true])
@@ -35,5 +36,6 @@
 @endforeach
             </ul>
         </section>
+        <div class="site-section site-wrap">@include('site.partials.banner', ['message' => 'site', 'href' => $signup])</div>
         @include('site.partials.closing', ['class' => 'site-vertical-closing', 'id' => 'vertical-closing-line', 'heading' => __($copy.'.closing.line', ['name' => $name]), 'body' => null, 'action' => __($copy.'.closing.action', ['name' => $name]), 'button' => 'site-vertical-signup'])
 @endsection

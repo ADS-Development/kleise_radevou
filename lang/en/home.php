@@ -10,16 +10,16 @@
  */
 
 return [
-    'title' => ':name - online booking for barbers, hair salons and beauty studios',
-    'description' => 'A booking page, a calendar and a customer list for any shop that works by appointment. Free for the whole team, with no card and no commission on bookings.',
-    'heading' => 'You do the work. The bookings take care of themselves.',
-    'heading_lines' => ['You do the work.', 'The bookings take', 'care of themselves.'],
+    'title' => ':name - a website and online booking for your shop',
+    'description' => 'A website and a booking system in one, for barbers, hair salons and any shop that works by appointment. Free for the whole team, with no card and no commission.',
+    'heading' => 'Your website takes the bookings too.',
+    'heading_lines' => ['Your website', 'takes the', 'bookings too.'],
     'hero' => [
-        'lead' => 'A booking page, a calendar and a customer list for barbers, hair salons and any shop that works by appointment. Free, for the whole team.',
+        'lead' => 'A website and a booking system in one, for barbers, hair salons and any shop that works by appointment. Set it up yourself and start for free.',
         // The primary action, to the signup form, and the second, to the demo section below.
         'start' => 'Start for free',
         'demo' => 'Make a test booking',
-        // The four claims under the hero. The commission claim names the business's own provider: a
+        // The four claims under the hero, the last with the domain's :price. The commission claim names the business's own provider: a
         // payment through a platform connection can carry the platform's fee
         // (payments.platform_fee), so the bare claim would be true only while that fee is zero. The
         // same sentence stands in features.php, faq.php and pricing.php.
@@ -27,7 +27,7 @@ return [
             'free' => 'Everything is free. No card needed.',
             'team' => 'No limit on the size of your team.',
             'commission' => 'No commission on bookings, or on payments through your own provider.',
-            'guests' => 'Your customers book without making an account.',
+            'domain' => 'On your own domain for :price, if you want it.',
         ],
     ],
     // What each picture of the product shows, by its file's name in public/site.
@@ -49,16 +49,16 @@ return [
     ],
     // A day at a shop: five hours in order, each what the product does then.
     'day' => [
-        'heading' => 'A day at your shop',
-        'lead' => 'The pictures are of the product itself, with a sample barbershop.',
+        'heading' => 'You do the work. The bookings take care of themselves.',
+        'lead' => 'A day at your shop, hour by hour. The pictures are of the product itself, with a sample barbershop.',
         'hours' => [
             'morning' => [
                 'title' => 'See the day before you open',
-                'body' => 'Who is coming, when, and to whom. On your phone, over your first coffee.',
+                'body' => 'Who is coming, when, and to whom. On your phone or your computer, over your first coffee.',
             ],
             'booking' => [
                 'title' => 'A booking comes in while you cut',
-                'body' => 'The customer opens your page and picks a service, a person and a time. They see only the times that are really free, and the booking goes straight into your calendar.',
+                'body' => 'The customer opens your page and picks a service, a person and a time. They see only the times that are really free, and they need no account. The booking goes straight into your calendar.',
             ],
             'call' => [
                 'title' => 'The phone rings?',
@@ -100,9 +100,9 @@ return [
     ],
     // The shop's page: its three layouts, its free address and its own domain, the one thing that costs.
     'page' => [
-        'heading' => 'Your page can be your website',
-        'body' => 'Photos, prices, team, opening hours, map and booking on one page. Choose the layout and the colours, and hide what you don\'t want.',
-        'domain' => 'The address yourshop.kleiseradevou.gr is free. If you want your own domain, such as yourshop.com, connecting it costs :price a month.',
+        'heading' => 'You don\'t need another website',
+        'body' => 'Photos, prices, team, opening hours, map and booking on one page. Choose one of three layouts and your colours, and hide what you don\'t want.',
+        'domain' => 'Start for free at yourshop.kleiseradevou.gr. For :price it opens on your own domain, such as yourshop.com.',
         'designs' => [
             'photo' => 'Large photo',
             'classic' => 'Classic',
@@ -143,7 +143,7 @@ return [
     'verticals' => [
         'heading' => 'For anyone who works by appointment',
     ],
-    // Four of faq.php's questions, and the link to the rest.
+    // Five of faq.php's questions, and the link to the rest.
     'faq' => [
         'heading' => 'Before you start',
         'link' => 'All the questions',

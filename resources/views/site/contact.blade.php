@@ -18,7 +18,7 @@
 @if ($notice !== null)
         <p class="site-contact-notice mt-10 max-w-2xl rounded-2xl bg-brand-paper px-5 py-4 font-medium" role="status">{{ $notice }}</p>
 @endif
-        <form method="post" action="{{ $action }}" class="site-contact relative mt-10 grid max-w-2xl gap-6 rounded-tile bg-white p-6 shadow-card sm:p-9">
+        <form method="post" action="{{ $action }}" class="site-contact relative mt-10 grid max-w-2xl gap-6 sm:rounded-tile sm:bg-white sm:p-9 sm:shadow-card">
             @csrf
 @foreach (['name' => ['text', 'name', \App\Http\Requests\ContactRequest::NAME_MAX], 'email' => ['email', 'email', \App\Http\Requests\ContactRequest::EMAIL_MAX]] as $field => [$type, $autocomplete, $max])
             <div class="site-contact-field grid gap-2">

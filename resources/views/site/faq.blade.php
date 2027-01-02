@@ -2,7 +2,7 @@
     The FAQ, every sentence from faq.php in the page's language, the public name filled in: its
     heading over a lead, then the file's questions in its order, each a heading over its answer's
     paragraphs, the question's key its anchor. Every answer is in the HTML as served, and nothing
-    folds one away.
+    folds one away. The banner for the shop's own domain, $price its price, ends the page.
 --}}
 @extends('site.layout')
 
@@ -19,4 +19,5 @@
             </section>
 @endforeach
         </div>
+        <div class="mt-20">@include('site.partials.banner', ['message' => 'domain', 'href' => $pricing])</div>
 @endsection

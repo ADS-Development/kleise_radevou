@@ -52,7 +52,7 @@ it('keeps the mark as one SVG under public/, the favicon itself, drawn in the to
         ->and(preg_match('/[^\x00-\x7F]/', $mark))->toBe(0)
         ->and($mark)->toContain('viewBox="0 0 32 32"')
         ->and($mark)->toContain('fill="'.brandToken('brand-primary').'"')
-        ->and($mark)->toContain('fill="'.brandToken('brand-accent').'"')
+        ->and($mark)->toContain('stroke="'.brandToken('brand-accent').'"')
         ->and($mark)->toContain('stroke="'.brandToken('brand-primary-contrast').'"');
 });
 

@@ -2,11 +2,12 @@
     The features page, every sentence from features.php in the page's language, the public name
     filled in: its heading over a lead, then the product's features in the file's groups, each a
     heading over its short paragraphs, the group's key its anchor, beside the screen it speaks of
-    where there is one ($shots), then the signup.
+    where there is one ($shots), then two banners, no other website needed and booking inside a website
+    it already has, and the signup.
 --}}
 @extends('site.layout', ['wide' => true])
 
-@php($shots = ['page' => ['page-photo', 1200, 780], 'look' => ['pagelook', 1400, 910], 'calendar' => ['calendar', 1600, 1067], 'customers' => ['customers', 1400, 910], 'team' => ['shifts', 1400, 910], 'reports' => ['reports', 1400, 933]])
+@php($shots = ['page' => ['page-photo', 1600, 1040], 'look' => ['pagelook', 1400, 910], 'calendar' => ['calendar', 1600, 1067], 'customers' => ['customers', 1400, 910], 'team' => ['shifts', 1400, 910], 'reports' => ['reports', 1400, 933], 'phone' => ['phone-home', 640, 1385]])
 
 @section('main')
         <div class="site-wrap pt-12 sm:pt-20">
@@ -28,11 +29,15 @@
                         </div>
                     </div>
 @if (isset($shots[$key]))
-                    <div class="lg:col-span-7">@include('site.partials.shot', ['shot' => $shots[$key][0], 'w' => $shots[$key][1], 'h' => $shots[$key][2], 'eager' => $loop->first])</div>
+                    <div class="lg:col-span-7 {{ $key === 'phone' ? 'mx-auto w-56' : '' }}">@include('site.partials.shot', ['shot' => $shots[$key][0], 'w' => $shots[$key][1], 'h' => $shots[$key][2], 'eager' => $loop->first])</div>
 @endif
                 </section>
 @endforeach
             </div>
+        </div>
+        <div class="site-section site-wrap grid gap-6 lg:grid-cols-2">
+            <div>@include('site.partials.banner', ['message' => 'site', 'size' => 'card', 'href' => $signup])</div>
+            <div>@include('site.partials.banner', ['message' => 'own_site', 'size' => 'card', 'href' => $contact])</div>
         </div>
         @include('site.partials.closing', ['class' => 'site-features-closing', 'id' => 'features-closing-heading', 'heading' => __('home.closing.heading'), 'body' => __('home.closing.body'), 'action' => __('home.closing.action'), 'button' => 'site-features-signup'])
 @endsection

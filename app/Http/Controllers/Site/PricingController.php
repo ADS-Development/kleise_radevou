@@ -27,6 +27,7 @@ final readonly class PricingController
         return $views->make('site.pricing', [
             'price' => $price->in($language),
             'name' => $brand->name,
+            'contact' => $pages->url(SitePages::CONTACT, $language),
             'signup' => $pages->signup($language),
         ]);
     }

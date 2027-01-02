@@ -27,9 +27,10 @@ final readonly class SignInController
     public function __invoke(Request $request, SitePages $pages, TenantUrls $urls, Factory $views): View|RedirectResponse
     {
         $language = SiteLanguage::ofPath($request->path());
+        $asked = $request->query->has('address');
         $typed = $request->query('address');
-        $typed = is_string($typed) ? trim($typed) : null;
-        $slug = $typed === null || $typed === '' ? null : self::slug($typed, $urls->centralHost());
+        $typed = is_string($typed) ? trim($typed) : '';
+        $slug = $typed === '' ? null : self::slug($typed, $urls->centralHost());
 
         if ($slug !== null && Tenant::query()->where('slug', $slug->value)->exists()) {
             return new RedirectResponse($urls->signIn($slug));
@@ -38,10 +39,10 @@ final readonly class SignInController
         return $views->make('site.sign-in', [
             'action' => $pages->url(SitePages::SIGNIN, $language),
             'signup' => $pages->signup($language),
-            'contact' => $pages->url('site.contact', $language),
+            'contact' => $pages->url(SitePages::CONTACT, $language),
             'host' => $urls->centralHost(),
-            'typed' => $typed ?? '',
-            'problem' => $typed === null ? null : ($typed === '' ? 'empty' : 'unknown'),
+            'typed' => $typed,
+            'problem' => $asked ? ($typed === '' ? 'empty' : 'unknown') : null,
         ]);
     }
 

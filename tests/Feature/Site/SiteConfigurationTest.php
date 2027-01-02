@@ -11,7 +11,7 @@
  */
 
 /** The site's environment variables, the sender name's and the analytics tag's. */
-const SITE_ENVIRONMENT = ['SITE_NAME', 'CONTACT_ADDRESS', 'ENTITY_NAME', 'ENTITY_ADDRESS', 'ENTITY_VAT', 'LEGAL_REVIEWED', 'MAIL_FROM_NAME', 'GA_MEASUREMENT_ID', 'GA_SCRIPT'];
+const SITE_ENVIRONMENT = ['SITE_NAME', 'CONTACT_ADDRESS', 'ENTITY_NAME', 'ENTITY_ADDRESS', 'ENTITY_VAT', 'LEGAL_REVIEWED', 'SITE_DOMAIN_PRICE', 'SITE_DOMAIN_VAT', 'MAIL_FROM_NAME', 'GA_MEASUREMENT_ID', 'GA_SCRIPT'];
 
 /**
  * A configuration file's array as read under the environment given, every variable of
@@ -73,6 +73,7 @@ it('holds the site\'s keys with their defaults when the environment names none',
             'vat' => '',
         ],
         'legal_reviewed' => false,
+        'domain_price' => ['minor' => 2500, 'currency' => 'EUR', 'vat' => 'excluded'],
         'demo_slug' => 'demo',
     ]);
 });
@@ -85,11 +86,14 @@ it('reads each key from its environment variable', function () {
         'ENTITY_ADDRESS' => '1 Example Street',
         'ENTITY_VAT' => 'EL000000000',
         'LEGAL_REVIEWED' => 'true',
+        'SITE_DOMAIN_PRICE' => '1990',
+        'SITE_DOMAIN_VAT' => 'included',
     ]))->toBe([
         'name' => 'example.test',
         'contact_address' => 'help@example.test',
         'entity' => ['name' => 'Example Ltd', 'address' => '1 Example Street', 'vat' => 'EL000000000'],
         'legal_reviewed' => true,
+        'domain_price' => ['minor' => 1990, 'currency' => 'EUR', 'vat' => 'included'],
         'demo_slug' => 'demo',
     ]);
 });

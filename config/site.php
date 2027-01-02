@@ -31,12 +31,12 @@ return [
     'legal_reviewed' => (bool) env('LEGAL_REVIEWED', false),
 
     // What the site sells: the whole product is free and the one thing with a price is a shop's own
-    // domain, this many minor units of the currency a month. The price says whether tax is on top
-    // or inside once vat is set to excluded or included; unset, the site says nothing about it.
+    // domain, this many minor units of the currency a month. The price says VAT is on
+    // top, or inside it once vat is included.
     'domain_price' => [
         'minor' => (int) env('SITE_DOMAIN_PRICE', 2500),
         'currency' => 'EUR',
-        'vat' => env('SITE_DOMAIN_VAT'),
+        'vat' => env('SITE_DOMAIN_VAT', 'excluded'),
     ],
 
     // The live demo tenant's slug, a reserved label. No environment value: it is the label the

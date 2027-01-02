@@ -14,6 +14,12 @@ return [
     'heading' => 'Questions and answers',
     'lead' => 'What businesses ask before they start.',
     'items' => [
+        'website' => [
+            'question' => 'Do I need a separate website as well?',
+            'answer' => [
+                'No. Your page has photos, prices, your team, opening hours, a map and booking, and you choose one of three layouts. On your own domain, it is your shop\'s website.',
+            ],
+        ],
         'free' => [
             'question' => 'Will it stay free?',
             'answer' => [
@@ -49,6 +55,13 @@ return [
             'question' => 'Where is my data kept?',
             'answer' => [
                 'Your business\'s data and your customers\' details are kept on servers in the European Union.',
+            ],
+        ],
+        'own_site' => [
+            'question' => 'I already have a website. What do I do?',
+            'answer' => [
+                'You can keep it. Booking goes inside it too: take a small piece of code from your Settings and paste it on the page you want, at no charge.',
+                'If you would like us to do it, or to build you a website from scratch, write to us and we will tell you the cost.',
             ],
         ],
         'embed' => [
