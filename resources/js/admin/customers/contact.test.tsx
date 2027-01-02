@@ -126,12 +126,20 @@ describe('joining another card', () => {
         expect(confirm()?.disabled).toBe(true);
 
         press(document.querySelector('.admin-wizard-hit'));
+        expect(document.querySelector('.admin-customer-merge__blocked')).toBeNull();
         const choices = [...document.querySelectorAll<HTMLInputElement>('input[name="customer-merge-details"]')];
         expect(choices.map((choice) => choice.checked)).toEqual([true, false]);
         act(() => choices[1]?.click());
         press(confirm());
 
         expect(inertia.post.mock.calls[0]?.slice(0, 2)).toEqual(['/admin/customers/12/merge', { other: 11, details: 'other' }]);
+    });
+
+    it('says before the join that the other is blocked', async () => {
+        fetched.mockImplementation(async () => new Response(JSON.stringify({ customers: [{ id: 11, name: 'Eleni Pappa', email: null, phone: null, last_visit: null, blocked: true }] }), { status: 200 }));
+        await opened();
+        press(document.querySelector('.admin-wizard-hit'));
+        expect(document.querySelector('.admin-customer-merge__blocked')?.textContent).toContain(keyedCustomers().text('merge.blocked'));
     });
 
     it('never offers the customer themselves, and says when a search finds nobody else or does not run', async () => {
@@ -149,6 +157,26 @@ describe('joining another card', () => {
         type('#customer-merge-search', 'Eleni');
         await rested();
         expect(document.querySelector('.admin-customer-merge')?.textContent).toContain(words.text('merge.search_error'));
+    });
+});
+
+describe('what is wrong with a field', () => {
+    it('says a phone is short once the field is left, and refuses nothing', () => {
+        mounted.render(
+            <ToastProvider>
+                <CustomerContactCard customer={MARIOS} />
+            </ToastProvider>,
+        );
+        const phone = document.querySelector<HTMLInputElement>('#customer-contact-phone');
+        const line = () => phone?.closest('.admin-field')?.querySelector('.admin-field__help')?.textContent ?? null;
+
+        expect(line()).toBeNull();
+        act(() => phone?.focus());
+        type('#customer-contact-phone', '123');
+        expect(line()).toBeNull();
+        act(() => phone?.blur());
+        expect(line()).not.toBeNull();
+        expect(document.querySelector<HTMLButtonElement>('.admin-customer-contact__save')?.disabled).toBe(false);
     });
 });
 

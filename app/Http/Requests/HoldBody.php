@@ -8,6 +8,7 @@ use App\Application\Dto\Customer;
 use App\Application\Dto\HoldRequest;
 use App\Application\Dto\Intake;
 use App\Http\ApiLines;
+use Illuminate\Support\Str;
 use LogicException;
 
 /**
@@ -49,7 +50,7 @@ final readonly class HoldBody
             $value = $fields[$field] ?? null;
 
             if (is_string($value)) {
-                $trimmed[$field] = trim($value);
+                $trimmed[$field] = Str::trim($value);
             }
         }
 

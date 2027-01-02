@@ -37,7 +37,7 @@ final readonly class CustomerImports
      * @param  list<ImportRow>  $rows  each without an error, in the file's order
      * @param  array<int, int>  $customers  the customer of the business a row is, by line
      * @param  array<int, int>  $lines  the earlier line a row is the same customer as, by line
-     * @return ?array{id: int, added: int, matched: int} null where a customer named is not the tenant's, nothing written
+     * @return ?array{id: int, added: int, matched: int} matched the customers the business had already, a row the same as another of the file counted in neither; null where a customer named is not the tenant's, nothing written
      */
     public function write(Tenant $tenant, string $file, array $rows, array $customers, array $lines, Actor $author, string $name): ?array
     {
@@ -68,7 +68,7 @@ final readonly class CustomerImports
 
             $import = $db->scalar(
                 sprintf('insert into %s.customer_imports (file_name, added, matched, author_actor, author_name, created_at) values (?, ?, ?, ?, ?, ?::timestamptz) returning id', $schema),
-                [$file, count($new), count($rows) - count($new), (string) $author, $name, $now],
+                [$file, count($new), count($named), (string) $author, $name, $now],
                 false,
             );
 
@@ -102,7 +102,7 @@ final readonly class CustomerImports
                 [(string) $author, $name, $now, self::json(array_map(fn (ImportRow $row): array => ['id' => $of[$row->line], 'body' => $row->note], $notes))],
             );
 
-            return ['id' => $import, 'added' => count($new), 'matched' => count($rows) - count($new)];
+            return ['id' => $import, 'added' => count($new), 'matched' => count($named)];
         });
     }
 

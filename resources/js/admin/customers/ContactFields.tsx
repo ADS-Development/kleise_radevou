@@ -1,10 +1,11 @@
 import { Fragment } from 'react';
-import { Field } from '@/components/ui/field';
+import { Field, useFocusFirstFailing } from '@/components/ui/field';
 import { TextInput } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { placed } from '@/lib/strings';
 import type { Customer } from './model';
 import { alikeQueryOf, useOffered } from './offered';
+import { type Refused, useShortPhone } from './refused';
 import { useCustomers } from './words';
 
 /*
@@ -29,22 +30,27 @@ type Props = {
     onChange: (contact: Contact) => void;
     /** The customer the fields are of, left out of the ones who share them; none for a new one. */
     customer?: number;
+    /** The field the server refused, until it is edited. */
+    refused?: Refused;
 };
 
-export function ContactFields({ id, contact, onChange, customer }: Props) {
+export function ContactFields({ id, contact, onChange, customer, refused = null }: Props) {
     const words = useCustomers();
     const alike = useOffered(alikeQueryOf(contact, customer)).customers;
+    const fields = useFocusFirstFailing<HTMLDivElement>(refused);
+    const phone = useShortPhone(contact.phone);
+    const errorOf = (field: keyof Contact) => (refused?.field === field ? refused.sentence : null);
     const edit = (field: keyof Contact) => (event: { target: { value: string } }) => onChange({ ...contact, [field]: event.target.value });
 
     return (
-        <>
-            <Field id={`${id}-name`} label={words.text('contact.name')}>
+        <div ref={fields} className="contents">
+            <Field id={`${id}-name`} label={words.text('contact.name')} error={errorOf('name')}>
                 {(control) => <TextInput {...control} autoComplete="off" aria-required value={contact.name} onChange={edit('name')} />}
             </Field>
-            <Field id={`${id}-phone`} label={words.text('contact.phone')}>
-                {(control) => <TextInput {...control} type="tel" autoComplete="off" value={contact.phone} onChange={edit('phone')} />}
+            <Field id={`${id}-phone`} label={words.text('contact.phone')} error={errorOf('phone')} help={phone.short ? words.text('contact.phone_short') : undefined}>
+                {(control) => <TextInput {...control} {...phone.watch} type="tel" autoComplete="off" value={contact.phone} onChange={edit('phone')} />}
             </Field>
-            <Field id={`${id}-email`} label={words.text('contact.email')} help={contact.email.trim() === '' ? words.text('contact.email_help') : undefined}>
+            <Field id={`${id}-email`} label={words.text('contact.email')} error={errorOf('email')} help={contact.email.trim() === '' ? words.text('contact.email_help') : undefined}>
                 {(control) => <TextInput {...control} type="email" autoComplete="off" value={contact.email} onChange={edit('email')} />}
             </Field>
             {alike.length > 0 && (
@@ -65,6 +71,6 @@ export function ContactFields({ id, contact, onChange, customer }: Props) {
                     </p>
                 </Notice>
             )}
-        </>
+        </div>
     );
 }

@@ -930,6 +930,32 @@ describe('step 2 and the submission', () => {
         expect(dialog().querySelector('.admin-wizard-slot[aria-pressed="true"]')?.textContent).toBe('10:00');
     });
 
+    it('says a refused email beside its field and in no toast, until it is edited', async () => {
+        render();
+        await toCustomer();
+        type('.admin-wizard-name', 'Ada');
+        type('.admin-wizard-email', 'koula@');
+        press(dialog().querySelector('.admin-wizard-create'));
+        const options = inertia.post.mock.calls[0]?.[2] as Visit;
+        act(() => options.onStart?.());
+        act(() =>
+            inertia.listeners.get('invalid')?.(
+                new CustomEvent('invalid', { cancelable: true, detail: { response: { status: 400, data: { code: 'invalid_request', data: { status: 400, detail: 'Check the email.', field: 'customer_email' } } } } }),
+            ),
+        );
+        act(() => options.onFinish?.());
+        const email = () => dialog().querySelector<HTMLInputElement>('.admin-wizard-email');
+
+        expect(email()?.closest('.admin-field')?.textContent).toContain('Check the email.');
+        expect(email()?.getAttribute('aria-invalid')).toBe('true');
+        expect(email()?.value).toBe('koula@');
+        expect(document.activeElement).toBe(email());
+        expect(document.querySelector('.admin-toast[data-kind="error"]')).toBeNull();
+
+        type('.admin-wizard-email', 'koula@example.com');
+        expect(email()?.getAttribute('aria-invalid')).toBeNull();
+    });
+
     it('lets a toast raised while the wizard is open be reached by assistive technology', async () => {
         render();
         await toCustomer();

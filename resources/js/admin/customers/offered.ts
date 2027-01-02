@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
  */
 
 /** A customer as offered: what tells one from another. */
-export type Offered = { id: number; name: string; email: string | null; phone: string | null; last_visit: string | null };
+export type Offered = { id: number; name: string; email: string | null; phone: string | null; last_visit: string | null; blocked: boolean };
 
 type Answer = { kind: 'idle' | 'loading' | 'error' | 'ready'; customers: Offered[] };
 

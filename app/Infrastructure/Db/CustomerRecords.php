@@ -41,7 +41,7 @@ use Illuminate\Database\DatabaseManager;
  * columns the viewer is shown, so a search never confirms a withheld address or phone.
  *
  * Two statements per page, as the Bookings list's: the count of every match, then the page. Both
- * read only customers with a booking or written down by the business: a row an erasure or the
+ * read only customers with a booking, written down by the business or with a note or a profile: a row an erasure or the
  * sweep has emptied is nobody the screen can list.
  */
 final readonly class CustomerRecords
@@ -65,8 +65,10 @@ final readonly class CustomerRecords
         'customer_phone' => 'customer.phone',
     ];
 
-    /** A customer the screen lists: one with a booking, or one the business wrote down. */
-    private const string LISTED = '(booking.id is not null or customer.kept_at is not null)';
+    /** A customer the screen lists: one with a booking, one the business wrote down, or one it has a note or a profile of. */
+    private const string LISTED = '(booking.id is not null or customer.kept_at is not null'
+        .' or exists (select 1 from %1$s.customer_notes note where note.customer_id = customer.id)'
+        .' or exists (select 1 from %1$s.customer_profiles profile where profile.customer_id = customer.id))';
 
     /** Whether the customer's own row says who they are, as the business wrote it; otherwise their bookings do. */
     private const string OWN_LEADS = 'customer.kept_at is not null';
@@ -89,7 +91,7 @@ final readonly class CustomerRecords
     {
         [$having, $searched] = self::search($filter);
         $counted = $this->db->connection()->selectOne(
-            sprintf('select count(*) as total from (select 1 from %s where %s group by customer.id having %s) customer', self::from($tenant), self::LISTED, $having),
+            sprintf('select count(*) as total from (select 1 from %s where %s group by customer.id having %s) customer', self::from($tenant), sprintf(self::LISTED, $tenant->schema_name), $having),
             $searched,
         );
         $shape = RowShape::of('customers', $tenant);
@@ -224,7 +226,7 @@ final readonly class CustomerRecords
         [$own, $bindings] = CustomerSearch::condition($filter->search, self::OWN, $filter->searchIn);
         [$made, $again] = CustomerSearch::condition($filter->search, self::SEARCHABLE, $filter->searchIn);
 
-        return ['(('.self::OWN_LEADS.' and '.$own.') or coalesce(bool_or('.$made.'), false))', [...$bindings, ...$again]];
+        return ['((('.self::OWN_LEADS.' or count(booking.id) = 0) and '.$own.') or coalesce(bool_or('.$made.'), false))', [...$bindings, ...$again]];
     }
 
     /** Each customer, aliased customer, beside each of their bookings with its first start. */
@@ -244,7 +246,7 @@ final readonly class CustomerRecords
         $sql = sprintf(
             'select customer.id, customer.name, customer.email::text as own_email, customer.phone, customer.kept_at is not null as kept,'
             .' (array_agg(booking.customer_email::text %1$s) filter (where booking.customer_email is not null))[1] as email,'
-            .' json_agg(booking.customer_name %1$s) filter (where booking.id is not null) as names,'
+            .' json_agg(booking.customer_name %1$s) filter (where btrim(booking.customer_name) <> \'\') as names,'
             .' json_agg(booking.customer_phone %1$s) filter (where booking.customer_phone is not null) as phones,'
             .' %2$s as first_visit, %3$s as last_visit, count(booking.id) as bookings,'
             .' count(*) filter (where booking.status in (%8$s) and first.starts_at > ?::timestamptz) as upcoming,'
@@ -253,7 +255,7 @@ final readonly class CustomerRecords
             .' count(*) filter (where booking.status = %11$s) as cancelled'
             .' from %4$s where %7$s and %5$s'
             .' group by customer.id having %6$s'
-            .' order by coalesce(max(first.starts_at), customer.kept_at) desc, customer.email, customer.id'
+            .' order by coalesce(max(first.starts_at), customer.kept_at, customer.created_at) desc, customer.email, customer.id'
             .' limit ? offset ?',
             self::RECENT_FIRST,
             SqlText::instantColumn('min(first.starts_at)'),
@@ -261,7 +263,7 @@ final readonly class CustomerRecords
             self::from($tenant),
             $where,
             $having,
-            self::LISTED,
+            sprintf(self::LISTED, $tenant->schema_name),
             self::statuses(self::UPCOMING),
             SqlText::literal(BookingStatus::Completed),
             SqlText::literal(BookingStatus::NoShow),

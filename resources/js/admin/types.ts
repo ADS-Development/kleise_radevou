@@ -695,6 +695,7 @@ export type WizardStrings = {
     unpick: string;
     no_email: string;
     same: { phone_title: string; email_title: string; help: string; other: string; other_help: string; is: string; is_help: string };
+    phone_short: string;
     done: {
         title: string;
         say_title: string;
@@ -768,6 +769,7 @@ export type CustomersStrings = {
         alike_title: string;
         alike: string;
         alike_new: string;
+        phone_short: string;
         alike_kept: string;
         error: string;
     };
@@ -783,6 +785,7 @@ export type CustomersStrings = {
         details: string;
         no_contact: string;
         what: string;
+        blocked: string;
         undone: string;
         confirm: string;
         merging: string;
