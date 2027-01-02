@@ -15,6 +15,7 @@ import { Section } from '@/components/ui/section';
 import { Select } from '@/components/ui/select';
 import { StatusChip } from '@/components/ui/status-chip';
 import type { TenantClock } from '@/lib/format';
+import { intoView } from '@/lib/into-view';
 import { BIO_LIMIT, canSave, type CatalogService, characters, type Form, patternLine, type StaffPattern, STATUSES, statusWord, type TenantUser, TITLE_LIMIT, userOptions } from './model';
 import { type StaffKey, type StaffWords, useStaff } from './words';
 
@@ -271,6 +272,8 @@ function Basics({ form, set, users, implicit, photo, photoLimit }: BasicsProps) 
 }
 
 type DangerProps = {
+    /** The saved name of what would be deleted, which the question says. */
+    name: string;
     implicit: boolean;
     conflict: string | null;
     deleting: boolean;
@@ -290,7 +293,7 @@ const IMPLICIT_KEPT = 'refusals.implicit' satisfies StaffKey;
  * its zone carries the sentence and no Delete, and the server refuses the request whatever the
  * page offers.
  */
-export function StaffDangerZone({ implicit, conflict, deleting, deactivating, onDelete, onDeactivate }: DangerProps) {
+export function StaffDangerZone({ implicit, name, conflict, deleting, deactivating, onDelete, onDeactivate }: DangerProps) {
     const words = useStaff();
     const [asking, setAsking] = useState(false);
 
@@ -310,7 +313,7 @@ export function StaffDangerZone({ implicit, conflict, deleting, deactivating, on
                 </Button>
                 <Confirm
                     open={asking}
-                    title={words.text('danger.ask')}
+                    title={words.text('danger.ask', { name })}
                     name="admin-staff-delete-prompt"
                     confirmLabel={words.text('danger.delete')}
                     busyLabel={words.text('danger.deleting')}
@@ -321,13 +324,15 @@ export function StaffDangerZone({ implicit, conflict, deleting, deactivating, on
                 >
                     <p>{words.text('danger.warning')}</p>
                 </Confirm>
-                {conflict !== null && (
-                    <Notice kind="warning" className="admin-staff-conflict">
-                        {conflict}{' '}
-                        <Button variant="link" className="admin-staff-deactivate" busy={deactivating} busyLabel={words.text('danger.deactivating')} onClick={onDeactivate}>
-                            {words.text('danger.deactivate')}
-                        </Button>
-                    </Notice>
+                {conflict !== null && !asking && (
+                    <div ref={intoView}>
+                        <Notice kind="warning" className="admin-staff-conflict">
+                            {conflict}{' '}
+                            <Button variant="link" className="admin-staff-deactivate" busy={deactivating} busyLabel={words.text('danger.deactivating')} onClick={onDeactivate}>
+                                {words.text('danger.deactivate')}
+                            </Button>
+                        </Notice>
+                    </div>
                 )}
             </div>
         </Section>

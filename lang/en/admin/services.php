@@ -145,7 +145,7 @@ return [
         'deleting' => 'Deleting',
         'deactivate' => 'Deactivate it instead',
         'deactivating' => 'Deactivating',
-        'ask' => 'Delete this service?',
+        'ask' => 'Delete :name?',
         'warning' => 'It leaves the booking page and every list. This cannot be undone.',
         'pending' => 'The deletion is on its way. This closes once it is done.',
     ],

@@ -8,6 +8,7 @@ describe('emailSuggestion', () => {
         ['casey@gmail.con', 'casey@gmail.com'],
         ['casey@gmaill.com', 'casey@gmail.com'],
         ['casey@gmail', 'casey@gmail.com'],
+        ['casey@gmail.gr', 'casey@gmail.com'],
         [' Casey@YAHO.GR ', 'Casey@yahoo.gr'],
         ['casey@hotmil.com', 'casey@hotmail.com'],
     ])('offers for %s the address %s', (typed, meant) => {

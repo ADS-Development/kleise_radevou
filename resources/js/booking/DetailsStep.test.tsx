@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { ENGLISH_WORDS, GREEK_WORDS, keyed, said } from '../bookingWords';
 import { TRANSPORT_SENTENCE, type Notice } from './api';
-import { DetailsStep, EMAIL_FIELD_LABEL, NAME_FIELD_LABEL, NOTE_COUNT, NOTE_LABEL, PHONE_FIELD_LABEL } from './DetailsStep';
+import { DetailsStep, EMAIL_FIELD_LABEL, EMAIL_REST_MS, NAME_FIELD_LABEL, NOTE_COUNT, NOTE_LABEL, PHONE_FIELD_LABEL } from './DetailsStep';
 import { BLOCKED_SENTENCE, NOTE_MAX } from './hold';
 import { EMPTY_DRAFT, type CustomerDraft } from './hold';
 import { BOOKING_LINES_EN } from './lines.generated';
@@ -305,8 +305,24 @@ describe('the refusal', () => {
         expect(offer?.type).toBe('button');
         await act(() => offer?.click());
         expect(onChange).toHaveBeenCalledWith('email', 'casey@gmail.com');
+        expect(document.activeElement).toBe(container.querySelector('[name="customer_email"]'));
 
         await render();
         expect(container.querySelector('.kr-booking__suggestion')).toBeNull();
+    });
+
+    it('offers nothing while the address is still being typed', async () => {
+        vi.useFakeTimers();
+
+        try {
+            await render({ draft: { ...TYPED, email: 'casey@gmai' } });
+            await render({ draft: { ...TYPED, email: 'casey@gmail' } });
+            expect(container.querySelector('.kr-booking__suggestion')).toBeNull();
+
+            await act(() => vi.advanceTimersByTime(EMAIL_REST_MS));
+            expect(container.querySelector('.kr-booking__suggestion')).not.toBeNull();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

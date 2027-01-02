@@ -19,7 +19,8 @@ export function emailSuggestion(typed: string): string | null {
         return null;
     }
 
-    const meant = PROVIDERS.find((provider) => provider.split('.')[0] === domain) ?? PROVIDERS.find((provider) => isOneSlipFrom(domain, provider));
+    // Gmail has the one ending, whatever country's was typed.
+    const meant = (domain.startsWith('gmail.') ? 'gmail.com' : undefined) ?? PROVIDERS.find((provider) => provider.split('.')[0] === domain) ?? PROVIDERS.find((provider) => isOneSlipFrom(domain, provider));
 
     return meant === undefined ? null : `${email.slice(0, at)}@${meant}`;
 }

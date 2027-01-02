@@ -409,5 +409,5 @@ function RowDanger({ row }: { row: Service }) {
         );
     };
 
-    return <DangerZone conflict={conflict} deleting={deleting} deactivating={deactivating} onDelete={remove} onDeactivate={deactivate} />;
+    return <DangerZone name={row.name} conflict={conflict} deleting={deleting} deactivating={deactivating} onDelete={remove} onDeactivate={deactivate} />;
 }

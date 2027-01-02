@@ -567,6 +567,7 @@ describe('the danger zone', () => {
         render(propsWith({ kind: 'detail', id: 7 }, [HAIRCUT]));
 
         press(document.querySelector('.admin-service-delete'));
+        expect(document.querySelector('.admin-service-delete-prompt')?.textContent).toContain(words.text('danger.ask', { name: HAIRCUT.name }));
         expect(document.querySelector('.admin-service-delete-prompt')?.textContent).toContain(words.text('danger.warning'));
         press(document.querySelector('.admin-service-delete-prompt__keep'));
 

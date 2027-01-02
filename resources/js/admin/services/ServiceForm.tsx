@@ -14,6 +14,7 @@ import { Select } from '@/components/ui/select';
 import { StatusChip } from '@/components/ui/status-chip';
 import { formatTimeOfDay, type TenantClock } from '@/lib/format';
 import { useShell } from '@/lib/strings';
+import { intoView } from '@/lib/into-view';
 import { canSave, type Form, HORIZON_MAX_DAYS, type Member, optionsIn, PAYMENT_MODES, STATUSES, statusWord, TIMEOUTS, weekdayLabel } from './model';
 import { type ServicesKey, useServices } from './words';
 
@@ -253,6 +254,8 @@ function StaffChecklist({ staff, staged, onStage, clock }: ChecklistProps) {
 }
 
 type DangerProps = {
+    /** The saved name of what would be deleted, which the question says. */
+    name: string;
     conflict: string | null;
     deleting: boolean;
     deactivating: boolean;
@@ -266,7 +269,7 @@ type DangerProps = {
  * conflict, the inline warning with the remedy. Deactivate it instead patches the status and
  * keeps the page.
  */
-export function DangerZone({ conflict, deleting, deactivating, onDelete, onDeactivate }: DangerProps) {
+export function DangerZone({ name, conflict, deleting, deactivating, onDelete, onDeactivate }: DangerProps) {
     const words = useServices();
     const [asking, setAsking] = useState(false);
 
@@ -278,7 +281,7 @@ export function DangerZone({ conflict, deleting, deactivating, onDelete, onDeact
                 </Button>
                 <Confirm
                     open={asking}
-                    title={words.text('danger.ask')}
+                    title={words.text('danger.ask', { name })}
                     name="admin-service-delete-prompt"
                     confirmLabel={words.text('danger.delete')}
                     busyLabel={words.text('danger.deleting')}
@@ -289,13 +292,15 @@ export function DangerZone({ conflict, deleting, deactivating, onDelete, onDeact
                 >
                     <p>{words.text('danger.warning')}</p>
                 </Confirm>
-                {conflict !== null && (
-                    <Notice kind="warning" className="admin-service-conflict">
-                        {conflict}{' '}
-                        <Button variant="link" className="admin-service-deactivate" busy={deactivating} busyLabel={words.text('danger.deactivating')} onClick={onDeactivate}>
-                            {words.text('danger.deactivate')}
-                        </Button>
-                    </Notice>
+                {conflict !== null && !asking && (
+                    <div ref={intoView}>
+                        <Notice kind="warning" className="admin-service-conflict">
+                            {conflict}{' '}
+                            <Button variant="link" className="admin-service-deactivate" busy={deactivating} busyLabel={words.text('danger.deactivating')} onClick={onDeactivate}>
+                                {words.text('danger.deactivate')}
+                            </Button>
+                        </Notice>
+                    </div>
                 )}
             </div>
         </Section>
