@@ -23,7 +23,7 @@
  * is the pattern's own (hours_weekly), this week otherwise (hours_this_week), and each with the
  * week's closures (hours_weekly_closed, hours_this_week_closed), :closures the closures as a list
  * in the language, each closed_window (:day the weekday's short name, :time to :end) or the weekday
- * alone.
+ * alone. business is the line under the name of the business's own row.
  *
  * figure is a count of hours with minutes, :hours and :minutes each a figure with its unit as ICU
  * spells it in the language (lib/names.ts unitFigure); a whole figure of hours is ICU's alone, as
@@ -33,7 +33,9 @@
  * :weeks weeks from :date (the pattern's start in the tenant's date format), :hours the usual
  * week's figure, and the link to Shifts beside the line, where the pattern is edited.
  *
- * statuses are the Status select's options, by the value sent.
+ * statuses are the Status select's options, by the value sent, and aside, the list's word for the
+ * business's own row while the team has an active member. form.first is the new member's form's line
+ * while it has none.
  *
  * form is the member's page: the breadcrumb's label and its link back, the three sections' titles,
  * every field's label and help, a linked user as the combobox lists them (:user the name, :address
@@ -127,6 +129,7 @@ return [
         'hours_this_week' => ':hours, this week',
         'hours_weekly_closed' => ':hours, every week, closed :closures',
         'hours_this_week_closed' => ':hours, this week, closed :closures',
+        'business' => 'The business itself. It takes bookings only while no member is active.',
         'closed_window' => ':day :time-:end',
     ],
     'figure' => ':hours :minutes',
@@ -139,6 +142,7 @@ return [
     'statuses' => [
         'active' => 'Active',
         'inactive' => 'Inactive',
+        'aside' => 'Takes no bookings',
     ],
     'form' => [
         'breadcrumb' => 'Breadcrumb',
@@ -156,6 +160,7 @@ return [
         'online' => 'Offered online',
         'online_help' => 'Customers can choose this person online. Untick to keep them for bookings you add yourself.',
         'implicit_aside' => 'While the team has an active member, this row, which stands for the business, takes no bookings. If you serve customers too, add yourself as a staff member.',
+        'first' => 'The first member starts with the business\'s hours and takes over its coming bookings.',
         'me_ask' => 'Do you serve customers too? Add yourself, with the account you already have. Your rights stay as they are.',
         'me_add' => 'Add myself',
         'implicit_online_help' => 'Untick to keep this member, who stands for the business, for bookings you add yourself. Customers then cannot book them online, and a service only they perform shows no times on the booking page.',

@@ -309,7 +309,7 @@ export default function Staff() {
                             </Card>
                         }
                     >
-                        <StaffTable rows={rows} clock={clock} onSelect={(selected) => go(`${LIST}/${selected}`)} />
+                        <StaffTable rows={rows} aside={hasTeam(props.staff)} clock={clock} onSelect={(selected) => go(`${LIST}/${selected}`)} />
                     </SettledList>
                     {closures()}
                     {colours && <Colours colourBy={props.settings.colour_by} members={props.staff.filter((member) => !member.is_implicit && member.status === 'active')} words={words} />}
@@ -448,6 +448,11 @@ type EditorProps = {
     copyLink: ReactNode;
 };
 
+/** Whether any member is active, beside whom the business's own row takes no bookings. */
+function hasTeam(members: readonly StaffMember[]): boolean {
+    return members.some((member) => !member.is_implicit && member.status === 'active');
+}
+
 /**
  * The form's edits, seeded once from the row and kept until the page's own landed save rekeys it.
  * The implicit member stands for the business and has no face, title or bio, so its page carries
@@ -463,7 +468,7 @@ function Editor({ row, members, viewer, initial, users, services, clock, busy, w
             onChange={setForm}
             creating={row === null}
             implicit={row?.is_implicit === true}
-            aside={members.some((member) => !member.is_implicit && member.status === 'active')}
+            aside={hasTeam(members)}
             me={members.some((member) => member.user_id === viewer) ? null : (users.find((user) => user.id === viewer) ?? null)}
             title={row === null ? words.text('page.new') : row.name}
             status={row === null ? null : row.status}

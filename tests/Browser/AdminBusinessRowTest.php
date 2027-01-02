@@ -8,7 +8,7 @@ use Tests\Support\LunaFixture;
 
 /*
  * An owner who serves customers beside a team, in a real browser and in Greek: the business's own
- * row says it takes no bookings and what to do, the new member's form fills in the owner from the
+ * row says it takes no bookings, on the list and on its page, and what to do, the new member's form fills in the owner from the
  * account they are signed in with, and the service only the business's row performs says on the
  * list that nobody does, until the owner is picked for it.
  */
@@ -31,6 +31,9 @@ it('lets an owner add themselves as a member with the account they have, and pic
     DB::table('tenant_luna.service_staff')->insert(['service_id' => $trial, 'staff_id' => $business]);
 
     $page = Admin::signedIn($this, 'luna', Admin::owner('luna'))
+        ->navigate(Admin::url('luna', '/staff'))
+        ->assertSeeIn('.admin-staff__business', trans('admin/staff.table.business', [], $el))
+        ->assertSee(trans('admin/staff.statuses.aside', [], $el))
         ->navigate(Admin::url('luna', '/staff/'.$business))
         ->assertSeeIn('.admin-staff-aside', trans('admin/staff.form.implicit_aside', [], $el))
         ->navigate(Admin::url('luna', '/staff/new'))

@@ -108,7 +108,7 @@ it('makes a booking wait behind a deactivation, then find the member gone and be
     $run->release();
     $run->awaitCheckpoint('leave', LockedDeactivation::LOCKED);
     $run->releaseCheckpoint('book.start');
-    $waiting = lockWaiter('select id, status from staff');
+    $waiting = lockWaiter('select id, status, is_implicit from staff');
     $bookedWhileLeaving = $run->hasOutcome('book');
     $run->releaseCheckpoint(LockedDeactivation::LOCKED);
     $outcomes = $run->wait();

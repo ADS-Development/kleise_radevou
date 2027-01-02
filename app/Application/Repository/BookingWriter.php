@@ -71,7 +71,8 @@ interface BookingWriter
      * Which of the staff members given are active, their rows held with a key share until the
      * transaction ends. A deactivation takes the row for update, so it either waits for this
      * write and then counts what it wrote, or has gone first and is seen here. Asked after the
-     * staff-days are locked and before anything is inserted.
+     * staff-days are locked and before anything is inserted. The business's own row counts as active
+     * only while no member is, a member coming into service taking that row the same way.
      *
      * @param  non-empty-list<int>  $staffIds
      * @return list<int>

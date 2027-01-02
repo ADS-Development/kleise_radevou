@@ -40,7 +40,8 @@ export const SHIFTS_PATH = '/admin/shifts';
  * business's own row.
  *
  * A new member's form offers the viewer, while no member is linked to them, to add themselves:
- * their name, address and user filled in, their rights untouched. The business's own row says,
+ * their name, address and user filled in, their rights untouched, and while no member is active
+ * says what the first one starts with. The business's own row says,
  * while the team has an active member, that it takes no bookings.
  *
  * Every word is a key of the staff section, read through the screen's words; the constants below
@@ -89,7 +90,7 @@ type Props = {
     creating: boolean;
     /** Whether the member is the implicit one, which renders no Title and no Bio. */
     implicit: boolean;
-    /** On the business's own row, whether the team has an active member, so the row takes no bookings. */
+    /** Whether the team has an active member, so the business's own row takes no bookings and a new member is not the first. */
     aside: boolean;
     /** The viewer's own user where no member is linked to it, for a new member's form to offer; null otherwise. */
     me: TenantUser | null;
@@ -162,6 +163,7 @@ export function StaffForm({ form, onChange, creating, implicit, aside, me, title
                         {words.text('form.implicit_aside')}
                     </Notice>
                 )}
+                {creating && !aside && <p className="admin-staff-first text-sm text-muted-foreground">{words.text('form.first')}</p>}
                 {creating && me !== null && form.user_id !== me.id && (
                     <Notice kind="info" className="admin-staff-me">
                         {words.text('form.me_ask')}{' '}

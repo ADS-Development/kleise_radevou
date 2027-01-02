@@ -960,6 +960,7 @@ export type StaffStrings = {
         hours_this_week: string;
         hours_weekly_closed: string;
         hours_this_week_closed: string;
+        business: string;
         closed_window: string;
     };
     figure: string;
@@ -972,6 +973,7 @@ export type StaffStrings = {
     statuses: {
         active: string;
         inactive: string;
+        aside: string;
     };
     form: {
         breadcrumb: string;
@@ -989,6 +991,7 @@ export type StaffStrings = {
         online: string;
         online_help: string;
         implicit_aside: string;
+        first: string;
         me_ask: string;
         me_add: string;
         implicit_online_help: string;

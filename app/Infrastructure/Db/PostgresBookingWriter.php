@@ -127,14 +127,22 @@ final class PostgresBookingWriter implements BookingWriter
     {
         $shape = RowShape::of('staff', $this->tenant);
         $active = [];
+        $business = null;
 
         // Every row is locked in id order, and read as the lock finds it.
         foreach ($this->connection->select(self::activeStaffSql(), [self::bigintArray($staffIds)], false) as $row) {
             $row = $shape->row($row);
 
             if ($shape->string($row->status ?? null) === 'active') {
-                $active[] = $shape->int($row->id ?? null);
+                $id = $active[] = $shape->int($row->id ?? null);
+                $business = (bool) ($row->is_implicit ?? false) ? $id : $business;
             }
+        }
+
+        // Read once the business's own row is held, so by a snapshot that sees a member who came
+        // into service while this write waited for it.
+        if ($business !== null && $this->connection->scalar(self::teamSql(), [], false) === true) {
+            return array_values(array_diff($active, [$business]));
         }
 
         return $active;
@@ -378,7 +386,13 @@ final class PostgresBookingWriter implements BookingWriter
      */
     public static function activeStaffSql(): string
     {
-        return 'select id, status from staff where id = any(?::bigint[]) order by id for key share';
+        return 'select id, status, is_implicit from staff where id = any(?::bigint[]) order by id for key share';
+    }
+
+    /** Whether the business has an active member, beside whom its own row takes no bookings (BusinessRow). */
+    public static function teamSql(): string
+    {
+        return "select exists (select 1 from staff where not is_implicit and status = 'active')";
     }
 
     /**
