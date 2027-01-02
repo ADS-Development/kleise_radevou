@@ -106,6 +106,13 @@ return [
     // The mount element's only child on the hosted page, for a browser that runs no script.
     'noscript' => 'Οι ηλεκτρονικές κρατήσεις χρειάζονται JavaScript. Για να κλείσετε ραντεβού, επικοινωνήστε απευθείας μαζί μας.',
 
+    // What stands in the booking's place when its script did not arrive, and the link that loads the
+    // page again.
+    'lost' => [
+        'text' => 'Η κράτηση δεν φορτώθηκε. Ελέγξτε το ίντερνετ σας και δοκιμάστε ξανά.',
+        'again' => 'Δοκιμάστε ξανά',
+    ],
+
     // The page a My bookings link opens: its title naming the business, the sentence above its
     // one button, read as a choice by the session's length in days, :count that length spelled in
     // words, and the button.

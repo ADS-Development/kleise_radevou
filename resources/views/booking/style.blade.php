@@ -38,6 +38,10 @@
         .hosted-more { position: absolute; right: 16px; bottom: 16px; display: inline-flex; align-items: center; box-sizing: border-box; min-height: 44px; padding: 0 18px; border: 1px solid #d1d5db; border-radius: 999px; color: #111827; background: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none; }
         .hosted-flow { position: relative; }
         .hosted-flow ~ * { overflow-anchor: none; }
+        .hosted-lost { padding: 24px; border: 1px solid #d1d5db; border-radius: 16px; }
+        .hosted-lost[hidden] { display: none; }
+        .hosted-lost p { margin: 0 0 16px; }
+        .hosted-lost a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; color: var(--kr-primary-foreground); background: var(--kr-primary); font-weight: 600; text-decoration: none; }
         .hosted-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
         .hosted-flow-title { scroll-margin-top: 96px; }
         .hosted-section { display: flex; flex-direction: column; gap: 20px; }

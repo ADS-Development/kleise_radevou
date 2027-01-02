@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\EmbedScriptController;
 use App\Site\SiteLanguage;
 use App\Tenancy\PageDesign;
 use Database\Seeders\DemoTenantsSeeder;
@@ -180,4 +181,19 @@ it('shows a whole service as the page opens on a low laptop and a small phone un
     $this->visit(hostedPage('luna'))->resize(700, 800)
         ->assertVisible('.hosted-top .hosted-share')
         ->assertScript("(() => { const name = document.querySelector('.hosted-top h1'); const before = name.getBoundingClientRect().width; document.querySelector('.hosted-share-said').textContent = 'Copy the link from the address bar and send it to a friend'; return name.getBoundingClientRect().width === before; })()", true);
+});
+
+it('says so and offers another try where the booking script never comes', function () {
+    app()->bind(EmbedScriptController::class, fn (): object => new class
+    {
+        public function __invoke(): never
+        {
+            abort(404);
+        }
+    });
+
+    $this->visit(hostedPage('luna'))
+        ->waitForText(pageSentence('pages.lost.text', [], SiteLanguage::English))
+        ->assertVisible('.hosted-lost a')
+        ->assertScript("document.querySelectorAll('script[src*=\"embed.js?again\"]').length", 2);
 });

@@ -51,6 +51,8 @@ final class EmbedScriptController extends Controller
         }
 
         $response = new Response($contents, Response::HTTP_OK, ['Content-Type' => 'text/javascript; charset=utf-8']);
+        // Named so that a browser sees a copy cut short for what it is, and neither runs nor keeps it.
+        $response->headers->set('Content-Length', (string) strlen($contents));
         $response->setEtag(hash('xxh128', $contents));
         $response->setLastModified(new DateTimeImmutable('@'.$modified, new DateTimeZone('UTC')));
         $response->setPublic();

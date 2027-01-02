@@ -105,6 +105,13 @@ return [
     // The mount element's only child on the hosted page, for a browser that runs no script.
     'noscript' => 'Online booking requires JavaScript. Please contact us directly to book.',
 
+    // What stands in the booking's place when its script did not arrive, and the link that loads the
+    // page again.
+    'lost' => [
+        'text' => 'The booking did not load. Check your internet and try again.',
+        'again' => 'Try again',
+    ],
+
     // The page a My bookings link opens: its title naming the business, the sentence above its
     // one button, read as a choice by the session's length in days, :count that length spelled in
     // words, and the button.
