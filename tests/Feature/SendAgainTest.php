@@ -7,6 +7,7 @@ use App\Application\Notification\PlatformMessage;
 use App\Application\Notification\PlatformMessageKind;
 use App\Application\Notification\PlatformMessenger;
 use App\Application\Notification\Recipient;
+use App\Http\BookingTrail;
 use App\Infrastructure\Db\BookingReader;
 use App\Infrastructure\Notification\LaterTries;
 use App\Jobs\SendAgain;
@@ -144,7 +145,8 @@ it('waits longer before each try, and after the last leaves a failed job and one
     // The booking's trail says so too, which is where the business reads it, by the message's key.
     $told = DB::table('tenant_luna.audit_log')->whereIn('booking_id', resendIds($uuid))->where('action', 'message_lost')->sole();
     expect($told->actor)->toBe('job:'.SendAgain::ACTOR)
-        ->and($told->payload)->toBe('{"message_key": "confirmed"}');
+        ->and($told->payload)->toBe('{"message_key": "confirmed"}')
+        ->and(array_slice(app(BookingTrail::class)->of(resendLuna(), $uuid), -1)[0])->toMatchArray(['action' => 'message_lost', 'kind' => 'job', 'facts' => ['message_key' => 'confirmed']]);
 
     // And a person can still send it by hand.
     seamMailer()->setSymfonyTransport($works);
