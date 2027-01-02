@@ -1160,6 +1160,15 @@ function adminChoice(string $key, int $count, array $replace = [], SiteLanguage 
 }
 
 /**
+ * The demo salon's words for a service or a stylist as its Greek page shows them, by the seed's
+ * own name for it.
+ */
+function demoWords(string $group, string $name, string $slot): string
+{
+    return siteSentence(sprintf('demo.%s.%s.%s', $group, Str::slug($name, '_'), $slot), SiteLanguage::Greek);
+}
+
+/**
  * The strings prop of a central page in a language: the sections of signup.php the pages read, its
  * waiting sentence chosen by the verification link's hours as SignupStrings chooses it, and under
  * shell the groups of the admin's shell section the signup's pages render through the admin's

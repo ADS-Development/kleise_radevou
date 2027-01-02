@@ -321,7 +321,7 @@ function demoDaySpan(array $bookings): array
  */
 function demoStarts(TestCase $test, string $service, string $from, string $to): array
 {
-    $serviceId = DB::table('tenant_demo.services')->where('name', $service)->value('id');
+    $serviceId = DB::table('tenant_demo.services')->where('name', demoWords('services', $service, 'name'))->value('id');
     assert(is_int($serviceId));
 
     $query = http_build_query(['items' => (string) json_encode([['service_id' => $serviceId, 'staff_id' => null]]), 'from' => $from, 'to' => $to]);
@@ -386,7 +386,7 @@ it('seeds the salon: four stylists with weekly hours beside the implicit member,
         ->and($staff->pluck('is_implicit')->all())->toBe([true, false, false, false, false])
         ->and($staff->pluck('status')->unique()->all())->toBe(['active'])
         ->and($staff->pluck('online')->unique()->all())->toBe([true])
-        ->and($staff->skip(1)->pluck('title')->all())->toBe(array_column(DemoSalon::STYLISTS, 'title'))
+        ->and($staff->skip(1)->pluck('title')->all())->toBe(array_map(fn (string $name): string => demoWords('stylists', $name, 'title'), array_keys(DemoSalon::STYLISTS)))
         ->and($windowsByStaff)->toBe([
             'Eleni Papadopoulou' => 5,
             'Giorgos Antoniou' => 5,
@@ -397,18 +397,18 @@ it('seeds the salon: four stylists with weekly hours beside the implicit member,
         ->and(DB::table('tenant_demo.shift_patterns')->where('cadence_weeks', '>', 1)->pluck('staff_id')->all())->toBe([DB::table('tenant_demo.staff')->where('name', DemoSalon::FORTNIGHTLY)->value('id')])
         ->and(DB::table('tenant_demo.shift_patterns')->where('cadence_weeks', 1)->pluck('starts_on')->unique()->all())->toBe(['1999-12-27'])
         ->and($services->count())->toBe(6)
-        ->and($services->pluck('name')->all())->toBe(array_keys(DemoSalon::SERVICES))
+        ->and($services->pluck('name')->all())->toBe(array_map(fn (string $name): string => demoWords('services', $name, 'name'), array_keys(DemoSalon::SERVICES)))
         ->and($services->pluck('currency')->unique()->all())->toBe(['EUR'])
         ->and($services->pluck('payment_mode')->unique()->all())->toBe(['onsite'])
         ->and($services->pluck('status')->unique()->all())->toBe(['active'])
-        ->and($services->where('requires_approval', true)->pluck('name')->all())->toBe([DemoSalon::APPROVAL_SERVICE])
+        ->and($services->where('requires_approval', true)->pluck('name')->all())->toBe([demoWords('services', DemoSalon::APPROVAL_SERVICE, 'name')])
         ->and($services->every(fn (object $service): bool => is_int($service->duration_min) && $service->duration_min % 15 === 0 && is_int($service->price_minor) && $service->price_minor > 0 && is_string($service->category)))->toBeTrue();
 
     foreach (DemoSalon::SERVICES as $name => $service) {
         $offeredBy = DB::table('tenant_demo.service_staff', 'assignment')
             ->join('tenant_demo.services as service', 'service.id', '=', 'assignment.service_id')
             ->join('tenant_demo.staff as staff', 'staff.id', '=', 'assignment.staff_id')
-            ->where('service.name', $name)
+            ->where('service.name', demoWords('services', $name, 'name'))
             ->orderBy('staff.sort')
             ->pluck('staff.name')
             ->all();
@@ -422,7 +422,7 @@ it('seeds the salon: four stylists with weekly hours beside the implicit member,
         ->and($settings->lat)->toBeNull()
         ->and($settings->lng)->toBeNull()
         ->and($settings->map_state)->toBe('none')
-        ->and($settings->city)->toBe('Athens')
+        ->and($settings->city)->toBe(siteSentence('demo.salon.kallisti_hair_studio.city', SiteLanguage::Greek))
         ->and(DB::table('tenant_demo.payment_connections')->count())->toBe(0);
 });
 
