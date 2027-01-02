@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\EmbedScriptController;
 use App\Site\SiteLanguage;
 use Database\Seeders\DemoTenantsSeeder;
 
@@ -148,4 +149,19 @@ it('lands on the booking from a price row on a phone, whose flow grows after the
     $this->visit(hostedPage('luna'))
         ->assertMissing('.hosted-hero > img')
         ->assertScript("getComputedStyle(document.querySelector('.hosted-hero-acts a')).backgroundColor", 'rgb(255, 255, 255)');
+});
+
+it('says so and offers another try where the booking script never comes', function () {
+    app()->bind(EmbedScriptController::class, fn (): object => new class
+    {
+        public function __invoke(): never
+        {
+            abort(404);
+        }
+    });
+
+    $this->visit(hostedPage('luna'))
+        ->waitForText(pageSentence('pages.lost.text', [], SiteLanguage::English))
+        ->assertVisible('.hosted-lost a')
+        ->assertScript("document.querySelectorAll('script[src*=\"embed.js?again\"]').length", 2);
 });

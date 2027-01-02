@@ -453,8 +453,8 @@ it('walks the business page in Greek by the keys of pages.php: every business ke
     // share button's script says, which the button carries as data.
     $shared = ['business.instagram', 'business.facebook', 'business.tiktok', 'business.youtube', 'business.linkedin', 'business.maps', 'business.cookies.text', 'business.description', 'business.share_copied', 'business.share_by_hand'];
 
-    expect(array_values(array_diff([...$business, 'noscript'], $shared, $shown)))->toBe([])
-        ->and(array_values(array_diff($shown, [...$business, 'noscript'])))->toBe([])
+    expect(array_values(array_diff([...$business, 'noscript', 'lost.text', 'lost.again'], $shared, $shown)))->toBe([])
+        ->and(array_values(array_diff($shown, [...$business, 'noscript', 'lost.text', 'lost.again'])))->toBe([])
         ->and(cplTexts($document, '//ul[@class="hosted-hours"]/li/span[@class="hosted-day"]'))->toBe(array_map(fn (int $day): string => cplWeekday($day, SiteLanguage::Greek), [1, 2, 3, 4, 5, 6, 7]))
         ->and(cplTexts($document, '//address[@class="hosted-address"]/span[last()]'))->toBe([siteSentence('countries.GR', SiteLanguage::Greek)])
         ->and(cplTexts($document, '//a[@class="hosted-more"]'))->toBe([pageChoice(BusinessPage::SEE_ALL, 5, [], SiteLanguage::Greek)])
@@ -560,6 +560,6 @@ it('walks the suspended page in Greek by the keys of pages.php under /el, and in
 it('reaches every key of pages.php by the walks together: the business page\'s set and the keys each other walk shows', function () {
     $business = array_map(fn (string $key): string => 'business.'.$key, array_keys(Arr::dot((array) __('pages.business', [], 'en'))));
 
-    expect(array_values(array_unique([...$business, 'noscript', ...array_merge(...array_values(cplKeysWalked()))])))
+    expect(array_values(array_unique([...$business, 'noscript', 'lost.text', 'lost.again', ...array_merge(...array_values(cplKeysWalked()))])))
         ->toEqualCanonicalizing(array_keys(Arr::dot((array) __('pages', [], 'en'))));
 });
