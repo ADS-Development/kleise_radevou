@@ -261,6 +261,9 @@ describe('the list', () => {
         // Each row's chip, active Elena's and inactive Nikos's, reads the section's word.
         const chips = Array.from(document.querySelectorAll('.admin-staff__row')).map((row) => row.querySelector('.admin-chip')?.textContent);
         expect(chips[1]).toBe(staff.text('statuses.active'));
+        // The business's own row beside a team: what it is under its name, and that it takes no bookings.
+        expect(chips[0]).toBe(staff.text('statuses.aside'));
+        expect(Array.from(document.querySelectorAll('.admin-staff__business')).map((line) => line.textContent)).toEqual([staff.text('table.business')]);
         expect(chips[2]).toBe(staff.text('statuses.inactive'));
     });
 
@@ -327,6 +330,20 @@ describe('the list', () => {
         start(offline);
         fail(offline);
         expect(toasts()).toContain(staff.text('page.closure_error'));
+    });
+});
+
+describe('the business\'s own row with no active member', () => {
+    it('reads active on the list, since it serves, and a new member\'s form says what the first one starts with', () => {
+        const alone = { ...propsWith({ kind: 'list' }), staff: [LUNA, NIKOS] };
+        render(alone);
+        expect(document.querySelector('.admin-staff__row .admin-chip')?.textContent).toBe(staff.text('statuses.active'));
+
+        render({ ...alone, view: { kind: 'create' } });
+        expect(text('.admin-staff-first')).toBe(staff.text('form.first'));
+
+        render(propsWith({ kind: 'create' }));
+        expect(document.querySelector('.admin-staff-first')).toBeNull();
     });
 });
 
@@ -444,7 +461,7 @@ describe('the list screen', () => {
             ['LS', 'inset 0 0 0 2px #56b4e9', 'true'],
             ['EP', 'inset 0 0 0 2px #cc79a7', 'true'],
         ]);
-        expect(Array.from(document.querySelectorAll('.admin-staff__dot')).every((dot) => dot.classList.contains('size-7.5') && dot.nextElementSibling?.matches('a.admin-staff__name'))).toBe(true);
+        expect(Array.from(document.querySelectorAll('.admin-staff__dot')).every((dot) => dot.classList.contains('size-7.5') && dot.nextElementSibling?.firstElementChild?.matches('a.admin-staff__name'))).toBe(true);
         expect(Array.from(document.querySelectorAll('a.admin-staff__name')).map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
             ['Luna Hair Studio', '/admin/staff/1'],
             ['Elena Papadaki', '/admin/staff/2'],

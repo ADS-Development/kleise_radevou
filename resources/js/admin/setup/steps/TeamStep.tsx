@@ -150,6 +150,7 @@ function TeamPanel({ data, words, next, staff, closed, me }: PanelProps) {
                         add();
                     }}
                 >
+                    {data.members.length === 0 && <p className="admin-setup-team__first text-sm text-muted-foreground">{staff.text('form.first')}</p>}
                     {me !== null && me.id !== null && draft.user_id === null && !data.members.some((member) => member.user_id === me.id) && (
                         <p className="admin-setup-team__me text-sm text-muted-foreground">
                             {staff.text('form.me_ask')}{' '}

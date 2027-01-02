@@ -253,7 +253,7 @@ return [
             'move' => '{1} Deactivate and give it to another member|[2,*] Deactivate and give them to another member',
             'cancel' => '{1} Deactivate and cancel :count booking|[2,*] Deactivate and cancel :count bookings',
             'adding' => 'Deactivating',
-            'note' => 'A booking you keep stays on the Calendar, under this member\'s name. The member takes no new ones.',
+            'note' => 'A booking you keep stays on the Calendar, under this member\'s name or, where no other member is active, the business\'s. The member takes no new ones.',
         ],
         'hours' => [
             'title' => 'There are bookings outside the new hours',

@@ -17,10 +17,14 @@ use Illuminate\Database\Connection;
  * ended yet. A member already inactive is asked about nothing again, since those bookings were
  * answered for when the member went.
  *
+ * With the last active member the business's own row serves again (BusinessRow), and the bookings
+ * still to come pass to it (BusinessRowBookings), so their time stays taken there.
+ *
  * **Why the lock.** A booking being taken reads its members' rows with a key share, and lands
  * only while each is active (BookingWriter::activeStaff). This write takes the member's row for
  * update, which that share waits for and which waits for it: so a booking either lands first and
  * is among those read here, or finds the member gone and is refused. None lands unseen.
+ * The business's row is taken before it, as every save that swaps the two takes it.
  */
 final readonly class LockedDeactivation
 {
@@ -30,6 +34,7 @@ final readonly class LockedDeactivation
     public function __construct(
         private AnsweredWrite $answered,
         private StaffRecords $staff,
+        private BusinessRowBookings $bookings,
         private Clock $clock,
     ) {}
 
@@ -52,6 +57,13 @@ final readonly class LockedDeactivation
         $found = true;
 
         $left = $this->answered->run($tenant, $seen, function (Connection $connection) use ($tenant, $id, $columns, $serviceIds, &$found): array {
+            $row = $this->bookings->row($connection, $tenant);
+
+            if ($row !== null && ! $this->bookings->team($connection, $tenant, $id)) {
+                $this->bookings->reserve($connection, $tenant, $id);
+            }
+
+            $connection->table($tenant->schema_name.'.staff')->where('id', $row)->lockForUpdate()->value('id');
             $status = $connection->table($tenant->schema_name.'.staff')->where('id', $id)->lockForUpdate()->value('status');
             Checkpoint::reach(self::LOCKED);
             $found = $this->staff->update($tenant, $id, $columns, $serviceIds);
@@ -60,12 +72,18 @@ final readonly class LockedDeactivation
                 return [];
             }
 
-            return AnsweredWrite::holding(
+            $left = AnsweredWrite::holding(
                 $connection,
                 $tenant,
                 'where item.booking_id = booking.id and item.staff_id = ? and item.end_utc > ?::timestamptz',
                 [$id, $this->clock->now()->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s.uP')],
             );
+
+            if ($row !== null && $row !== $id && ! $this->bookings->team($connection, $tenant)) {
+                $this->bookings->pass($connection, $tenant, $id, $row);
+            }
+
+            return $left;
         });
 
         return $found ? $left : null;

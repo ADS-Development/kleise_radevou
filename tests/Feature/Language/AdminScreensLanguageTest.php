@@ -272,7 +272,7 @@ it('reads every prop of every route in Greek for a user at el under lang el, and
     // setup.php's on Home with setup open, counted below by its parts; customers.php's 334 on
     // three (the list, its import and a customer's page); services.php's 120 on four (the list, a service's form, the new service's form and
     // Home with setup open, for its Services step); the wizard's group's 77 over the Calendar;
-    // staff.php's 179 on five (the Staff list with the staff feature and without it, a new
+    // staff.php's 182 on five (the Staff list with the staff feature and without it, a new
     // member's form, a member's page and Home with setup open, for its Team step); settings.php's
     // 144 and payments.php's 98 on two each (Settings, and Home with setup open for its Business
     // profile and Online payments steps); emails.php's 21 on Settings; team.php's 45 on the Team screen;
@@ -287,7 +287,7 @@ it('reads every prop of every route in Greek for a user at el under lang el, and
         + 8 // Opening hours
         + 2 // Online payments
         + 5; // Booking link
-    expect($walked)->toBe(['rows' => 20, 'props' => 60, 'leaves' => 20 * 175 + 12 * 203 + 2 * 191 + $setup + 3 * 334 + 4 * 120 + 77 + 5 * 179 + 2 * 144 + 2 * 98 + 45 + 88 + 2 * 82 + 2 * 91 + 21 + 118]);
+    expect($walked)->toBe(['rows' => 20, 'props' => 60, 'leaves' => 20 * 175 + 12 * 203 + 2 * 191 + $setup + 3 * 334 + 4 * 120 + 77 + 5 * 182 + 2 * 144 + 2 * 98 + 45 + 88 + 2 * 82 + 2 * 91 + 21 + 118]);
 });
 
 it('reads the Calendar in Greek for a user at el under view=day, view=week and view=month, and for a Greek viewer who holds viewOwnCalendar without viewBookings, pinned to her own row', function () {

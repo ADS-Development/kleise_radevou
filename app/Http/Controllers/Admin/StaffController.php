@@ -23,6 +23,7 @@ use App\Infrastructure\Db\BookingsInside;
 use App\Infrastructure\Db\BudgetExceeded;
 use App\Infrastructure\Db\Busy;
 use App\Infrastructure\Db\ImplicitStaffKept;
+use App\Infrastructure\Db\LockedActivation;
 use App\Infrastructure\Db\LockedDeactivation;
 use App\Infrastructure\Db\RetriesExhausted;
 use App\Infrastructure\Db\ServiceRecords;
@@ -121,6 +122,7 @@ final readonly class StaffController
         private CalendarPage $calendar,
         private Clock $clock,
         private AdminSession $session,
+        private LockedActivation $activation,
         private LockedDeactivation $deactivation,
         private BookingsAnswered $answered,
     ) {}
@@ -142,11 +144,17 @@ final readonly class StaffController
         return $this->page($request, ['kind' => 'detail', 'id' => $id]);
     }
 
-    public function store(): RedirectResponse
+    public function store(): RedirectResponse|JsonResponse
     {
         $this->gate->require(Feature::Staff);
         $request = app(StaffRequest::class);
-        $id = $this->staff->insert($this->current->get(), $request->patch(), $request->serviceIds() ?? []);
+
+        try {
+            $id = $this->activation->insert($this->current->get(), $request->patch(), $request->serviceIds() ?? []);
+        } catch (Busy|RetriesExhausted|BudgetExceeded) {
+            return ErrorEnvelope::busy()->toResponse();
+        }
+
         $request->session()->flash('flash', ['kind' => 'success', 'message' => StaffRequest::line(self::CREATED)]);
 
         return redirect()->to(AdminSession::at($request, self::list().'/'.$id));
@@ -156,7 +164,9 @@ final readonly class StaffController
      * Saves a member. A save that deactivates one who still holds bookings is written only once
      * the admin has answered for them: with no choice, or over a list that changed, nothing is
      * written and the answer is the 409 a closure over bookings gives (BookingsAnswered), with
-     * the bookings and the choices, keep them with the member, move them or cancel them.
+     * the bookings and the choices, keep them with the member, move them or cancel them. A save that
+     * brings the first member into service hands them the business's coming bookings, as a new
+     * member's does (LockedActivation).
      */
     public function update(int $id): RedirectResponse|JsonResponse
     {
@@ -174,10 +184,18 @@ final readonly class StaffController
             if ($flash instanceof JsonResponse) {
                 return $flash;
             }
-        } elseif ($this->staff->update($tenant, $id, $patch, $serviceIds)) {
-            $flash = ['kind' => 'success', 'message' => StaffRequest::line($done)];
         } else {
-            throw new NotFoundHttpException;
+            try {
+                $found = ($patch['status'] ?? null) === 'active' ? $this->activation->update($tenant, $id, $patch, $serviceIds) : $this->staff->update($tenant, $id, $patch, $serviceIds);
+            } catch (Busy|RetriesExhausted|BudgetExceeded) {
+                return ErrorEnvelope::busy()->toResponse();
+            }
+
+            if (! $found) {
+                throw new NotFoundHttpException;
+            }
+
+            $flash = ['kind' => 'success', 'message' => StaffRequest::line($done)];
         }
 
         $request->session()->flash('flash', $flash);

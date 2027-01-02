@@ -85,7 +85,8 @@ it('scopes the reap by staff and range and never by a day column, and skips noth
 });
 
 it('reads the status of every member of a write holding each row by a key share, in id order', function () {
-    expect(PostgresBookingWriter::activeStaffSql())->toBe('select id, status from staff where id = any(?::bigint[]) order by id for key share');
+    expect(PostgresBookingWriter::activeStaffSql())->toBe('select id, status, is_implicit from staff where id = any(?::bigint[]) order by id for key share')
+        ->and(PostgresBookingWriter::teamSql())->toBe("select exists (select 1 from staff where not is_implicit and status = 'active')");
 });
 
 it('re-validates one item as a plain existence query over blocking items of the staff member, with no FOR UPDATE', function () {
