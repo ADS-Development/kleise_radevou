@@ -38,4 +38,14 @@ final readonly class ErasedBooking
 
         return true;
     }
+
+    /**
+     * Whether a message to the customer themselves ends here: the customer was erased, or the
+     * business booked them without an address. The second is an ordinary booking and no line is
+     * written of it; the business was told when it booked that nothing would be sent.
+     */
+    public static function unreachable(BookingSnapshot $booking, Tenant $tenant, MessageKey $key, LoggerInterface $log): bool
+    {
+        return self::endsHere($booking, $tenant, $key, $log) || $booking->person()->email === null;
+    }
 }

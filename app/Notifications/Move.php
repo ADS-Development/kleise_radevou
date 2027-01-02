@@ -103,7 +103,7 @@ final readonly class Move
 
         return new Message(
             MessageKey::Moved,
-            new Recipient($booking->person()->email),
+            new Recipient($booking->address()),
             CustomerMailLines::line($subject, $language, $business),
             $body.MyBookingsLine::closing($myBookings, $language),
             $booking->uuid,

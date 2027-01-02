@@ -75,7 +75,9 @@ final readonly class CustomerFacts
             return $facts;
         }
 
-        $facts[self::EMAIL] = $customer->email;
+        if ($customer->email !== null) {
+            $facts[self::EMAIL] = $customer->email;
+        }
 
         if ($customer->phone !== null && trim($customer->phone) !== '') {
             $facts[self::PHONE] = $customer->phone;

@@ -75,7 +75,8 @@ describe('the courtesy and the segments', () => {
         expect(who.step).toBe(2);
         expect(gateOpen(who)).toBe(true);
         expect(bodyOf(who)).toMatchObject({ customer_name: 'Casey Customer', customer_email: 'casey@example.com', customer_phone: '+30 210 1111111', start: TEN });
-        const edited = editCustomer(who, 'email', ' ');
+        expect(customerAnswered(editCustomer(who, 'email', ' '))).toBe(true);
+        const edited = editCustomer(who, 'name', ' ');
         expect(customerAnswered(edited)).toBe(false);
         expect(gateOpen(edited)).toBe(false);
         expect(customerAnswered(courtesy(initial(TODAY), CATALOG))).toBe(false);
@@ -207,7 +208,7 @@ describe('the wire', () => {
 
         const body = bodyOf(editCustomer(editCustomer(state, 'name', 'Ada'), 'email', 'ada@example.test'));
 
-        expect(body).toEqual({ customer_name: 'Ada', customer_email: 'ada@example.test', customer_phone: '', items: [{ service_id: 1, staff_id: null }, { service_id: 3, staff_id: null }], start: TEN, same_staff: false });
+        expect(body).toEqual({ customer_name: 'Ada', customer_email: 'ada@example.test', customer_phone: '', customer_id: null, separate: false, items: [{ service_id: 1, staff_id: null }, { service_id: 3, staff_id: null }], start: TEN, same_staff: false });
     });
 });
 

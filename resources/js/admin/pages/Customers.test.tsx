@@ -73,6 +73,7 @@ vi.mock('@inertiajs/react', () => ({
 }));
 
 const CASEY: Customer = {
+    id: 7,
     name: 'Casey Customer',
     names: ['Casey Customer', 'Casey C.'],
     email: 'casey@example.com',
@@ -90,6 +91,7 @@ const CASEY: Customer = {
 };
 
 const ADA: Customer = {
+    id: 8,
     name: 'Ada North',
     names: ['Ada North'],
     email: 'ada@example.test',
@@ -232,7 +234,7 @@ describe('the customers screen', () => {
     });
 
     it('leaves the email and phone columns out where the server withheld them, and searches the name alone', () => {
-        const withheld: Customer = { name: CASEY.name, names: CASEY.names, first_visit: CASEY.first_visit, last_visit: CASEY.last_visit, bookings: CASEY.bookings, upcoming: 0, completed: 1, no_shows: 1, cancelled: 1, url: CASEY.url, tags: [], blocked: false };
+        const withheld: Customer = { id: CASEY.id, name: CASEY.name, names: CASEY.names, first_visit: CASEY.first_visit, last_visit: CASEY.last_visit, bookings: CASEY.bookings, upcoming: 0, completed: 1, no_shows: 1, cancelled: 1, url: CASEY.url, tags: [], blocked: false };
 
         inertia.props = propsWith([withheld], { searchable: ['customer_name'] });
         show();
@@ -383,9 +385,10 @@ describe('the customers list\'s layout', () => {
         expect(q('.admin-customers .admin-table-scroll')).toBeNull();
         expect([...(q('.admin-customers thead')?.classList ?? [])]).toEqual(expect.arrayContaining(['sticky', 'top-0']));
 
-        const [search, count, download] = [...(q('.admin-customers-bar')?.children ?? [])];
+        const [search, count, bring, download] = [...(q('.admin-customers-bar')?.children ?? [])];
 
-        expect(q('.admin-customers-bar')?.children).toHaveLength(3);
+        expect(q('.admin-customers-bar')?.children).toHaveLength(4);
+        expect(bring?.classList.contains('admin-customers-import')).toBe(true);
         expect(search?.querySelector('.admin-search-field input.admin-customers-search')).toBe(q('#customers-search'));
         expect(q('#customers-search')?.getAttribute('type')).toBe('search');
         expect(count?.classList.contains('admin-customers__count')).toBe(true);
@@ -597,7 +600,7 @@ describe('the list\'s Download CSV', () => {
         vi.unstubAllGlobals();
     });
 
-    it('sits last in the toolbar after the search and the count, a secondary button with its icon before the words, and fetches nothing until pressed', () => {
+    it('sits last in the toolbar after the search, the count and the import, a secondary button with its icon before the words, and fetches nothing until pressed', () => {
         inertia.props = propsWith([ADA, CASEY]);
         show();
 
@@ -608,8 +611,11 @@ describe('the list\'s Download CSV', () => {
         expect(button?.firstElementChild?.classList.contains('admin-button__icon')).toBe(true);
         expect(button?.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
         expect(button?.firstElementChild?.querySelector('svg')).not.toBeNull();
-        expect(button?.previousElementSibling?.classList.contains('admin-customers__count')).toBe(true);
-        expect(button?.previousElementSibling?.previousElementSibling?.querySelector('.admin-customers-search')).toBe(q('#customers-search'));
+        const bring = button?.previousElementSibling;
+
+        expect(bring?.classList.contains('admin-customers-import')).toBe(true);
+        expect(bring?.previousElementSibling?.classList.contains('admin-customers__count')).toBe(true);
+        expect(bring?.previousElementSibling?.previousElementSibling?.querySelector('.admin-customers-search')).toBe(q('#customers-search'));
         expect(fetched).not.toHaveBeenCalled();
     });
 
@@ -649,7 +655,7 @@ describe('the list\'s Download CSV', () => {
 describe('the customers section', () => {
     it('is typed as the keys of lang/en/admin/customers.php, no more and no fewer', () => {
         expectTypeOf<Shape<typeof ADMIN_LINES_EN.customers>>().toEqualTypeOf<CustomersStrings>();
-        expect(Object.keys(ADMIN_LINES_EN.customers)).toEqual(['page', 'table', 'csv', 'customer', 'tiles', 'profile', 'notes', 'block', 'export', 'erasure', 'wizard', 'validation', 'refusals', 'flashes']);
+        expect(Object.keys(ADMIN_LINES_EN.customers)).toEqual(['page', 'table', 'csv', 'customer', 'tiles', 'profile', 'contact', 'merge', 'import', 'notes', 'block', 'export', 'erasure', 'wizard', 'validation', 'refusals', 'flashes']);
     });
 
     it('leaves no English line of the list on the screen, every word read from the section', () => {

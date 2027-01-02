@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * PUT and DELETE /admin/customers/{email}/block: the Online booking card of a customer's page.
+ * PUT and DELETE /admin/customers/{customer}/block: the Online booking card of a customer's page.
  * PUT blocks the address from booking online with the reason the staff gave, or none, stamped
  * with the Clock's instant, the row made where none is and the profile's fields left as they
  * stand; DELETE lifts the block, clearing the instant and the reason. The hold then refuses the
@@ -39,33 +39,32 @@ final readonly class CustomerBlockController
         private CustomerProfiles $profiles,
     ) {}
 
-    public function update(CustomerBlockRequest $request, string $email): RedirectResponse
+    public function update(CustomerBlockRequest $request, string $customer): RedirectResponse
     {
-        $this->known($email);
-        $this->profiles->block($this->current->get(), $email, $request->reason());
+        $id = $this->known($customer);
+        $this->profiles->block($this->current->get(), $id, $request->reason());
 
-        return self::back($request, $email, self::BLOCKED);
+        return self::back($request, $id, self::BLOCKED);
     }
 
-    public function destroy(Request $request, string $email): RedirectResponse
+    public function destroy(Request $request, string $customer): RedirectResponse
     {
-        $this->known($email);
-        $this->profiles->unblock($this->current->get(), $email);
+        $id = $this->known($customer);
+        $this->profiles->unblock($this->current->get(), $id);
 
-        return self::back($request, $email, self::UNBLOCKED);
+        return self::back($request, $id, self::UNBLOCKED);
     }
 
-    private function known(string $email): void
+    /** The id of the customer the page is of. */
+    private function known(string $customer): int
     {
-        if ($this->customers->one($this->current->get(), $email) === null) {
-            throw new NotFoundHttpException;
-        }
+        return ($this->customers->named($this->current->get(), $customer) ?? throw new NotFoundHttpException)->id;
     }
 
-    private static function back(Request $request, string $email, string $flash): RedirectResponse
+    private static function back(Request $request, int $id, string $flash): RedirectResponse
     {
         $request->session()->flash('flash', ['kind' => 'success', 'message' => StaffRequest::line($flash)]);
 
-        return redirect()->back(fallback: AdminSession::at($request, CustomerPayload::url($email)));
+        return redirect()->back(fallback: AdminSession::at($request, CustomerPayload::url($id)));
     }
 }

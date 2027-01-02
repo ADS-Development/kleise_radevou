@@ -7,44 +7,42 @@ namespace App\Infrastructure\Db;
 use App\Application\Clock;
 use App\Application\Dto\CustomerFilter;
 use App\Application\Dto\CustomerRecord;
+use App\Domain\Customer\PhoneNumber;
 use App\Domain\Enum\BookingStatus;
 use App\Tenancy\Tenant;
 use Illuminate\Database\DatabaseManager;
-use LogicException;
 
 /**
- * The Customers screen's reader: a customer is no row of its own but the bookings of one address,
- * grouped by bookings.customer_email, whose citext type makes the grouping case-insensitive, so
- * Casey@Example.com and casey@example.com are one customer. Read beside BookingRecords and on the
- * same footing: a booking's visit is its first start, the earliest of its items' starts, found by
- * the join the Bookings list makes, a subquery over booking_items grouped by booking; and the
- * bookings counted are every one in any status.
+ * The Customers screen's reader: the customers table with what each one's bookings say of them,
+ * joined by bookings.customer_id. Read beside BookingRecords and on the same footing: a booking's
+ * visit is its first start, the earliest of its items' starts, found by the join the Bookings list
+ * makes, a subquery over booking_items grouped by booking; and the bookings counted are every one
+ * in any status.
  *
  * One grouped statement answers a page. Recency is one ordering, spelled once: a booking is more
  * recent than another when its first start is later, the later row breaking a tie. Each aggregate
- * that answers "most recent first" is taken in that order: the address answered is the one the
- * most recent booking stored, which is what a customer's page is linked by; the names and the
- * phones seen are aggregated in that order, phones that are null left out, and read back here
- * each distinct value once at its first, most recent, place. The first visit is the least first
- * start; the last visit is the latest first start at or before now in confirmed or completed,
- * null where none is; and the list is ordered by the latest first start in any status, the
- * latest first, the address breaking a tie.
+ * that answers "most recent first" is taken in that order, and read back here each distinct value
+ * once at its most recent place. A customer the business wrote down itself, kept_at set, leads
+ * with their own name, address and phone, the ones seen on bookings after them; any other is read
+ * off the bookings alone, most recent first, as they were before a customer had a row. The first
+ * visit is the least first start, null where there is no booking; the last visit is the latest
+ * first start at or before now in confirmed or completed, null where none is; and the list is
+ * ordered by the latest first start in any status, or the instant the business wrote the customer
+ * down where they have none, the latest first, the address and then the id breaking a tie.
  *
- * The page's tiles ride on the same statement, each an aggregate over the address's bookings
+ * The page's tiles ride on the same statement, each an aggregate over the customer's bookings
  * measured against now, the clock's instant bound into the statement: upcoming counts those
  * confirmed, awaiting approval or awaiting payment whose first start is ahead of now; completed,
- * no-shows and cancelled count their status alone; and the last visit is the latest first start
- * already passed in confirmed or completed, null where the address has none.
+ * no-shows and cancelled count their status alone.
  *
- * Search is the Bookings search: a case-insensitive substring of the customer columns the filter
- * names, its wildcards escaped, an address answering when any of its bookings matches, so a name
- * it booked under once still finds it, and the whole address returned, every booking counted.
- * The filter names only the columns the viewer is shown, so a search never confirms a withheld
- * address.
+ * Search is the Bookings search, CustomerSearch, over the columns the filter names, of the
+ * customer's row where the business wrote it and of every booking of theirs, so a name they booked under once still finds
+ * them, and the whole customer is returned, every booking counted. The filter names only the
+ * columns the viewer is shown, so a search never confirms a withheld address or phone.
  *
- * Two statements per page, as the Bookings list's: the count of every matching address, then the
- * page. Both read only the bookings whose address stands: an erased booking belongs to nobody the
- * screen can list.
+ * Two statements per page, as the Bookings list's: the count of every match, then the page. Both
+ * read only customers with a booking, written down by the business or with a note or a profile: a row an erasure or the
+ * sweep has emptied is nobody the screen can list.
  */
 final readonly class CustomerRecords
 {
@@ -54,14 +52,26 @@ final readonly class CustomerRecords
     private const array SEARCHABLE = [
         'customer_name' => 'booking.customer_name',
         'customer_email' => 'booking.customer_email::text',
+        'customer_phone' => 'booking.customer_phone',
     ];
 
-    /**
-     * The bookings a customer is made of: those whose address stands. An erased booking's is
-     * null (tenant migration 000028), so an erased customer leaves the list, the count and every
-     * page, and no row is ever linked by a null.
-     */
-    private const string NAMED = 'booking.customer_email is not null';
+    /** The fewest digits of a phone two customers are called alike by. */
+    private const int ALIKE_FROM = 8;
+
+    /** The same columns over the customer's own row. */
+    private const array OWN = [
+        'customer_name' => 'customer.name',
+        'customer_email' => "concat_ws(' ', customer.email::text, array_to_string(customer.other_emails, ' '))",
+        'customer_phone' => 'customer.phone',
+    ];
+
+    /** A customer the screen lists: one with a booking, one the business wrote down, or one it has a note or a profile of. */
+    private const string LISTED = '(booking.id is not null or customer.kept_at is not null'
+        .' or exists (select 1 from %1$s.customer_notes note where note.customer_id = customer.id)'
+        .' or exists (select 1 from %1$s.customer_profiles profile where profile.customer_id = customer.id))';
+
+    /** Whether the customer's own row says who they are, as the business wrote it; otherwise their bookings do. */
+    private const string OWN_LEADS = 'customer.kept_at is not null';
 
     /** The one order of recency every "most recent first" aggregate is taken in. */
     private const string RECENT_FIRST = 'order by first.starts_at desc, booking.id desc';
@@ -81,7 +91,7 @@ final readonly class CustomerRecords
     {
         [$having, $searched] = self::search($filter);
         $counted = $this->db->connection()->selectOne(
-            sprintf('select count(*) as total from (select 1 from %s where %s group by booking.customer_email having %s) customer', SqlText::bookingsByFirstStart($tenant->schema_name), self::NAMED, $having),
+            sprintf('select count(*) as total from (select 1 from %s where %s group by customer.id having %s) customer', self::from($tenant), sprintf(self::LISTED, $tenant->schema_name), $having),
             $searched,
         );
         $shape = RowShape::of('customers', $tenant);
@@ -94,7 +104,7 @@ final readonly class CustomerRecords
     }
 
     /**
-     * Every address the filter's search matches, in the list's order and not paged: the Customers
+     * Every customer the filter's search matches, in the list's order and not paged: the Customers
      * list's Download CSV, what the screen shows under its search.
      *
      * @return list<CustomerRecord>
@@ -107,34 +117,92 @@ final readonly class CustomerRecords
     }
 
     /**
-     * The customer an address names, matched as citext compares it, or null where no booking of
-     * this tenant was made under it.
+     * The customer of the id, or null where this tenant has none.
      */
-    public function one(Tenant $tenant, string $email): ?CustomerRecord
+    public function one(Tenant $tenant, int $id): ?CustomerRecord
     {
-        return $this->customers($tenant, 'booking.customer_email = ?::citext', [$email], 'true', [], 1, 0)[0] ?? null;
+        return $this->customers($tenant, 'customer.id = ?', [$id], 'true', [], 1, 0)[0] ?? null;
     }
 
     /**
-     * What the address's visits came to, the page's Spent line: the totals of its bookings in
+     * The customer a page's segment names: an id, which every link carries, or an address, which
+     * links did before a customer had an id, and then the oldest customer of that address, or the
+     * one a customer of it was joined to.
+     */
+    public function named(Tenant $tenant, string $key): ?CustomerRecord
+    {
+        if (preg_match('/^[1-9][0-9]{0,17}$/', $key) === 1) {
+            return $this->one($tenant, (int) $key);
+        }
+
+        $where = sprintf('customer.id = coalesce((select min(named.id) from %1$s.customers named where named.email = ?::citext), (select min(joined.id) from %1$s.customers joined where joined.other_emails @> array[?::citext]))', $tenant->schema_name);
+
+        return $this->customers($tenant, $where, [$key, $key], 'true', [], 1, 0)[0] ?? null;
+    }
+
+    /**
+     * The customers a few letters or digits could mean, for the wizard to offer while the business
+     * types: at most this many, in the list's order.
+     *
+     * @return list<CustomerRecord>
+     */
+    public function offered(Tenant $tenant, CustomerFilter $filter, int $most): array
+    {
+        [$having, $searched] = self::search($filter);
+
+        return $this->customers($tenant, 'true', [], $having, $searched, $most, 0);
+    }
+
+    /**
+     * The customers who have the phone, compared by its last ten digits, or the address, on their
+     * own row or on a booking: who a customer about to be written down might already be.
+     *
+     * @return list<CustomerRecord>
+     */
+    public function alike(Tenant $tenant, ?string $phone, ?string $email, int $most, ?int $except = null): array
+    {
+        $tail = $phone === null ? null : PhoneNumber::tail($phone);
+
+        if ($tail !== null && strlen($tail) < self::ALIKE_FROM) {
+            $tail = null;
+        }
+
+        if ($tail === null && $email === null) {
+            return [];
+        }
+
+        $schema = $tenant->schema_name;
+        $where = sprintf(
+            'customer.id in (select own.id from %1$s.customers own where own.phone_tail = ? or own.email = ?::citext or own.other_emails @> array[?::citext]'
+            .' union select made.customer_id from %1$s.bookings made where right(regexp_replace(made.customer_phone, \'[^0-9]\', \'\', \'g\'), %2$d) = ? or made.customer_email = ?::citext)'
+            .' and customer.id is distinct from ?::bigint',
+            $schema,
+            PhoneNumber::TAIL,
+        );
+
+        return $this->customers($tenant, $where, [$tail, $email, $email, $tail, $email, $except], 'true', [], $most, 0);
+    }
+
+    /**
+     * What the customer's visits came to, the page's Spent line: the totals of its bookings in
      * confirmed or completed whose first start is at or before now, the visits the last visit is
      * read from, summed in each currency the rows carry, as a booking's total is never restated in
      * another; the currencies in alphabetical order, none where no visit is.
      *
      * @return list<array{amount_minor: int, currency: string}>
      */
-    public function spent(Tenant $tenant, string $email): array
+    public function spent(Tenant $tenant, int $id): array
     {
         $shape = RowShape::of('customer spent', $tenant);
         $rows = $this->db->connection()->select(
             sprintf(
                 'select booking.currency, sum(booking.total_minor)::bigint as amount from %s'
-                .' where booking.customer_email = ?::citext and booking.status in (%s) and first.starts_at <= ?::timestamptz'
+                .' where booking.customer_id = ? and booking.status in (%s) and first.starts_at <= ?::timestamptz'
                 .' group by booking.currency order by booking.currency',
                 SqlText::bookingsByFirstStart($tenant->schema_name),
                 self::statuses(self::VISITED),
             ),
-            [$email, SqlText::instant($this->clock->now())],
+            [$id, SqlText::instant($this->clock->now())],
         );
 
         return array_values(array_map(function (mixed $row) use ($shape): array {
@@ -145,7 +213,7 @@ final readonly class CustomerRecords
     }
 
     /**
-     * The search as a condition over an address's bookings, and what it binds.
+     * The search as a condition over a customer and their bookings, and what it binds.
      *
      * @return array{0: string, 1: list<string>}
      */
@@ -155,17 +223,20 @@ final readonly class CustomerRecords
             return ['true', []];
         }
 
-        $like = '%'.addcslashes($filter->search, '\\%_').'%';
-        $columns = array_map(
-            fn (string $column): string => (self::SEARCHABLE[$column] ?? throw new LogicException(sprintf('The customers search cannot read "%s".', $column))).' ilike ?',
-            $filter->searchIn,
-        );
+        [$own, $bindings] = CustomerSearch::condition($filter->search, self::OWN, $filter->searchIn);
+        [$made, $again] = CustomerSearch::condition($filter->search, self::SEARCHABLE, $filter->searchIn);
 
-        return ['bool_or('.implode(' or ', ['false', ...$columns]).')', array_fill(0, count($columns), $like)];
+        return ['((('.self::OWN_LEADS.' or count(booking.id) = 0) and '.$own.') or coalesce(bool_or('.$made.'), false))', [...$bindings, ...$again]];
+    }
+
+    /** Each customer, aliased customer, beside each of their bookings with its first start. */
+    private static function from(Tenant $tenant): string
+    {
+        return sprintf('%s.customers customer left join (%s) on booking.customer_id = customer.id', $tenant->schema_name, SqlText::bookingsByFirstStart($tenant->schema_name));
     }
 
     /**
-     * @param  list<string>  $whereBindings
+     * @param  list<string|int|null>  $whereBindings
      * @param  list<string>  $havingBindings
      * @param  ?int  $limit  null for every row, Postgres reading LIMIT NULL as no limit
      * @return list<CustomerRecord>
@@ -173,25 +244,26 @@ final readonly class CustomerRecords
     private function customers(Tenant $tenant, string $where, array $whereBindings, string $having, array $havingBindings, ?int $limit, int $offset): array
     {
         $sql = sprintf(
-            'select (array_agg(booking.customer_email::text %1$s))[1] as email,'
-            .' json_agg(booking.customer_name %1$s) as names,'
+            'select customer.id, customer.name, customer.email::text as own_email, customer.phone, customer.kept_at is not null as kept,'
+            .' (array_agg(booking.customer_email::text %1$s) filter (where booking.customer_email is not null))[1] as email,'
+            .' json_agg(booking.customer_name %1$s) filter (where btrim(booking.customer_name) <> \'\') as names,'
             .' json_agg(booking.customer_phone %1$s) filter (where booking.customer_phone is not null) as phones,'
-            .' %2$s as first_visit, %3$s as last_visit, count(*) as bookings,'
+            .' %2$s as first_visit, %3$s as last_visit, count(booking.id) as bookings,'
             .' count(*) filter (where booking.status in (%8$s) and first.starts_at > ?::timestamptz) as upcoming,'
             .' count(*) filter (where booking.status = %9$s) as completed,'
             .' count(*) filter (where booking.status = %10$s) as no_shows,'
             .' count(*) filter (where booking.status = %11$s) as cancelled'
             .' from %4$s where %7$s and %5$s'
-            .' group by booking.customer_email having %6$s'
-            .' order by max(first.starts_at) desc, booking.customer_email'
+            .' group by customer.id having %6$s'
+            .' order by coalesce(max(first.starts_at), customer.kept_at, customer.created_at) desc, customer.email, customer.id'
             .' limit ? offset ?',
             self::RECENT_FIRST,
             SqlText::instantColumn('min(first.starts_at)'),
             SqlText::instantColumn('max(first.starts_at) filter (where booking.status in ('.self::statuses(self::VISITED).') and first.starts_at <= ?::timestamptz)'),
-            SqlText::bookingsByFirstStart($tenant->schema_name),
+            self::from($tenant),
             $where,
             $having,
-            self::NAMED,
+            sprintf(self::LISTED, $tenant->schema_name),
             self::statuses(self::UPCOMING),
             SqlText::literal(BookingStatus::Completed),
             SqlText::literal(BookingStatus::NoShow),
@@ -218,21 +290,21 @@ final readonly class CustomerRecords
     {
         $shape = RowShape::of('customers', $tenant);
         $row = $shape->row($row);
-        $email = $shape->string($row->email);
-        $first = $shape->string($row->first_visit);
-        $last = $row->last_visit === null ? null : $shape->string($row->last_visit);
+        $text = fn (mixed $value): ?string => $value === null ? null : $shape->string($value);
+        $kept = $shape->bool($row->kept);
+        $own = ['name' => $shape->string($row->name), 'email' => $text($row->own_email), 'phone' => $text($row->phone)];
+        $first = $text($row->first_visit);
+        $last = $text($row->last_visit);
         $bookings = $shape->int($row->bookings);
-        $names = self::seen($row->names, $shape);
-
-        if ($names === []) {
-            throw $shape->misshapen();
-        }
+        $names = $row->names === null ? [] : self::seen($row->names, $shape);
+        $phones = $row->phones === null ? [] : self::seen($row->phones, $shape);
 
         return new CustomerRecord(
-            $email,
-            $names,
-            $row->phones === null ? [] : self::seen($row->phones, $shape),
-            SqlText::readInstant($first),
+            $shape->int($row->id),
+            $kept ? $own['email'] : ($text($row->email) ?? $own['email']),
+            $kept || $names === [] ? self::led($own['name'], $names) : $names,
+            $own['phone'] !== null && ($kept || $phones === []) ? self::led($own['phone'], $phones) : $phones,
+            $first === null ? null : SqlText::readInstant($first),
             $last === null ? null : SqlText::readInstant($last),
             $bookings,
             $shape->int($row->upcoming),
@@ -240,6 +312,17 @@ final readonly class CustomerRecords
             $shape->int($row->no_shows),
             $shape->int($row->cancelled),
         );
+    }
+
+    /**
+     * The values with one at their head, each once.
+     *
+     * @param  list<string>  $seen
+     * @return non-empty-list<string>
+     */
+    private static function led(string $first, array $seen): array
+    {
+        return [$first, ...array_values(array_diff($seen, [$first]))];
     }
 
     /**

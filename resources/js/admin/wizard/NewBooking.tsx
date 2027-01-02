@@ -46,6 +46,7 @@ export function NewBookingProvider({ props, children }: Props) {
                     key={opening.count}
                     prefill={opening.prefill}
                     catalog={catalog}
+                    shop={props.tenant.name}
                     clock={clockOf(props)}
                     granularity={props.settings.granularity}
                     weekStart={props.settings.week_start}

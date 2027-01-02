@@ -46,7 +46,7 @@ return [
         'service' => 'Υπηρεσία',
         'search' => 'Αναζήτηση',
         'search_name' => 'Όνομα',
-        'search_name_email' => 'Όνομα ή email',
+        'search_name_email' => 'Όνομα, τηλέφωνο ή email',
         'any_status' => 'Οποιαδήποτε κατάσταση',
         'all_staff' => 'Όλα τα μέλη της ομάδας',
         'all_services' => 'Όλες οι υπηρεσίες',

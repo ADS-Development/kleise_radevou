@@ -16,19 +16,17 @@ use App\Application\Dto\CustomerRecord;
  * withheld exactly where its column is in BookingPayload::CONTACT, so the one list decides both
  * surfaces.
  *
- * url is the customer's page, GET /admin/customers/{email}, the address as the most recent
- * booking stored it, percent-encoded as one path segment. The address therefore rides in every
- * link, which is why both pages sit under manageBookings, the permission the CONTACT rule reads:
- * no viewer the email is withheld from reaches a row that links it.
+ * url is the customer's page, GET /admin/customers/{customer}, by their id, which says nothing of
+ * them. id is the same, for the wizard to book the customer by.
  *
  * The visits are instants in the API's spelling, RFC 3339 in UTC, converted to the tenant's zone
- * on the screen; the last visit is null where the address has none passed. The four counts of the
+ * on the screen; the last visit is null where none has passed and the first where the customer has no booking. The four counts of the
  * page's tiles, upcoming, completed, no_shows and cancelled, are counts of bookings and read no
  * customer column, so they reach every viewer the payload reaches.
  *
  * Beside them the address's profile as the list's name cell and the page's head draw it: its
  * tags, each once in the order written, and whether online booking is blocked for it; an address
- * with no profile row has no tags and is not blocked. The profile is keyed by the address, not
+ * with no profile row has no tags and is not blocked. The profile is keyed by the customer, not
  * read from a customer column, and both pages sit under manageBookings, so it reaches every
  * viewer the payload reaches.
  */
@@ -45,18 +43,19 @@ final readonly class CustomerPayload
     public static function admin(CustomerRecord $customer, bool $manageBookings, CustomerProfile $profile): array
     {
         $payload = [
+            'id' => $customer->id,
             'name' => $customer->names[0],
             'names' => $customer->names,
             'email' => $customer->email,
             'phones' => $customer->phones,
-            'first_visit' => BookingPayload::instant($customer->firstVisit),
+            'first_visit' => $customer->firstVisit === null ? null : BookingPayload::instant($customer->firstVisit),
             'last_visit' => $customer->lastVisit === null ? null : BookingPayload::instant($customer->lastVisit),
             'bookings' => $customer->bookings,
             'upcoming' => $customer->upcoming,
             'completed' => $customer->completed,
             'no_shows' => $customer->noShows,
             'cancelled' => $customer->cancelled,
-            'url' => self::url($customer->email),
+            'url' => self::url($customer->id),
             'tags' => $profile->tags,
             'blocked' => $profile->blocked,
         ];
@@ -65,10 +64,10 @@ final readonly class CustomerPayload
     }
 
     /**
-     * The customer's page for an address, as one path segment.
+     * The customer's page.
      */
-    public static function url(string $email): string
+    public static function url(int $id): string
     {
-        return AdminSession::PREFIX.'/customers/'.rawurlencode($email);
+        return AdminSession::PREFIX.'/customers/'.$id;
     }
 }
