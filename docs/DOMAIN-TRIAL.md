@@ -4,7 +4,7 @@
 
 ## Πώς δουλεύει
 
-1. Το κατάστημα βάζει μία εγγραφή: CNAME, όνομα `www`, τιμή `connect.kleiseradevou.gr`.
+1. Το κατάστημα βάζει μία εγγραφή: CNAME, όνομα `www`, με τη δική του τιμή `connect-….kleiseradevou.gr`, που τη δείχνει η οθόνη του. Η σύνδεση προχωρά όταν φανεί αυτή η εγγραφή.
 2. Το Cloudflare βγάζει μόνο του το πιστοποιητικό για το `www.oldowl.gr`.
 3. Ένα μικρό πρόγραμμα στο Cloudflare (Worker) ζητά τη σελίδα από το `connect.kleiseradevou.gr`. Ο server έχει ήδη πιστοποιητικό για αυτό το όνομα, άρα δεν θέλει τίποτα ανά domain και το Full (strict) μένει όπως είναι.
 4. Η εφαρμογή βρίσκει το κατάστημα από το domain και η διεύθυνση μένει ίδια σε όλη την κράτηση.
@@ -41,7 +41,7 @@
 - Τα πρώτα 100 domains είναι δωρεάν, μετά 0,10 $ το καθένα τον μήνα. [Τιμές](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/plans/)
 - Ο δωρεάν Worker αντέχει 100.000 αιτήματα την ημέρα, για όλα τα domains μαζί. Μετά βγάζει σφάλμα ως την επόμενη ημέρα. [Όρια](https://developers.cloudflare.com/workers/platform/limits/)
 - Η σελίδα ανοίγει στο `www.oldowl.gr`. Το σκέτο `oldowl.gr` προωθείται στο www από εκεί που αγοράστηκε. [Γιατί](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/apex-proxying/)
-- Το ακριβές όνομα του δικαιώματος στο βήμα 6 και η λειτουργία με αληθινό πιστοποιητικό δεν έχουν δοκιμαστεί.
+- Το ακριβές όνομα του δικαιώματος στο βήμα 6 και η λειτουργία με αληθινό πιστοποιητικό δεν έχουν δοκιμαστεί. Το ίδιο και η ανάγνωση της εγγραφής από το δημόσιο DNS (`cloudflare-dns.com`), όπου ο server πρέπει να φτάνει.
 
 ## Πηγές
 
