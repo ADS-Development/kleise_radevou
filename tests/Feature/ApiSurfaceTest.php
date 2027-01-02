@@ -57,6 +57,7 @@ use App\Http\Requests\NewHoldRequest;
 use App\Http\Requests\NewTenantRequest;
 use App\Http\Requests\OpeningHoursRequest;
 use App\Http\Requests\OperatorReasonRequest;
+use App\Http\Requests\OwnDomainRequest;
 use App\Http\Requests\PaymentCredentialsRequest;
 use App\Http\Requests\PlatformConnectRequest;
 use App\Http\Requests\PublicAvailabilityRequest;
@@ -1029,6 +1030,7 @@ it('takes every admin write\'s form request from the house\'s admin write reques
             'admin.team.store' => [TeamInviteRequest::class],
             'admin.team.update' => [TeamRoleRequest::class],
             'admin.settings.page.update' => [ShopPageRequest::class],
+            'admin.settings.domain.store' => [OwnDomainRequest::class],
             'admin.settings.close' => [CloseAccountRequest::class],
             'admin.settings.update' => [SettingsRequest::class],
             'admin.settings.colour-by' => [ColourByRequest::class],
