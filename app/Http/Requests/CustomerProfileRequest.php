@@ -11,7 +11,7 @@ use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Validation\Rule;
 
 /**
- * The body of PUT /admin/customers/{email}/profile: the Profile card's three fields, sent whole.
+ * The body of PUT /admin/customers/{customer}/profile: the Profile card's three fields, sent whole.
  *
  * tags is the field's text, required and possibly empty, read as words between commas: each
  * trimmed of white space at either end, an empty one dropped, and each kept once at its first

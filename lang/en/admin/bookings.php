@@ -80,7 +80,7 @@ return [
         'service' => 'Service',
         'search' => 'Search',
         'search_name' => 'Name',
-        'search_name_email' => 'Name or email',
+        'search_name_email' => 'Name, phone or email',
         'any_status' => 'Any status',
         'all_staff' => 'All staff',
         'all_services' => 'All services',

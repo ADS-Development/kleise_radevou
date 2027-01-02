@@ -73,7 +73,7 @@ final readonly class ThankYou
 
         return new Message(
             MessageKey::ThankYou,
-            new Recipient($booking->person()->email),
+            new Recipient($booking->address()),
             CustomerMailLines::line(self::SUBJECT, $language, $business),
             $body.BookAgainLine::line($bookAgain, $language).MyBookingsLine::closing($myBookings, $language),
             $booking->uuid,

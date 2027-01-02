@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 /**
- * The body of PUT /admin/customers/{email}/block: the Online booking card's Reason, for the
+ * The body of PUT /admin/customers/{customer}/block: the Online booking card's Reason, for the
  * staff alone, text of at most MOST characters, or null, empty or absent for none. A longer one,
  * or a value that is no text, is the one sentence naming the bound, a key of
  * lang/{locale}/admin/customers.php worded in the request's language.

@@ -74,6 +74,11 @@ export function dayTitle(year: number, month: number, day: number, language: Lan
     return formatterOf(localeOf(language, machine), { dateStyle: 'full' }).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
+/** A day as it is said aloud in a language: its weekday, its date and its month, no year. */
+export function daySaid(year: number, month: number, day: number, language: Language, machine?: string): string {
+    return formatterOf(localeOf(language, machine), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(Date.UTC(year, month - 1, day)));
+}
+
 export type Unit = 'hour' | 'minute';
 
 const units = new Map<string, Intl.NumberFormat>();

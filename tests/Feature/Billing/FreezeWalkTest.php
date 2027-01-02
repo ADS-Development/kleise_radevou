@@ -191,12 +191,13 @@ function freezeRequest(TestCase $test, RegisteredRoute $route, string $method, U
     $uri = $route->uri();
     $decisionPage = in_array(DecisionLinks::ROUTE, [$route->getName(), explode('.', (string) $route->getName())[0]], true);
     $uuid = str_contains($uri, '{uuid}') ? freezeBooking($decisionPage) : '';
-    $email = '';
+    $customer = '';
 
-    // A customer's page names an address a booking was made under: one of the walk's own.
-    if (str_contains($uri, '{email}')) {
+    // A customer's page names a customer a booking was made for: one of the walk's own, by the
+    // address its older links carry.
+    if (str_contains($uri, '{customer}')) {
         freezeBooking(false);
-        $email = rawurlencode(LunaFixture::CUSTOMER_EMAIL);
+        $customer = rawurlencode(LunaFixture::CUSTOMER_EMAIL);
     }
 
     if ($decisionPage) {
@@ -207,7 +208,7 @@ function freezeRequest(TestCase $test, RegisteredRoute $route, string $method, U
 
     $path = strtr($uri, [
         '{uuid}' => $uuid,
-        '{email}' => $email,
+        '{customer}' => $customer,
         '{id}' => (string) (str_starts_with($uri, 'admin/staff/') ? LunaFixture::id('staff', 'Elena Papadaki') : LunaFixture::id('services', 'Haircut')),
         '{file}' => 'logo.png',
         '{path}' => 'nowhere',

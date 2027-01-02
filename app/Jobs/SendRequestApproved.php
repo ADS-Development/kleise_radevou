@@ -75,7 +75,7 @@ final class SendRequestApproved implements ShouldQueue
 
             $booking = $bookings->snapshot($tenant, $this->uuid);
 
-            if ($booking === null || ErasedBooking::endsHere($booking, $tenant, MessageKey::Approved, $log)) {
+            if ($booking === null || ErasedBooking::unreachable($booking, $tenant, MessageKey::Approved, $log)) {
                 return;
             }
 

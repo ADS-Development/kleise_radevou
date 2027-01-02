@@ -20,7 +20,7 @@ pest()->use(RefreshDatabase::class);
 
 /*
  * A customer's notes: the staff's notes on an address, added from the page's Notes card by POST
- * /admin/customers/{email}/notes and removed by DELETE /admin/customers/{email}/notes/{id}, both
+ * /admin/customers/{customer}/notes and removed by DELETE /admin/customers/{customer}/notes/{id}, both
  * under manageBookings and outside the subscription gate, as the profile's save is. A note is
  * stamped with the signed-in user as the trail names an actor and with the name they wrote it
  * under, and the Clock's instant; the page reads them newest first as its notes prop. A blank

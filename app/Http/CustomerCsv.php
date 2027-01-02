@@ -29,7 +29,7 @@ final readonly class CustomerCsv
 {
     /**
      * @param  list<CustomerRecord>  $customers  in the list's order
-     * @param  array<string, CustomerProfile>  $profiles  by address, as CustomerProfiles::of answers
+     * @param  array<int, CustomerProfile>  $profiles  by customer id, as CustomerProfiles::of answers
      * @return list<list<string>>
      */
     public static function rows(array $customers, array $profiles, bool $contact, ?string $search, DateTimeZone $zone, string $dateFormat, string $timeFormat): array
@@ -46,14 +46,14 @@ final readonly class CustomerCsv
         ];
 
         foreach ($customers as $customer) {
-            $profile = $profiles[$customer->email] ?? CustomerProfile::none();
+            $profile = $profiles[$customer->id] ?? CustomerProfile::none();
             $rows[] = [
                 $customer->names[0],
                 implode(', ', array_slice($customer->names, 1)),
                 implode(', ', $profile->tags),
                 self::word($profile->blocked ? 'csv.yes' : 'csv.no'),
-                ...($contact ? [$customer->email, implode(', ', $customer->phones)] : []),
-                self::visit($customer->firstVisit, $zone, $dateFormat, $timeFormat),
+                ...($contact ? [$customer->email ?? '', implode(', ', $customer->phones)] : []),
+                $customer->firstVisit === null ? self::word('table.no_visit') : self::visit($customer->firstVisit, $zone, $dateFormat, $timeFormat),
                 $customer->lastVisit === null ? self::word('table.no_visit') : self::visit($customer->lastVisit, $zone, $dateFormat, $timeFormat),
                 $count($customer->bookings),
             ];

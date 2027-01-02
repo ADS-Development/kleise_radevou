@@ -192,7 +192,7 @@ function cmkForms(): array
         'the thank-you with no reviews link' => fn (BookingSnapshot $booking): Message => ThankYou::of(cmkBooking(BookingStatus::Completed, $booking->language), CMK_TENANT, null, CMK_AGAIN),
         // About no booking: the language is the request's, which its job hands over, here the
         // booking's so one dataset walks every message in both languages.
-        'the bookings link' => fn (BookingSnapshot $booking): Message => BookingsLink::of($booking->person()->email, CMK_TENANT, CMK_BOOKINGS, Languages::ofBooking($booking->language)),
+        'the bookings link' => fn (BookingSnapshot $booking): Message => BookingsLink::of($booking->address(), CMK_TENANT, CMK_BOOKINGS, Languages::ofBooking($booking->language)),
     ];
 }
 

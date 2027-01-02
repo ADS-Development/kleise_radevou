@@ -8,6 +8,7 @@ import { dayTitle } from '@/lib/names';
 import { KEYED_BOOKINGS, KEYED_CUSTOMERS, KEYED_SHELL, KEYED_WIZARD, keyedShell, keyedWizard } from '@/testing/keyed';
 import { ToastProvider } from '@/toast/toasts';
 import type { SharedProps } from '@/types';
+import { REST_MS } from '@/customers/offered';
 import { BookingWizard, CREATE_URL } from './BookingWizard';
 import { AVAILABILITY_URL, UNREADABLE } from './availability';
 import { ANY_STAFF, type Catalog, lengthLabel, NO_ANSWER, NO_TIMES, serviceHint } from './model';
@@ -101,7 +102,7 @@ async function settle(): Promise<void> {
 function render(overrides: Partial<Parameters<typeof BookingWizard>[0]> = {}, onClose = vi.fn()): ReturnType<typeof vi.fn> {
     mounted.render(
         <ToastProvider>
-            <BookingWizard prefill={{}} catalog={CATALOG} clock={CLOCK} granularity={5} weekStart={1} entitlements={['staff']} today={TODAY} onClose={onClose} words={wiz} {...overrides} />
+            <BookingWizard prefill={{}} catalog={CATALOG} shop="Luna" clock={CLOCK} granularity={5} weekStart={1} entitlements={['staff']} today={TODAY} onClose={onClose} words={wiz} {...overrides} />
         </ToastProvider>,
     );
 
@@ -116,6 +117,10 @@ function dialog(): HTMLElement {
     }
 
     return frame;
+}
+
+function said(): string {
+    return dialog().querySelector('.admin-wizard-done__say')?.textContent ?? '';
 }
 
 function steps(): HTMLButtonElement[] {
@@ -262,7 +267,7 @@ function mono(element: Element | null): boolean {
 
 describe('a customer\'s Book now', () => {
     it('opens with the customer in the strip and the fields, the step answered and still editable, Create live once a slot is chosen', async () => {
-        render({ prefill: { customer: { name: 'Casey Customer', email: 'casey@example.com', phone: '+30 210 1111111' } } });
+        render({ prefill: { customer: { id: 7, name: 'Casey Customer', email: 'casey@example.com', phone: '+30 210 1111111' } } });
 
         expect(values()).toEqual(['Haircut', NO_ANSWER, 'Casey Customer']);
         expect(steps().map((step) => step.disabled)).toEqual([true, true, true]);
@@ -276,13 +281,132 @@ describe('a customer\'s Book now', () => {
 
         type('.admin-wizard-name', 'Casey C.');
         expect(values()[2]).toBe('Casey C.');
-        type('.admin-wizard-email', ' ');
+        type('.admin-wizard-name', ' ');
         expect(dialog().querySelector<HTMLButtonElement>('.admin-wizard-create')?.disabled).toBe(true);
-        type('.admin-wizard-email', 'casey@example.com');
+        type('.admin-wizard-name', 'Casey C.');
         press(dialog().querySelector('.admin-wizard-create'));
 
         const [, body] = inertia.post.mock.calls[0] as [string, Record<string, unknown>, Visit];
-        expect(body).toMatchObject({ customer_name: 'Casey C.', customer_email: 'casey@example.com', customer_phone: '+30 210 1111111', start: STARTS[1] });
+        expect(body).toMatchObject({ customer_id: 7, separate: false, customer_name: 'Casey C.', customer_email: 'casey@example.com', customer_phone: '+30 210 1111111', start: STARTS[1] });
+    });
+});
+
+describe('a customer on the phone', () => {
+    const ELENI = { id: 11, name: 'Eleni Pappa', email: 'eleni@example.com', phone: '690 000 4821', last_visit: '2026-10-12T09:00:00+00:00' };
+
+    /** What the lookup was asked, each question's search, phone and email, and what it answers. */
+    function offering(answer: (query: URLSearchParams) => unknown[]): URLSearchParams[] {
+        const asked: URLSearchParams[] = [];
+        const times = fetched.getMockImplementation() as (url: string) => Promise<Response>;
+
+        fetched.mockImplementation(async (url: string) => {
+            if (!url.startsWith('/admin/api/customers?')) {
+                return times(url);
+            }
+
+            const query = new URLSearchParams(url.split('?')[1]);
+            asked.push(query);
+
+            return new Response(JSON.stringify({ customers: answer(query) }), { status: 200 });
+        });
+
+        return asked;
+    }
+
+    async function rested(): Promise<void> {
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, REST_MS + 20));
+        });
+    }
+
+    function created(): Record<string, unknown> {
+        press(dialog().querySelector('.admin-wizard-create'));
+
+        return (inertia.post.mock.calls[0] as [string, Record<string, unknown>])[1];
+    }
+
+    const who = () => [...dialog().querySelectorAll<HTMLInputElement>('input[name="wizard-customer-who"]')];
+
+    it('needs a name alone, and says what a customer with no email will not receive', async () => {
+        offering(() => []);
+        render();
+        await toCustomer();
+
+        expect(dialog().querySelector('.admin-wizard-no-email')?.textContent).toContain(wiz.text('no_email'));
+        type('.admin-wizard-name', 'Marios');
+        expect(dialog().querySelector<HTMLButtonElement>('.admin-wizard-create')?.disabled).toBe(false);
+        expect(created()).toMatchObject({ customer_name: 'Marios', customer_email: '', customer_phone: '', customer_id: null, separate: false });
+
+        type('.admin-wizard-email', 'marios@example.com');
+        expect(dialog().querySelector('.admin-wizard-no-email')).toBeNull();
+    });
+
+    it('finds a customer by four digits, asked once the typing rests, and books the one picked; another lets them go', async () => {
+        const asked = offering(() => [ELENI]);
+        render();
+        await toCustomer();
+        type('.admin-wizard-search', '48');
+        type('.admin-wizard-search', '4821');
+        await rested();
+
+        expect(asked.map((query) => query.get('search'))).toEqual(['4821']);
+        press(dialog().querySelector('.admin-wizard-hit'));
+        expect(dialog().querySelector('.admin-wizard-picked')?.textContent).toContain(wiz.text('picked', { name: 'Eleni Pappa' }));
+        expect(dialog().querySelector<HTMLInputElement>('.admin-wizard-phone')?.value).toBe('690 000 4821');
+        // A picked customer is never asked who they are.
+        await rested();
+        expect(asked).toHaveLength(1);
+        expect(created()).toMatchObject({ customer_name: 'Eleni Pappa', customer_email: 'eleni@example.com', customer_id: 11, separate: false });
+
+        press(dialog().querySelector('.admin-wizard-unpick'));
+        expect(dialog().querySelector<HTMLInputElement>('.admin-wizard-name')?.value).toBe('');
+    });
+
+    it('starts a new customer from what was searched, a whole phone or a name, never from a few digits', async () => {
+        offering(() => []);
+        render();
+        await toCustomer();
+        type('.admin-wizard-search', '4821');
+        expect(dialog().querySelector('.admin-wizard-use')).toBeNull();
+        type('.admin-wizard-search', '690 000 4821');
+        press(dialog().querySelector('.admin-wizard-use'));
+        expect(dialog().querySelector<HTMLInputElement>('.admin-wizard-phone')?.value).toBe('690 000 4821');
+        type('.admin-wizard-search', 'Marios');
+        press(dialog().querySelector('.admin-wizard-use'));
+        expect(dialog().querySelector<HTMLInputElement>('.admin-wizard-name')?.value).toBe('Marios');
+        expect(dialog().querySelector<HTMLInputElement>('.admin-wizard-phone')?.value).toBe('690 000 4821');
+    });
+
+    it('asks who a shared phone is, another customer unless told, and books what was answered', async () => {
+        offering((query) => (query.has('phone') ? [ELENI] : []));
+        render();
+        await toCustomer();
+        type('.admin-wizard-name', 'Marios');
+        type('.admin-wizard-phone', '6900004821');
+        await rested();
+
+        expect(who().map((each) => [each.value, each.checked])).toEqual([['other', true], ['11', false]]);
+        expect(created()).toMatchObject({ customer_id: null, separate: true });
+
+        inertia.post.mockReset();
+        press(who()[1] ?? null);
+        expect(created()).toMatchObject({ customer_name: 'Marios', customer_id: 11, separate: false });
+    });
+
+    it('takes a shared email for the customer who has it, as the booking page does, unless told otherwise', async () => {
+        offering((query) => (query.has('email') ? [ELENI] : []));
+        render();
+        await toCustomer();
+        type('.admin-wizard-name', 'Eleni');
+        type('.admin-wizard-email', 'Eleni@Example.com');
+        await rested();
+
+        expect(who().map((each) => each.checked)).toEqual([false, true]);
+        expect(created()).toMatchObject({ customer_id: 11, separate: false });
+
+        inertia.post.mockReset();
+        press(who()[0] ?? null);
+        expect(created()).toMatchObject({ customer_id: null, separate: true });
     });
 });
 
@@ -707,17 +831,17 @@ describe('step 2 and the submission', () => {
         }
     });
 
-    it('holds the customer fields at 480 pixels at most, with a note naming the source the booking is recorded under', async () => {
+    it('holds the customer fields at 576 pixels at most, with a note naming the source the booking is recorded under', async () => {
         render();
         await toCustomer();
 
         const customer = dialog().querySelector('.admin-wizard-customer');
-        expect(customer?.classList.contains('max-w-[30rem]')).toBe(true);
+        expect(customer?.classList.contains('max-w-[36rem]')).toBe(true);
         expect(customer?.querySelector('#wizard-customer-name')).not.toBeNull();
         expect(customer?.querySelector('.admin-wizard-source')?.textContent).toBe(wiz.text('source_note', { source: keyedShell().text('shared.sources.admin') }));
     });
 
-    it('sends the customer, the ordered segments and the exact start the answer carried, shows busy with Cancel and the close control disabled, and closes on success', async () => {
+    it('sends the customer, the ordered segments and the exact start the answer carried, shows busy with Cancel and the close control disabled, and on success says what to say on the phone until it is closed', async () => {
         const onClose = render();
         await toCustomer();
         type('.admin-wizard-name', 'Ada North');
@@ -727,7 +851,7 @@ describe('step 2 and the submission', () => {
         expect(inertia.post).toHaveBeenCalledTimes(1);
         const [url, body, options] = inertia.post.mock.calls[0] as [string, Record<string, unknown>, Visit];
         expect(url).toBe(CREATE_URL);
-        expect(body).toEqual({ customer_name: 'Ada North', customer_email: 'not-an-email', customer_phone: '', items: [{ service_id: 1, staff_id: null }], start: '2026-11-03T08:00:00+00:00', same_staff: false });
+        expect(body).toEqual({ customer_name: 'Ada North', customer_email: 'not-an-email', customer_phone: '', customer_id: null, separate: false, items: [{ service_id: 1, staff_id: null }], start: '2026-11-03T08:00:00+00:00', same_staff: false });
 
         expect(dialog().querySelector<HTMLButtonElement>('.admin-modal__close')?.disabled).toBe(false);
 
@@ -739,7 +863,46 @@ describe('step 2 and the submission', () => {
 
         act(() => options.onSuccess?.());
         act(() => options.onFinish?.());
+        expect(onClose).not.toHaveBeenCalled();
+        expect(dialog().querySelector('.admin-modal__title')?.textContent).toBe(wiz.text('done.title'));
+        // Nobody was chosen for the service, so nobody is named.
+        expect(said()).toContain('[wizard.done.say ');
+        expect(said()).toContain('Tuesday');
+        expect(said()).toContain('Haircut');
+        expect(dialog().querySelector('.admin-wizard-done__who')?.textContent).toBe('Ada Northnot-an-email');
+        expect(dialog().contains(document.activeElement)).toBe(true);
+
+        press(dialog().querySelector('.admin-wizard-close'));
         expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('copies the message for a customer with no email, says when it could not, and starts another booking afresh', async () => {
+        const writeText = vi.fn(async () => undefined);
+        vi.stubGlobal('navigator', { ...navigator, language: 'en-GB', clipboard: { writeText } });
+        const onClose = render();
+        await toCustomer();
+        type('.admin-wizard-name', 'Ada North');
+        press(dialog().querySelector('.admin-wizard-create'));
+        const options = (inertia.post.mock.calls[0] as [string, unknown, Visit])[2];
+        act(() => options.onSuccess?.());
+        act(() => options.onFinish?.());
+
+        expect(dialog().textContent).toContain(wiz.text('done.no_email'));
+        expect(dialog().textContent).toContain(wiz.text('done.written'));
+        const copied = () => dialog().querySelector('.admin-wizard-done__copied')?.textContent;
+
+        await act(async () => press(dialog().querySelector('.admin-wizard-copy')));
+        expect(writeText).toHaveBeenCalledWith(wiz.text('done.message', { shop: 'Luna', say: said() }));
+        expect(copied()).toBe(wiz.text('done.copied'));
+
+        writeText.mockRejectedValueOnce(new Error('denied'));
+        await act(async () => press(dialog().querySelector('.admin-wizard-copy')));
+        expect(copied()).toBe(wiz.text('done.copy_failed'));
+
+        press(dialog().querySelector('.admin-wizard-another'));
+        expect(dialog().querySelector('.admin-wizard-done')).toBeNull();
+        expect(dialog().querySelector('.admin-wizard-service')).not.toBeNull();
+        expect(onClose).not.toHaveBeenCalled();
     });
 
     it('shows a refusal as an error toast naming the failing segment and keeps the wizard open with the slot and every answer intact', async () => {
@@ -765,6 +928,32 @@ describe('step 2 and the submission', () => {
         await settle();
 
         expect(dialog().querySelector('.admin-wizard-slot[aria-pressed="true"]')?.textContent).toBe('10:00');
+    });
+
+    it('says a refused email beside its field and in no toast, until it is edited', async () => {
+        render();
+        await toCustomer();
+        type('.admin-wizard-name', 'Ada');
+        type('.admin-wizard-email', 'koula@');
+        press(dialog().querySelector('.admin-wizard-create'));
+        const options = inertia.post.mock.calls[0]?.[2] as Visit;
+        act(() => options.onStart?.());
+        act(() =>
+            inertia.listeners.get('invalid')?.(
+                new CustomEvent('invalid', { cancelable: true, detail: { response: { status: 400, data: { code: 'invalid_request', data: { status: 400, detail: 'Check the email.', field: 'customer_email' } } } } }),
+            ),
+        );
+        act(() => options.onFinish?.());
+        const email = () => dialog().querySelector<HTMLInputElement>('.admin-wizard-email');
+
+        expect(email()?.closest('.admin-field')?.textContent).toContain('Check the email.');
+        expect(email()?.getAttribute('aria-invalid')).toBe('true');
+        expect(email()?.value).toBe('koula@');
+        expect(document.activeElement).toBe(email());
+        expect(document.querySelector('.admin-toast[data-kind="error"]')).toBeNull();
+
+        type('.admin-wizard-email', 'koula@example.com');
+        expect(email()?.getAttribute('aria-invalid')).toBeNull();
     });
 
     it('lets a toast raised while the wizard is open be reached by assistive technology', async () => {

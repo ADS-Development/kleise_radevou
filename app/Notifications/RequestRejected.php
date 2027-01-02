@@ -48,7 +48,7 @@ final readonly class RequestRejected
 
         return new Message(
             MessageKey::Rejected,
-            new Recipient($booking->person()->email),
+            new Recipient($booking->address()),
             CustomerMailLines::line('customer-mail.rejected.subject', $language, $business),
             $body.MyBookingsLine::closing($myBookings, $language),
             $booking->uuid,

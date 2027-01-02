@@ -199,32 +199,32 @@ describe('the Team screen', () => {
 
         expect(q('.admin-team-members h2')?.textContent).toBe(words.text('members.title'));
         expect(q('.admin-team-members .admin-table-scroll table')).not.toBeNull();
-        expect(texts('.admin-team-members thead th')).toEqual([words.text('members.name'), words.text('members.email'), words.text('members.staff_row'), words.text('members.role'), words.text('members.actions')]);
-        expect(texts('.admin-team-members tbody tr td:nth-child(2) .admin-table__value')).toEqual(['owner@luna.example', 'elena@luna.example', 'nikos@luna.example', 'ioanna@luna.example']);
+        expect(texts('.admin-team-members thead th')).toEqual(['[kit.table.number]', words.text('members.name'), words.text('members.email'), words.text('members.staff_row'), words.text('members.role'), words.text('members.actions')]);
+        expect(texts('.admin-team-members tbody tr td:nth-child(3) .admin-table__value')).toEqual(['owner@luna.example', 'elena@luna.example', 'nikos@luna.example', 'ioanna@luna.example']);
     });
 
     it('marks the viewer You and an invitation still out, and names each staff row or None', () => {
         view.render(<Page />);
 
-        expect(texts(`${row(0)} th:first-child .admin-chip`)).toEqual([words.text('members.you')]);
-        expect(texts(`${row(1)} th:first-child .admin-chip`)).toEqual([]);
-        expect(texts(`${row(3)} th:first-child .admin-chip`)).toEqual([words.text('members.invited')]);
+        expect(texts(`${row(0)} th .admin-chip`)).toEqual([words.text('members.you')]);
+        expect(texts(`${row(1)} th .admin-chip`)).toEqual([]);
+        expect(texts(`${row(3)} th .admin-chip`)).toEqual([words.text('members.invited')]);
         expect(q(`${row(3)} .admin-chip`)?.classList.contains('admin-chip--provisional')).toBe(true);
         expect(q(`${row(0)} .admin-chip`)?.classList.contains('admin-chip--past')).toBe(true);
-        expect(texts('.admin-team-members tbody tr td:nth-child(3) .admin-table__value')).toEqual([words.text('members.no_staff'), 'Elena Papadaki', 'Nikos Georgiou', words.text('members.no_staff')]);
+        expect(texts('.admin-team-members tbody tr td:nth-child(4) .admin-table__value')).toEqual([words.text('members.no_staff'), 'Elena Papadaki', 'Nikos Georgiou', words.text('members.no_staff')]);
     });
 
     it('shows each role as the segmented control named for its member, and writes a change at once', () => {
         view.render(<Page />);
 
         expect(q(`${row(1)} [role="group"]`)?.getAttribute('aria-label')).toBe(words.text('members.role_of', { name: 'Elena Papadaki' }));
-        expect(segments(`${row(1)} td:nth-child(4)`)).toEqual([
+        expect(segments(`${row(1)} td:nth-child(5)`)).toEqual([
             [words.text('roles.owner'), 'false'],
             [words.text('roles.manager'), 'true'],
             [words.text('roles.staff'), 'false'],
         ]);
 
-        press(segment(`${row(1)} td:nth-child(4)`, words.text('roles.staff')));
+        press(segment(`${row(1)} td:nth-child(5)`, words.text('roles.staff')));
 
         expect(inertia.put.mock.lastCall?.slice(0, 2)).toEqual(['/admin/team/5', { role: 'staff' }]);
     });
@@ -232,7 +232,7 @@ describe('the Team screen', () => {
     it('writes nothing when the role pressed is the one the member holds', () => {
         view.render(<Page />);
 
-        press(segment(`${row(2)} td:nth-child(4)`, words.text('roles.staff')));
+        press(segment(`${row(2)} td:nth-child(5)`, words.text('roles.staff')));
 
         expect(inertia.put).not.toHaveBeenCalled();
     });
@@ -285,7 +285,7 @@ describe('the Team screen', () => {
     it('says a refusal in the server\'s sentence, in an error toast', () => {
         view.render(<Page />);
 
-        press(segment(`${row(0)} td:nth-child(4)`, words.text('roles.manager')));
+        press(segment(`${row(0)} td:nth-child(5)`, words.text('roles.manager')));
         act(() => visitOf(inertia.put, 2).onStart?.());
         refuse('The business needs at least one owner.');
         act(() => visitOf(inertia.put, 2).onFinish?.());
@@ -381,7 +381,7 @@ describe('the Team screen\'s layout', () => {
     it('sets a member\'s role under its column name and across the row where the table reads as rows', () => {
         view.render(<Page />);
 
-        const cell = `${row(1)} td:nth-child(4)`;
+        const cell = `${row(1)} td:nth-child(5)`;
 
         expect(classesOf(cell)).toEqual(expect.arrayContaining(['flex-wrap', '*:last:basis-full']));
         expect(q(`${cell} > :last-child .admin-team-role`)).not.toBeNull();

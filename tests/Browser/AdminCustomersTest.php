@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Admin\BookingActionController;
 use App\Http\Controllers\Admin\CustomerController;
-use App\Http\Controllers\Admin\NewBookingController;
 use App\Site\SiteLanguage;
 use Database\Seeders\DemoTenantsSeeder;
 use Illuminate\Support\Facades\DB;
@@ -77,6 +76,14 @@ function customersWalkBooking(string $name, string $email, DateTimeImmutable $st
     return $uuid;
 }
 
+/** The page of the customer who booked as casey@example.com, by their id. */
+function customersWalkPath(): string
+{
+    $id = DB::table('tenant_luna.customers')->where('email', 'casey@example.com')->value('id');
+
+    return '/admin/customers/'.(is_int($id) ? (string) $id : throw new LogicException('Casey has no row.'));
+}
+
 it('opens Customers from the rail, searches, opens a customer, opens a booking over the customer\'s page and cancels it', function () {
     customersWalkBooking('Casey C.', 'Casey@Example.com', athensDaysOn(61));
     $latest = customersWalkBooking('Casey Customer', 'casey@example.com', athensDaysOn(63));
@@ -100,7 +107,7 @@ it('opens Customers from the rail, searches, opens a customer, opens a booking o
 
     $page->click('.admin-customers .admin-customers__name')
         ->waitForText('casey@example.com')
-        ->assertPathIs('/admin/customers/casey%40example.com')
+        ->assertPathIs(customersWalkPath())
         ->assertSeeIn('.admin-customer-head h1', 'Casey Customer')
         ->assertSeeIn('.admin-customer-head__email', 'casey@example.com')
         ->assertSeeIn('.admin-bookings__count', adminLine('admin/bookings.table.count', ['count' => '2', 'total' => '2']))
@@ -109,7 +116,7 @@ it('opens Customers from the rail, searches, opens a customer, opens a booking o
     $page->click('.admin-bookings__row:first-child .admin-row-select')
         ->waitForText(adminLine('admin/bookings.dialog.items.title'))
         ->assertSeeIn('.admin-modal__title', 'Casey Customer')
-        ->assertPathIs('/admin/customers/casey%40example.com')
+        ->assertPathIs(customersWalkPath())
         ->assertQueryStringMissing('booking')
         ->assertSeeIn('.admin-booking-status .admin-chip', adminLine('admin/shell.kit.statuses.confirmed'))
         ->click('.admin-booking-action--cancel')
@@ -118,7 +125,7 @@ it('opens Customers from the rail, searches, opens a customer, opens a booking o
         ->waitForText(adminLine(BookingActionController::CANCELLED))
         ->assertSeeIn('.admin-booking-status .admin-chip', adminLine('admin/shell.kit.statuses.cancelled'))
         ->assertCount('.admin-booking-actions', 0)
-        ->assertPathIs('/admin/customers/casey%40example.com')
+        ->assertPathIs(customersWalkPath())
         ->assertQueryStringMissing('booking');
 
     $page->click('.admin-booking-close')
@@ -128,7 +135,7 @@ it('opens Customers from the rail, searches, opens a customer, opens a booking o
     // The dialog was the page's own state: a reload lands on the customer's page with none open.
     $page->refresh()
         ->waitForText(adminLine('admin/bookings.table.count', ['count' => '2', 'total' => '2']))
-        ->assertPathIs('/admin/customers/casey%40example.com')
+        ->assertPathIs(customersWalkPath())
         ->assertCount('.admin-modal__frame', 0)
         ->assertSeeIn('.admin-bookings__row .admin-chip', adminLine('admin/shell.kit.statuses.cancelled'))
         ->assertNoJavaScriptErrors();
@@ -146,7 +153,7 @@ it('erases a customer from their page: refused while a booking is live, the book
         ->waitForText(adminLine('admin/customers.table.count', ['count' => '2', 'total' => '2']))
         ->click('.admin-customers__row:first-child .admin-customers__name')
         ->waitForText(adminLine('admin/customers.erasure.title'))
-        ->assertPathIs('/admin/customers/casey%40example.com')
+        ->assertPathIs(customersWalkPath())
         ->assertSeeIn('.admin-customer-danger__what', adminLine('admin/customers.erasure.what'));
 
     // A booking still to come: the dialog names it and says to cancel first, and offers no erasure.
@@ -196,7 +203,7 @@ it('reads the customer\'s tiles, books them from Book now with their fields fill
     $tile = fn (string $id): string => '.admin-customer-glance__figure--'.$id.' strong';
 
     $page = Admin::signedIn($this, 'luna', Admin::owner('luna'));
-    $page->navigate(Admin::url('luna', '/customers/casey%40example.com'))
+    $page->navigate(Admin::url('luna', substr(customersWalkPath(), 6)))
         ->waitForText(adminLine('admin/customers.tiles.title'))
         ->assertSeeIn($tile('upcoming'), '1')
         ->assertSeeIn($tile('completed'), '1')
@@ -226,9 +233,10 @@ it('reads the customer\'s tiles, books them from Book now with their fields fill
         ->assertValue('#wizard-customer-email', 'casey@example.com')
         ->assertValue('#wizard-customer-phone', '+30 210 7654321')
         ->click('.admin-wizard-create')
-        ->waitForText(adminLine(NewBookingController::CREATED))
-        ->assertCount('.admin-wizard', 0)
-        ->assertPathIs('/admin/customers/casey%40example.com')
+        ->waitForText(adminLine('admin/customers.wizard.done.say_title'))
+        ->click('.admin-wizard-close')
+        ->assertCount('.admin-wizard-made', 0)
+        ->assertPathIs(customersWalkPath())
         ->assertSeeIn($tile('upcoming'), '2')
         ->assertSeeIn('.admin-bookings__count', adminLine('admin/bookings.table.count', ['count' => '4', 'total' => '4']))
         ->assertNoJavaScriptErrors();
@@ -240,14 +248,14 @@ it('saves the customer\'s profile from the Profile card, the head showing the ta
     customersWalkBooking('Casey Customer', 'casey@example.com', athensDaysOn(5));
 
     $page = Admin::signedIn($this, 'luna', Admin::owner('luna'));
-    $page->navigate(Admin::url('luna', '/customers/casey%40example.com'))
+    $page->navigate(Admin::url('luna', substr(customersWalkPath(), 6)))
         ->waitForText(adminLine('admin/customers.profile.title'))
         ->assertCount('.admin-customer-head__chips', 0)
         ->type('#customer-tags', 'VIP, colour, vip')
         ->select('#customer-language', 'el')
         ->click('.admin-customer-profile__save')
         ->waitForText(adminLine('admin/customers.flashes.profile_saved'))
-        ->assertPathIs('/admin/customers/casey%40example.com')
+        ->assertPathIs(customersWalkPath())
         ->assertValue('#customer-tags', 'VIP, colour')
         ->assertValue('#customer-language', 'el')
         ->assertSeeIn('.admin-customer-head__chips', 'VIP')
@@ -425,10 +433,12 @@ const CUSTOMERS_LIST_ROWS_READ = <<<'JS'
             const name = row.querySelector('.admin-customers__name').getBoundingClientRect();
             const beneath = ['.admin-customers__email', '.admin-customers__phones', '.admin-customers__visits'].map((hook) => row.querySelector(hook));
             const [email, phones, visits] = beneath.map((cell) => cell.getBoundingClientRect());
-            const who = row.firstElementChild.getBoundingClientRect();
+            const who = row.children[1].getBoundingClientRect();
+            const number = row.querySelector('.admin-table__number').getBoundingClientRect();
             const count = row.querySelector('.admin-customers__bookings').getBoundingClientRect();
             return getComputedStyle(row).display === 'grid'
-                && [who, count, email, phones, visits].every((cell) => cell.left >= box.left - 1 && cell.right <= box.right + 1)
+                && line(number, who) && who.left >= number.right - 1
+                && [number, who, count, email, phones, visits].every((cell) => cell.left >= box.left - 1 && cell.right <= box.right + 1)
                 && line(who, count) && count.left >= who.right - 1
                 && email.top >= Math.max(who.bottom, count.bottom) - 1 && phones.top >= email.bottom - 1 && visits.top >= phones.bottom - 1
                 && beneath.every((cell) => Math.abs(start(cell) - name.left) <= 1)
@@ -600,7 +610,7 @@ const CUSTOMERS_LIST_ALSO_INSIDE = <<<'JS'
         const lines = [...document.querySelectorAll('.admin-customers__also')];
         resolve(lines.length > 0 && lines.every((line) => {
             const row = line.closest('tr');
-            const who = row.firstElementChild.getBoundingClientRect();
+            const who = row.children[1].getBoundingClientRect();
             const count = row.querySelector('.admin-customers__bookings').getBoundingClientRect();
             const text = document.createRange();
             text.selectNodeContents(line);
@@ -675,7 +685,7 @@ it('keeps the list inside its card in Greek beside the open sidebar as rows at a
     expect($rows)->toBeGreaterThanOrEqual(824)->toBeLessThan(832);
     Look::shot($page, 'customers-1140-el');
 
-    $page->resize(1260, 800)
+    $page->resize(1340, 800)
         ->assertScript("getComputedStyle(document.querySelector('.admin-customers table')).display", 'table')
         ->assertScript(CUSTOMERS_LIST_VISITS_FORM, 'apart')
         ->assertScript(CUSTOMERS_LIST_TABLE_FITS, [])
@@ -684,10 +694,10 @@ it('keeps the list inside its card in Greek beside the open sidebar as rows at a
         ->assertScript(PhoneScripts::NO_SIDEWAYS_SCROLL, true);
     $apart = $page->script(CUSTOMERS_LIST_CARD_WIDTH);
     assert(is_int($apart));
-    expect($apart)->toBeGreaterThanOrEqual(944)->toBeLessThan(952);
-    Look::shot($page, 'customers-1260-el');
+    expect($apart)->toBeGreaterThanOrEqual(1024)->toBeLessThan(1032);
+    Look::shot($page, 'customers-1340-el');
 
-    $page->resize(1260 - ($apart - 943), 800)
+    $page->resize(1340 - ($apart - 1023), 800)
         ->assertScript(CUSTOMERS_LIST_ROWS_READ, true)
         ->assertScript(CUSTOMERS_LIST_VISITS_COMPACT, [])
         ->assertScript(CUSTOMERS_LIST_LONG_EMAIL_INSIDE, true)
@@ -733,7 +743,7 @@ it('keeps a phone of two numbers, one of forty characters and one of forty unbro
     customersListPhoneCustomer('Unbroken Phone', 'unbroken.phone@example.test', CUSTOMERS_LIST_UNBROKEN_PHONE, 65);
     expect([strlen(CUSTOMERS_LIST_TWO_NUMBERS), strlen(CUSTOMERS_LIST_FORTY_PHONE), strlen(CUSTOMERS_LIST_UNBROKEN_PHONE)])->toBe([29, 40, 40]);
 
-    $page = Admin::signedIn($this, 'luna', Admin::owner('luna'))->resize(1260, 800);
+    $page = Admin::signedIn($this, 'luna', Admin::owner('luna'))->resize(1340, 800);
     $page->navigate(Admin::url('luna', '/customers'))
         ->waitForText(adminLine('admin/customers.table.count', ['count' => '4', 'total' => '4'], $el))
         ->assertScript(PhoneScripts::PAGE_LANGUAGE, $el->value)
@@ -746,8 +756,8 @@ it('keeps a phone of two numbers, one of forty characters and one of forty unbro
         ->assertNoJavaScriptErrors();
     $card = $page->script(CUSTOMERS_LIST_CARD_WIDTH);
     assert(is_int($card));
-    expect($card)->toBeGreaterThanOrEqual(944)->toBeLessThan(952);
-    Look::shot($page, 'customers-1260-el-phones');
+    expect($card)->toBeGreaterThanOrEqual(1024)->toBeLessThan(1032);
+    Look::shot($page, 'customers-1340-el-phones');
 });
 
 it('keeps a phone of two numbers, one of forty characters, one of forty unbroken characters and a line of other names holding a long unbroken name inside each customer\'s block on a phone in Greek', function () {
@@ -851,7 +861,7 @@ it('reads the list in Greek at every card width from 808px up to the first that 
     // Every pixel from 808 to 832, then every seventh up to the step into the grid, which draws
     // the visits apart.
     $wrong = [];
-    foreach ([...range(808, 832), ...range(839, 943, 7), 943] as $width) {
+    foreach ([...range(808, 832), ...range(839, 1023, 7), 1023] as $width) {
         $page->resize($window($width), 800);
         $drawn = $page->script(CUSTOMERS_LIST_CARD_WIDTH);
         assert(is_int($drawn) || is_float($drawn));

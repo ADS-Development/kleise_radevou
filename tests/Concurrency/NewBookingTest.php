@@ -91,3 +91,15 @@ it('lets exactly one of two operators released together book the same member at 
         ->and(DB::table('tenant_manual.booking_items')->where('blocks', true)->count())->toBe(1)
         ->and(array_map(fn (object $row): array => [$row->action, $row->actor], $trail))->toBe([['confirmed', 'user:7']]);
 });
+
+it('makes one customer of two first bookings of the same address written at once on different days', function () {
+    $outcomes = ConcurrentRun::of([
+        'a' => manualWorker($this->cut, '2026-10-01 09:00'),
+        'b' => manualWorker($this->cut, '2026-10-02 09:00'),
+    ])->run();
+
+    expect(returnedArray($outcomes['a']))->toHaveKey('booked')
+        ->and(returnedArray($outcomes['b']))->toHaveKey('booked')
+        ->and(DB::table('tenant_manual.customers')->count())->toBe(1)
+        ->and(DB::table('tenant_manual.bookings')->distinct()->pluck('customer_id')->all())->toBe([DB::table('tenant_manual.customers')->value('id')]);
+});

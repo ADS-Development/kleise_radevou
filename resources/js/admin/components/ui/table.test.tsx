@@ -290,4 +290,48 @@ describe('the data table', () => {
         expect(classes(one('thead th:last-child'))).toContain('text-right');
         expect(classes(one('thead th:last-child'))).not.toContain('text-left');
     });
+
+    it('numbers its rows where it is told the first number, the head named, every row counted whatever draws it, and no column where it is not', () => {
+        const Own = () => (
+            <TableRow>
+                <Td label="Name">own-token</Td>
+            </TableRow>
+        );
+        const numbered = (numberedFrom?: number) =>
+            view.render(
+                <Table numberedFrom={numberedFrom}>
+                    <TableHead>
+                        <TableRow>
+                            <Th>Name</Th>
+                        </TableRow>
+                    </TableHead>
+                    <TableBody>
+                        {['a', 'b'].map((key) => (
+                            <TableRow key={key}>
+                                <Td label="Name">{key}</Td>
+                            </TableRow>
+                        ))}
+                        <Own />
+                    </TableBody>
+                </Table>,
+            );
+
+        numbered(26);
+        expect(all('thead th').map((cell) => cell.textContent)).toEqual(['[kit.table.number]', 'Name']);
+        expect(all('tbody tr > :first-child .admin-table__value').map((cell) => cell.textContent)).toEqual(['26', '27', '28']);
+        expect(one('tbody .admin-table__number .admin-table__label')?.textContent).toBe('[kit.table.number]');
+
+        numbered();
+        expect(one('.admin-table__number')).toBeNull();
+    });
+
+    it('fills every other body row lightly and leaves the head to its own fill', () => {
+        sample('rows');
+
+        for (const row of all('tbody tr')) {
+            expect(classes(row)).toContain('even:bg-muted/45');
+        }
+
+        expect(classes(one('thead tr'))).not.toContain('even:bg-muted/45');
+    });
 });

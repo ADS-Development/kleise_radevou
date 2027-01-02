@@ -27,7 +27,7 @@ export function fileNameOf(disposition: string | null): string | null {
 }
 
 /** The envelope's sentence, where the answer carried one. */
-function detailOf(answer: unknown): string | null {
+export function detailOf(answer: unknown): string | null {
     const data: unknown = typeof answer === 'object' && answer !== null ? (answer as { data?: unknown }).data : null;
     const detail: unknown = typeof data === 'object' && data !== null ? (data as { detail?: unknown }).detail : null;
 
@@ -38,7 +38,7 @@ function detailOf(answer: unknown): string | null {
 class Refused extends Error {}
 
 /** Hands a file to the browser to save, as a link with a download name pressed once. */
-function save(file: Blob, name: string): void {
+export function save(file: Blob, name: string): void {
     const href = URL.createObjectURL(file);
     const link = document.createElement('a');
 

@@ -196,7 +196,7 @@ function reportsWalkNarrowed(string $day, string $bookings, array $staff): strin
     return sprintf(
         <<<'JS'
             (() => {
-                const value = (tr, index) => tr?.cells[index]?.querySelector('.admin-table__value')?.textContent;
+                const value = (tr, index) => tr?.querySelectorAll('td:not(.admin-table__number), th:not(.admin-table__number)')[index]?.querySelector('.admin-table__value')?.textContent;
                 const row = [...document.querySelectorAll('.admin-reports-over-time tbody tr')].find((tr) => value(tr, 0) === '%1$s');
                 const staff = %3$s;
                 const members = [...document.querySelectorAll('.admin-reports-staff tbody tr')];

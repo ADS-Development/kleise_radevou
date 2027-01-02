@@ -47,48 +47,49 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * The Customers screen and a customer's page, both under manageBookings, the permission the CONTACT
- * rule reads, since a page is linked by the address it lists, built from what the bookings already
- * know; and the erasure and the export of the customer from their page, under the same permission.
+ * rule reads, built from the customers table and what the bookings know of each;
+ * and the erasure and the export of the customer from their page, under the same permission.
  *
- * The list is every address the bookings know, CustomerRecords, each through CustomerPayload with
- * the viewer's permissions, searched over the columns BookingPayload::searchable gives this
+ * The list is every customer, with an address or without one, CustomerRecords, each through
+ * CustomerPayload with the viewer's permissions, searched over the columns BookingPayload::searchable gives this
  * viewer. The query is the request's own, read back eager because it costs nothing, and the page
  * of customers a closure, so a search or a page is a partial reload of it alone. Nothing is
  * remembered but what the URL carries.
  *
- * Each row of the list and the page's customer carry the address's tags and whether it is blocked,
- * read from customer_profiles for the page's addresses in one statement; the page carries the
+ * Each row of the list and the page's customer carry the customer's tags and whether it is blocked,
+ * read from customer_profiles for the page's customers in one statement; the page carries the
  * profile its Profile card edits, the tags, the birthday and the language, which
  * CustomerProfileController writes, with the earliest birthday it takes, where Birthday's calendar
- * starts, and the Spent line's sums, what the address's visits came to in each currency; the block
- * on the address's online booking, the instant it was made and the staff's reason, both null where
- * none stands, which CustomerBlockController writes, and the staff's notes on the address newest
+ * starts, and the Spent line's sums, what the customer's visits came to in each currency; the block
+ * on the customer's online booking, the instant it was made and the staff's reason, both null where
+ * none stands, which CustomerBlockController writes, and the staff's notes on the customer newest
  * first, each with its author's name and its instant, which CustomerNoteController writes.
  *
- * A customer's page is headed by the customer and lists the address's bookings through the Bookings
- * list's own reader, filtered to the address and in that list's order, each through
+ * A customer's page is headed by the customer and lists their bookings through the Bookings
+ * list's own reader, filtered to them and in that list's order, each through
  * BookingPayload::admin. The booking dialog over it is the calendars' shape: asked for by a booking
  * query parameter as a partial reload of the detail prop with the URL preserved,
  * CalendarPage::detail building it with the actions this viewer may take now; an action posts to
- * the dialog's own routes, whose redirect back lands this page again with every prop re-read. An
- * address no booking was made under is the shell's 404, rendered by NotFoundController as the
+ * the dialog's own routes, whose redirect back lands this page again with every prop re-read. A
+ * page is named by the customer's id, and by an address in links made before customers had one; one
+ * naming nobody is the shell's 404, rendered by NotFoundController as the
  * catch-all renders it, so no rail entry is lit.
  *
- * The erasure, is the one write here and is not behind the subscription gate: a data right is no
+ * The erasure is the one write here and is not behind the subscription gate: a data right is no
  * configuration. CustomerErasure runs it in one transaction with the principal's actor on the
- * trail. A booking of the address still live refuses it as the 409 envelope with the sentence the
- * page's erasure prop already showed, a busy lock as the 503 envelope, an address no booking
- * carries as the framework's 404, which the client words in place; a landed erasure leaves for the
- * Customers list with its flash, the address gone from it.
+ * trail. A booking of theirs still live refuses it as the 409 envelope with the sentence the
+ * page's erasure prop already showed, a busy lock as the 503 envelope, a customer nobody is
+ * as the framework's 404, which the client words in place; a landed erasure leaves for the
+ * Customers list with its flash, the customer gone from it.
  *
- * The export, is outside the subscription gate for the same reason. CustomerExport reads the
- * address's bookings whole and writes their trail rows with the principal's actor in one
+ * The export is outside the subscription gate for the same reason. CustomerExport reads the
+ * customer's bookings whole and writes their trail rows with the principal's actor in one
  * transaction, and the committed document is streamed as an attachment, JSON in UTF-8 named
- * customer-{slug}-{date}.json, never cached and never sniffed as anything else; an address no
- * booking carries is the framework's 404, which the page's button words in its toast.
+ * customer-{slug}-{date}.json, never cached and never sniffed as anything else; a customer
+ * nobody is, is the framework's 404, which the page's button words in its toast.
  *
  * The list's Download CSV, GET /admin/customers/csv, reads the list's own query and answers what
- * the list shows under its search, every matching address and not the page on screen, through
+ * the list shows under its search, every matching customer and not the page on screen, through
  * CustomerRecords::every and the same profiles the rows carry, written by CustomerCsv and
  * CsvDownload: text/csv in UTF-8 behind a byte order mark, attached as customers-{date}.csv on the
  * tenant's today, never cached. It reads, so it sits where the list does, under manageBookings and
@@ -136,10 +137,10 @@ final readonly class CustomerController
             'searchable' => $searchable,
             'customers' => function () use ($tenant, $filter, $manage): array {
                 $page = $this->customers->page($tenant, $filter);
-                $profiles = $this->profiles->of($tenant, array_map(fn (CustomerRecord $customer): string => $customer->email, $page['customers']));
+                $profiles = $this->profiles->of($tenant, array_map(fn (CustomerRecord $customer): int => $customer->id, $page['customers']));
 
                 return [
-                    'rows' => array_map(fn (CustomerRecord $customer): array => CustomerPayload::admin($customer, $manage, $profiles[$customer->email] ?? CustomerProfile::none()), $page['customers']),
+                    'rows' => array_map(fn (CustomerRecord $customer): array => CustomerPayload::admin($customer, $manage, $profiles[$customer->id] ?? CustomerProfile::none()), $page['customers']),
                     'total' => $page['total'],
                     'page' => $filter->page,
                     'page_size' => $filter::PAGE_SIZE,
@@ -154,7 +155,7 @@ final readonly class CustomerController
         $manage = $this->viewer($request)->holds(Permission::ManageBookings);
         $filter = $request->filter()->searchingIn(BookingPayload::searchable($manage));
         $customers = $this->customers->every($tenant, $filter);
-        $profiles = $this->profiles->of($tenant, array_map(fn (CustomerRecord $customer): string => $customer->email, $customers));
+        $profiles = $this->profiles->of($tenant, array_map(fn (CustomerRecord $customer): int => $customer->id, $customers));
         $settings = $this->settings->read($tenant);
         $rows = CustomerCsv::rows($customers, $profiles, $manage, $filter->search, $tenant->zone(), $settings->dateFormat, $settings->timeFormat);
         $name = sprintf('customers-%s.csv', $this->clock->now()->setTimezone($tenant->zone())->format('Y-m-d'));
@@ -166,10 +167,10 @@ final readonly class CustomerController
      * The request the router dispatched rides ahead of the form request, which is a copy of it:
      * the 404 marks the dispatched one, which is the one the shared props read.
      */
-    public function show(Request $dispatched, CustomerRequest $request, string $email): Response|HttpResponse
+    public function show(Request $dispatched, CustomerRequest $request, string $customer): Response|HttpResponse
     {
         $tenant = $this->current->get();
-        $customer = $this->customers->one($tenant, $email);
+        $customer = $this->customers->named($tenant, $customer);
 
         if ($customer === null) {
             return ($this->notFound)($dispatched);
@@ -179,8 +180,8 @@ final readonly class CustomerController
         AdminStrings::need($dispatched, self::SECTION, BookingListController::SECTION);
         $viewer = $this->viewer($request);
         $manage = $viewer->holds(Permission::ManageBookings);
-        $filter = new BookingFilter(page: $request->page(), email: $customer->email);
-        $profile = $this->profiles->one($tenant, $customer->email);
+        $filter = new BookingFilter(page: $request->page(), customer: $customer->id);
+        $profile = $this->profiles->one($tenant, $customer->id);
 
         return Inertia::render('Customer', [
             'customer' => CustomerPayload::admin($customer, $manage, $profile),
@@ -192,8 +193,8 @@ final readonly class CustomerController
                 'body' => $note->body,
                 'author' => $note->author,
                 'created_at' => BookingPayload::instant($note->createdAt),
-            ], $this->notes->of($tenant, $customer->email)),
-            'spent' => fn (): array => $this->customers->spent($tenant, $customer->email),
+            ], $this->notes->of($tenant, $customer->id)),
+            'spent' => fn (): array => $this->customers->spent($tenant, $customer->id),
             'members' => fn (): int => $this->roster->members($tenant),
             'bookings' => function () use ($tenant, $filter, $manage): array {
                 $page = $this->records->page($tenant, $filter);
@@ -207,7 +208,7 @@ final readonly class CustomerController
             },
             'detail' => fn (): ?array => $this->page->detail($tenant, $request->booking(), $viewer, $this->roster->ownRow($tenant, $viewer->ownStaffUserId())['id'] ?? null, null),
             'erasure' => function () use ($tenant, $customer): array {
-                $live = $this->erasure->liveCount($tenant, $customer->email);
+                $live = $this->erasure->liveCount($tenant, $customer->id);
 
                 return ['refusal' => $live === 0 ? null : self::liveSentence($live)];
             },
@@ -218,12 +219,12 @@ final readonly class CustomerController
      * Erases the customer the address names, the address matched as the page's route
      * matches it.
      */
-    public function erase(Request $request, string $email): RedirectResponse|JsonResponse
+    public function erase(Request $request, string $customer): RedirectResponse|JsonResponse
     {
         $actor = $this->viewer($request)->actor();
 
         try {
-            $this->erasure->erase($this->current->get(), $email, $actor);
+            $this->erasure->erase($this->current->get(), $this->idOf($customer), $actor);
         } catch (CustomerUnknown) {
             throw new NotFoundHttpException;
         } catch (CustomerLive $live) {
@@ -243,12 +244,12 @@ final readonly class CustomerController
      * matches it. An address that names no customer answers the shell's NotFound page, as show()
      * does, to a page visit, and the bare 404 to a JSON ask.
      */
-    public function export(Request $request, string $email): StreamedResponse|HttpResponse
+    public function export(Request $request, string $customer): StreamedResponse|HttpResponse
     {
         $actor = $this->viewer($request)->actor();
 
         try {
-            $document = $this->export->document($this->current->get(), $email, $actor);
+            $document = $this->export->document($this->current->get(), $this->idOf($customer), $actor);
         } catch (CustomerUnknown) {
             if ($request->expectsJson()) {
                 throw new NotFoundHttpException;
@@ -264,6 +265,18 @@ final readonly class CustomerController
             'Cache-Control' => 'no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    /**
+     * The id of the customer a page's segment names.
+     *
+     * @throws CustomerUnknown where it names none
+     */
+    private function idOf(string $customer): int
+    {
+        $tenant = $this->current->get();
+
+        return ($this->customers->named($tenant, $customer) ?? throw new CustomerUnknown($tenant->slug))->id;
     }
 
     private function viewer(Request $request): Principal
