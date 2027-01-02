@@ -138,7 +138,7 @@ return [
         'hours' => 'The opening hours could not be saved. Check your connection and try again.',
         'logo' => 'The logo could not be changed. Check your connection and try again.',
         'cover' => 'The cover could not be changed. Check your connection and try again.',
-        'gallery' => 'The gallery could not be changed. Check your connection and try again.',
+        'gallery' => 'We do not know whether the gallery was changed. Refresh the page and look at it before you try again.',
         'copy_failed' => 'Copying failed. Select the snippet and copy it yourself.',
     ],
     'save' => [

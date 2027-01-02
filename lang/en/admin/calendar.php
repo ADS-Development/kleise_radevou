@@ -166,7 +166,7 @@ return [
         'cancel' => 'Cancel',
         'add' => 'Add',
         'adding' => 'Adding',
-        'not_added' => 'The closure could not be added. Check your connection and try again.',
+        'not_added' => 'We do not know whether the closure was added. Look at the calendar before you try again.',
     ],
     'validation' => [
         'colour_by' => 'Choose a colouring from the list.',

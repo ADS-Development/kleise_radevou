@@ -303,7 +303,7 @@ return [
         'confirm' => 'Remove note',
         'removing' => 'Removing',
         'pending' => 'The note is being removed.',
-        'add_error' => 'The note could not be added. Check your connection and press Add note again.',
+        'add_error' => 'We do not know whether the note was added. Refresh the page and look before you try again.',
         'remove_error' => 'The note could not be removed. Check your connection and try again.',
     ],
     'block' => [

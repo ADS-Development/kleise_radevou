@@ -54,7 +54,7 @@ return [
         'list_error' => 'The services could not be loaded. Check your connection and try again.',
         'not_found' => 'The service was not found. It may have been deleted.',
         'back' => 'Back to the list',
-        'save_error' => 'The service could not be saved. Check your connection and try again.',
+        'save_error' => 'We do not know whether the service was saved. Look at the list of services before you try again.',
         'delete_error' => 'The service could not be deleted. Check your connection and try again.',
         'links_failed' => 'The service was saved. The services :staff performs were not changed: :reason',
     ],
