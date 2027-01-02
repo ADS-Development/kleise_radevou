@@ -136,3 +136,16 @@ it('keeps the side layout\'s card whole and in view on a laptop as the page scro
     $this->visit(hostedPage('luna'))->resize(1366, 900)
         ->assertScript("getComputedStyle(document.querySelector('.hosted-card')).position", 'static');
 });
+
+it('lands on the booking from a price row on a phone, whose flow grows after the jump, and keeps the photo cover\'s Book now legible with no photo', function () {
+    settingsOf('luna')->update(['page_design' => 'classic', 'page' => json_encode(['parts' => ['prices' => true]])]);
+    $this->visit(hostedPage('luna'))->on()->iPhone15()
+        ->click('.hosted-price-book >> nth=0')
+        ->assertSee('Select professional')
+        ->assertScript("Math.abs(document.querySelector('#book').getBoundingClientRect().top) < 40", true);
+
+    settingsOf('luna')->update(['page_design' => 'photo']);
+    $this->visit(hostedPage('luna'))
+        ->assertMissing('.hosted-hero > img')
+        ->assertScript("getComputedStyle(document.querySelector('.hosted-hero-acts a')).backgroundColor", 'rgb(255, 255, 255)');
+});
