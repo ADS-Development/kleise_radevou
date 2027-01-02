@@ -17,6 +17,7 @@ use App\OwnDomain\OwnDomainStatus;
 use App\Tenancy\CurrentTenant;
 use App\Tenancy\Slug;
 use App\Tenancy\TenantUrls;
+use Illuminate\Container\Attributes\Config;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,10 +39,14 @@ final readonly class OwnDomainController
 
     public const string PATH = AdminSession::PREFIX.'/settings/domain';
 
+    /**
+     * @param  array{amount: int, currency: string}  $price
+     */
     public function __construct(
         private CurrentTenant $current,
         private OwnDomains $domains,
         private TenantUrls $urls,
+        #[Config('own_domains.price')] private array $price,
     ) {}
 
     public function show(Request $request): Response
@@ -54,6 +59,7 @@ final readonly class OwnDomainController
             'address' => $this->urls->origin(Slug::of($tenant->slug)),
             'bought' => $this->domains->bought($tenant),
             'open' => $this->domains->open(),
+            'price' => $this->price,
             'domain' => $domain === null ? null : [
                 'host' => $domain->host->shown(),
                 'domain' => $domain->host->shownDomain(),

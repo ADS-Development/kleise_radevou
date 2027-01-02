@@ -9,7 +9,7 @@ import { Notice, type NoticeKind } from '@/components/ui/notice';
 import { PageHeader } from '@/components/ui/page-header';
 import { Section } from '@/components/ui/section';
 import { useCopy } from '@/lib/copy';
-import { clockOf, formatInstant } from '@/lib/format';
+import { clockOf, formatAmount, formatInstant } from '@/lib/format';
 import { useOneWrite } from '@/lib/one-write';
 import { type KeysOf, type Strings, stringsOf, useShell } from '@/lib/strings';
 import { NOT_DONE } from '@/lib/visits';
@@ -46,6 +46,8 @@ type Props = SharedProps & {
     bought: boolean;
     /** Whether this platform can connect a domain at all. */
     open: boolean;
+    /** What the add-on costs a month. */
+    price: { amount: number; currency: string };
     domain: ConnectedDomain | null;
 };
 
@@ -114,8 +116,9 @@ function Record({ domain, words }: { domain: ConnectedDomain; words: Words }) {
 
 export default function OwnDomain() {
     const { props } = usePage<Props>();
-    const { address, bought, open, domain } = props;
+    const { address, bought, open, price, domain } = props;
     const words = stringsOf(props.strings.domain, props.language === 'el' ? 'el' : 'en');
+    const amount = formatAmount(price.amount, price.currency, words.locale);
     const shell = useShell();
     const writes = useOneWrite<Action>({ connect: words.text('form.wait'), check: words.text('status.check_wait'), remove: words.text('remove.wait') });
     const [typed, setTyped] = useState('');
@@ -162,7 +165,7 @@ export default function OwnDomain() {
 
                 {domain === null && !bought && (
                     <Section id="off" title={words.text('off.title')} wide>
-                        <p className="text-body">{words.text('off.what')}</p>
+                        <p className="text-body">{words.text('off.what', { amount })}</p>
                         <p className="text-body">{words.text('off.next')}</p>
                     </Section>
                 )}
@@ -187,6 +190,7 @@ export default function OwnDomain() {
                                 {(control) => <TextInput {...control} inputMode="url" autoCapitalize="none" spellCheck={false} autoComplete="off" maxLength={300} value={typed} onChange={(event) => setTyped(event.target.value)} />}
                             </Field>
                             <HelpLine>{words.text('form.site')}</HelpLine>
+                            <p className="admin-domain__price text-body">{words.text('form.price', { amount })}</p>
                             <div className="flex">
                                 <Button type="submit" variant="primary" className="admin-domain__connect" busy={writes.inFlight === 'connect'} busyLabel={words.text('form.connecting')}>
                                     {words.text('form.connect')}

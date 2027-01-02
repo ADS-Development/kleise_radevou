@@ -37,6 +37,7 @@ describe('the Own domain screen', () => {
             address: 'https://oldowl.kleise.test',
             bought: true,
             open: true,
+            price: { amount: 2500, currency: 'EUR' },
             domain: null,
             ...props,
         };
@@ -61,7 +62,7 @@ describe('the Own domain screen', () => {
 
     it('says what the add-on is where it is off, and offers no field', () => {
         open({ bought: false });
-        expect(text()).toContain(ADMIN_LINES_EN.domain.off.what);
+        expect(text()).toMatch(/costs \S*25\S* a month/);
         expect(document.querySelector('input')).toBeNull();
     });
 
@@ -73,6 +74,7 @@ describe('the Own domain screen', () => {
 
     it('sends the domain as typed', () => {
         open({});
+        expect(document.querySelector('.admin-domain__price')?.textContent).toContain('25');
         const input = document.querySelector('input');
         act(() => {
             Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, 'oldowl.gr');

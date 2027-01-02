@@ -1851,7 +1851,7 @@ export type DomainStrings = {
     address: { title: string; help: string };
     off: { title: string; what: string; next: string; stopped: string; inactive: string };
     closed: { what: string; next: string };
-    form: { title: string; label: string; help: string; site: string; connect: string; connecting: string; wait: string };
+    form: { title: string; price: string; label: string; help: string; site: string; connect: string; connecting: string; wait: string };
     status: { title: string; live: string; pending: string; failing: string; checked: string; open: string; check: string; checking: string; check_wait: string };
     problems: { record: string; certificate: string; forbidden: string; refused: string; unreachable: string; unknown: string };
     record: { title: string; help: string; type: string; name: string; target: string; copy_target: string; cloudflare: string; bare: string; share: string; instructions: string; copied: string; copy_failed: string };

@@ -4,7 +4,8 @@
  * The Own domain screen, GET /admin/settings/domain: connecting a domain the business bought to its
  * booking page, the one DNS record it asks for, where the connection stands, and the server's
  * refusals and flashes. :domain is the domain as bought, :host the address that opens the page,
- * :address the business's subdomain, :name and :target the two halves of the DNS record.
+ * :address the business's subdomain, :amount the add-on's price, :name and :target the two halves of
+ * the DNS record.
  */
 
 return [
@@ -19,7 +20,7 @@ return [
     ],
     'off' => [
         'title' => 'Own domain',
-        'what' => 'Connecting your own domain is an extra that is charged separately.',
+        'what' => 'Connecting your own domain is an extra that costs :amount a month.',
         'next' => 'To switch it on, write to us from Help.',
         'stopped' => 'The own domain extra is off, so :host leads to :address.',
         'inactive' => 'Your subscription is not active, so :host leads to :address.',
@@ -30,6 +31,7 @@ return [
     ],
     'form' => [
         'title' => 'Connect your domain',
+        'price' => 'The own domain extra costs :amount a month.',
         'label' => 'Your domain',
         'help' => 'For example mybusiness.com. Your page will open at www.mybusiness.com.',
         'site' => 'Is there another website on this domain already? Write a different name in front, for example book.mybusiness.com, so that the site stays as it is.',

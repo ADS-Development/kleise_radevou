@@ -16,6 +16,10 @@ return [
 
     'provider' => env('OWN_DOMAINS_PROVIDER', ''),
 
+    // What the add-on costs a month, in minor units, as the Own domain screen shows it. It must agree
+    // with what is charged, which nothing here can check.
+    'price' => ['amount' => 2500, 'currency' => 'EUR'],
+
     'cloudflare' => [
         'zone' => env('CLOUDFLARE_ZONE_ID'),
         // A token for this zone alone with SSL and Certificates: Edit, and nothing more.
