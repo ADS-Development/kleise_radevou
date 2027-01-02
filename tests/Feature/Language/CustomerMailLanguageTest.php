@@ -94,7 +94,7 @@ function cmlStartOf(string $uuid): string
     $start = DB::table('tenant_luna.booking_items', 'item')->join('tenant_luna.bookings as booking', 'booking.id', '=', 'item.booking_id')->where('booking.uuid', $uuid)->orderBy('item.sort')->value('item.start_utc');
     assert(is_string($start));
 
-    return SqlText::instant(new DateTimeImmutable($start));
+    return SqlText::instant(SqlText::readInstant($start));
 }
 
 /** The reason the business typed for the closure that cancelled a booking. */
