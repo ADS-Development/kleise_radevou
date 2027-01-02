@@ -9,11 +9,14 @@ use App\Billing\BillingNotice;
 use App\Billing\BillingProvider;
 use App\Billing\Checkout;
 use App\Billing\NoticeKind;
+use App\Billing\PaidInvoice;
 use App\Billing\Plan;
 use App\Billing\SignatureRefused;
 use App\Billing\SnapshotItem;
 use App\Billing\SubscriptionSnapshot;
 use App\Billing\TaxId;
+use DateTimeImmutable;
+use DateTimeZone;
 use JsonException;
 use LogicException;
 use Throwable;
@@ -65,6 +68,9 @@ final class FakeBillingProvider implements BillingProvider
 
     /** What cancel throws instead of answering, once a test sets it: the provider refusing. */
     public ?Throwable $cancelFails = null;
+
+    /** @var array<string, PaidInvoice> what a notification's event id carries as its paid invoice */
+    public array $invoices = [];
 
     /** @var array<string, list<TaxId>|Throwable> what taxIds() answers or throws per customer */
     private array $taxIds = [];
@@ -125,9 +131,9 @@ final class FakeBillingProvider implements BillingProvider
         return $this;
     }
 
-    public function startCheckout(Plan $plan, ?string $customerId, string $email, string $successUrl, string $cancelUrl): Checkout
+    public function startCheckout(Plan $plan, ?string $customerId, string $email, string $successUrl, string $cancelUrl, ?DateTimeImmutable $firstCharge = null): Checkout
     {
-        $this->asked[] = ['startCheckout', ['plan' => $plan->key, 'price' => $plan->priceId, 'customer' => $customerId, 'email' => $email, 'success' => $successUrl, 'cancel' => $cancelUrl]];
+        $this->asked[] = ['startCheckout', ['plan' => $plan->key, 'price' => $plan->priceId, 'customer' => $customerId, 'email' => $email, 'success' => $successUrl, 'cancel' => $cancelUrl, 'first_charge' => $firstCharge?->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s')]];
         Checkpoint::reach(self::CHECKOUT);
 
         if ($this->checkoutFails !== null) {
@@ -245,6 +251,7 @@ final class FakeBillingProvider implements BillingProvider
             NoticeKind::from($notice['kind']),
             is_string($notice['customer'] ?? null) ? $notice['customer'] : null,
             is_string($notice['subscription'] ?? null) ? $notice['subscription'] : null,
+            $this->invoices[$notice['id']] ?? null,
         );
     }
 

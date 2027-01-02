@@ -306,6 +306,16 @@ it('sends every page of a signed-in user the bubble alone, and the panel\'s prop
     helpReload($this, helpUser(), 'help_thread')->assertJsonPath('props.help_thread', null);
 });
 
+it('answers about the plans while they are sold, and about the free account while they are not', function (bool $sold, string $shown, string $hidden) {
+    config(['billing.plans_sold' => $sold]);
+    $answers = helpReload($this, helpUser(), 'help_panel')->json('props.help_panel.answers');
+
+    expect(array_column(is_array($answers) ? $answers : [], 'key'))->toContain($shown)->not->toContain($hidden);
+})->with([
+    'sold' => [true, 'billing', 'cost'],
+    'free' => [false, 'cost', 'billing'],
+]);
+
 it('gives a support session no bubble and answers each of its help routes as a page that does not exist, before reading a body', function () {
     $uuid = helpOpen($this, helpUser());
     $now = app(Clock::class)->now();

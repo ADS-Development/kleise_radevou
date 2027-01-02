@@ -36,13 +36,15 @@ return [
     ],
 
     // The signup's verification link: the business and its address, the link, what it does and for
-    // how long, the trial it starts, and what to do if the reader did not sign up. The window is a
+    // how long, the trial it starts or that the account is free, and what to do if the reader did not sign up. The window is a
     // choice by the link's hours and the trial by its days, each :count from the code's constant.
     'verification' => [
         'subject' => 'Επιβεβαιώστε το email σας για να στήσετε τη σελίδα κρατήσεών σας',
         'confirm' => 'Επιβεβαιώστε το email σας για να στήσετε την επιχείρηση :business στη διεύθυνση :address. Ανοίξτε αυτόν τον σύνδεσμο:',
         'window' => '{1} Ανοίξτε τον μέσα σε μία ώρα. Αφού στηθεί η επιχείρησή σας, ο ίδιος σύνδεσμος ανοίγει τη σελίδα σύνδεσής σας.|[2,*] Ανοίξτε τον μέσα σε :count ώρες. Αφού στηθεί η επιχείρησή σας, ο ίδιος σύνδεσμος ανοίγει τη σελίδα σύνδεσής σας.',
         'trial' => '{1} Η δωρεάν δοκιμή μίας ημέρας ξεκινά όταν ανοίξετε τον σύνδεσμο, και δεν χρειάζεται κάρτα.|[2,*] Η δωρεάν δοκιμή :count ημερών ξεκινά όταν ανοίξετε τον σύνδεσμο, και δεν χρειάζεται κάρτα.',
+        // In place of trial while the plans are not sold, billing.plans_sold.
+        'free' => 'Ο λογαριασμός σας είναι δωρεάν, με όλες τις δυνατότητες και όσα μέλη ομάδας θέλετε. Δεν χρειάζεται κάρτα.',
         'ignore' => 'Αν δεν κάνατε εσείς την εγγραφή, αγνοήστε αυτό το email και δεν θα στηθεί τίποτα.',
         'reason' => 'Λάβατε αυτό το email επειδή αυτή η διεύθυνση χρησιμοποιήθηκε για εγγραφή στο :name.',
     ],
@@ -170,6 +172,8 @@ return [
     'welcome' => [
         'subject' => 'Καλώς ήρθατε στο :name: η επιχείρηση :business δημιουργήθηκε',
         'ready' => 'Η επιχείρηση :business δημιουργήθηκε. Η δωρεάν δοκιμή σας διαρκεί έως :end, με όλες τις δυνατότητες και χωρίς κάρτα.',
+        // In place of ready for an account with no end.
+        'ready_free' => 'Η επιχείρηση :business δημιουργήθηκε. Ο λογαριασμός σας είναι δωρεάν, με όλες τις δυνατότητες και όσα μέλη ομάδας θέλετε.',
         'sign_in' => 'Συνδεθείτε στο διαχειριστικό σας εδώ:',
         'page' => 'Η σελίδα κρατήσεών σας, η διεύθυνση που θα δώσετε στους πελάτες σας:',
         'steps' => 'Τρία βήματα για να ξεκινήσετε:',

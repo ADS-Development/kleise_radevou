@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Billing;
 
+use DateTimeImmutable;
+
 /**
  * The platform's billing provider, the one that charges tenants for this product. It is separate
  * from the payment port, the providers a tenant uses to charge their own customers: the two
@@ -19,8 +21,12 @@ interface BillingProvider
      * Start a hosted checkout selling the plan and hand back where to send the person. With no
      * customer given, the provider's customer is created first and named in the answer, so the
      * caller can record it before the person leaves and the first event finds its tenant.
+     *
+     * With a first charge given, an instant ahead, the subscription starts when the checkout is
+     * completed and charges nothing until then; the card is taken at the checkout all the same. A
+     * checkout completed after that instant charges at once. With none it always charges at once.
      */
-    public function startCheckout(Plan $plan, ?string $customerId, string $email, string $successUrl, string $cancelUrl): Checkout;
+    public function startCheckout(Plan $plan, ?string $customerId, string $email, string $successUrl, string $cancelUrl, ?DateTimeImmutable $firstCharge = null): Checkout;
 
     /**
      * Open the provider's hosted portal for a customer and hand back its URL.

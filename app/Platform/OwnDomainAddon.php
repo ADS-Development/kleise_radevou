@@ -12,8 +12,8 @@ use Illuminate\Database\DatabaseManager;
 
 /**
  * The console's switch of a tenant's own-domain add-on, the row and its audit row in one
- * transaction. Billing neither charges it nor knows of it, so the subscription sync never takes it
- * away. Off, a connected domain is kept and leads its visitors to the subdomain, so switching it
+ * transaction. It gives the add-on free of charge, apart from the one a business
+ * pays for itself (App\OwnDomain\DomainSubscriptions), which this never touches. Off, a connected domain is kept and leads its visitors to the subdomain, so switching it
  * on again brings it back. A switch already where it is asked to be writes nothing.
  */
 final readonly class OwnDomainAddon

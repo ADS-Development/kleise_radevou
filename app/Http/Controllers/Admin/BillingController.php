@@ -194,6 +194,12 @@ final readonly class BillingController
 
     public const string ON_ITS_WAY = 'admin/billing.checkout.on_its_way';
 
+    /** Above the control in a trial whose end is when the first charge is made (Resubscribe::firstCharge). */
+    public const string FIRST_CHARGE = 'admin/billing.checkout.first_charge';
+
+    /** Above the control always: what the payment page requires for the invoice. */
+    public const string INVOICE_DETAILS = 'admin/billing.checkout.invoice_details';
+
     public const string CHECKOUT_FAILED = 'admin/billing.flashes.checkout_failed';
 
     public const string CATALOGUE_UNREADABLE = 'admin/billing.plan.unreadable';
@@ -430,7 +436,8 @@ final readonly class BillingController
     /**
      * The checkout's control, offered in the three states the checkout serves
      * (Resubscribe::serves): its label, the on-its-way sentence while a recorded checkout is open,
-     * and either the plan its press posts or the plan choice it offers, never both. The way back
+     * the notes to read before the press, when a trial's first charge is made and what the payment
+     * page asks for the invoice, and either the plan its press posts or the plan choice it offers, never both. The way back
      * from a subscription posts the plan the row last carried where it is listed and the roster
      * allows it; a trial, a trial that ended unpaid, and a way back whose plan is unlisted or
      * refused offer the choice, each catalogue plan with its name and price as the plan card spells
@@ -440,7 +447,7 @@ final readonly class BillingController
      * already holding the cause.
      *
      * @param  Closure(): (list<Plan>|null)  $plans
-     * @return array{label: string, pending: string|null, plan: string|null, choice: list<array{plan: string, name: string, amount: int, currency: string, blocked: string|null}>|null}|null
+     * @return array{label: string, pending: string|null, notes: list<string>, plan: string|null, choice: list<array{plan: string, name: string, amount: int, currency: string, blocked: string|null}>|null}|null
      */
     private function resubscribeOf(Tenant $tenant, SubscriptionState $state, ?SubscriptionRow $row, Closure $plans): ?array
     {
@@ -469,6 +476,10 @@ final readonly class BillingController
                 default => self::SUBSCRIBE_AGAIN,
             }),
             'pending' => $open ? AdminLines::line(self::ON_ITS_WAY) : null,
+            'notes' => [
+                ...($this->resubscribe->firstCharge($tenant) === null ? [] : [AdminLines::line(self::FIRST_CHARGE)]),
+                AdminLines::line(self::INVOICE_DETAILS),
+            ],
             'plan' => $posts,
             'choice' => $posts !== null ? null : array_map(fn (Plan $plan): array => [
                 'plan' => $plan->key,

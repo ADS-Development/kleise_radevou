@@ -147,7 +147,7 @@ const PLAN_NAMES: PlanName[] = [
 const LINKS: TenantLinks = { hosted_page: 'http://luna.localhost/', sign_in: 'http://luna.localhost/admin/login', audit: '/audit?tenant=luna' };
 
 function propsWith(tenant: TenantDetail, features: TenantFeatures = null, sessions: OpenSupportSession[] = []): Record<string, unknown> {
-    return { flash: null, operator: 'Pat Operator', errors: {}, nav: [], zone: 'Europe/Athens', tenant, plan_names: PLAN_NAMES, links: LINKS, features, own_domain: { bought: false, host: null, status: null, problem: null, checked: null }, support_sessions: sessions };
+    return { flash: null, operator: 'Pat Operator', errors: {}, nav: [], zone: 'Europe/Athens', tenant, plan_names: PLAN_NAMES, links: LINKS, features, own_domain: { given: false, payment: null, host: null, status: null, problem: null, checked: null }, support_sessions: sessions };
 }
 
 let view: Mounted;

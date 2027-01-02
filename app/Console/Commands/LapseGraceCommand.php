@@ -8,6 +8,7 @@ use App\Billing\SubscriptionSync;
 use App\Billing\TrialDeadlines;
 use App\Notifications\AccountClosing;
 use Illuminate\Console\Command;
+use Illuminate\Container\Attributes\Config;
 
 /**
  * Grace running out: every tenant in grace whose window has ended is lapsed to past_due by the
@@ -18,6 +19,9 @@ use Illuminate\Console\Command;
  * ago is closed, and its owners are sent the closing email through the platform's seam once that
  * statement has committed.
  *
+ * While the plans are not sold (billing.plans_sold) every account is free and this does nothing, so
+ * one still in the shape of the time they were is neither frozen nor closed over a payment.
+ *
  * A lapsed tenant loses configuration writes and nothing else, and a closing one keeps answering
  * as it did. Nothing here touches a booking, and nothing here drops anything.
  */
@@ -27,8 +31,14 @@ final class LapseGraceCommand extends Command
 
     protected $description = 'Lapse every tenant whose grace window has run out and end every trial whose end has passed, freezing their configuration writes, and close every account thirty days past a trial nobody paid for. Scheduled every hour.';
 
-    public function handle(SubscriptionSync $sync, TrialDeadlines $deadlines, AccountClosing $closing): int
+    public function handle(SubscriptionSync $sync, TrialDeadlines $deadlines, AccountClosing $closing, #[Config('billing.plans_sold')] bool $plansSold): int
     {
+        if (! $plansSold) {
+            $this->info('The plans are not sold: nothing is lapsed, ended or closed.');
+
+            return self::SUCCESS;
+        }
+
         $lapsed = $sync->lapseExpired();
 
         $this->info(sprintf('Lapsed %d tenant%s.', $lapsed, $lapsed === 1 ? '' : 's'));

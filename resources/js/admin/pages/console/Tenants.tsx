@@ -11,10 +11,10 @@ import { Field } from '@/components/ui/field';
 import { TextInput } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Table, TableBody, TableHead, TableRow, Td, Th } from '@/components/ui/table';
-import type { TenantClock } from '@/lib/format';
 import { keepTyped, useAnsweredBar, usePartialRead } from '@/lib/partial-read';
 import { cn } from '@/lib/utils';
 import type { ConsoleProps } from '@/types';
+import { consoleClock, WEEK_START } from './clock';
 import { NO_PLAN, PLAN_WORDS, type PlanName, planWord, STATE_WORDS, STATUS_WORDS, type SubscriptionState, type TenantPlan, type TenantStatus } from './vocabulary';
 
 /*
@@ -80,14 +80,6 @@ const NEW_TENANT_PATH = '/tenants/new';
 const NEW_TENANT = 'New tenant';
 
 const NO_FILTERS: TenantFilters = { search: '', status: '', state: '', plan: '', from: '', to: '' };
-
-/** The console's clock for its date fields: the zone the server shares, and the house's spellings. */
-function consoleClock(zone: string): TenantClock {
-    return { timezone: zone, dateFormat: 'd/m/Y', timeFormat: 'H:i' };
-}
-
-/** The console's week, which no setting moves, starts on a Monday. */
-const WEEK_START = 1;
 
 /** What the plan filter offers, in the vocabulary's order: trial and free, the catalogue's plans by name, then unlisted. */
 function planChoices(names: PlanName[]): Record<string, string> {
