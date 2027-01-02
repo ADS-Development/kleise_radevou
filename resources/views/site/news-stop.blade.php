@@ -6,12 +6,12 @@
 
 @section('main')
 @if ($stopped)
-        <h1 class="text-3xl font-bold tracking-tight">{{ __('news.stopped.heading') }}</h1>
-        <p class="site-news-stopped mt-4 max-w-2xl text-lg text-brand-muted" role="status">{{ __('news.stopped.body') }}</p>
+        <h1 class="site-title">{{ __('news.stopped.heading') }}</h1>
+        <p class="site-news-stopped site-lead mt-5 max-w-2xl" role="status">{{ __('news.stopped.body') }}</p>
         <p class="mt-8"><a href="{{ $home }}" class="site-button">{{ __('news.stopped.home') }}</a></p>
 @else
-        <h1 class="text-3xl font-bold tracking-tight">{{ __('news.heading') }}</h1>
-        <p class="mt-4 max-w-2xl text-lg text-brand-muted">{{ __('news.body') }}</p>
+        <h1 class="site-title">{{ __('news.heading') }}</h1>
+        <p class="site-lead mt-5 max-w-2xl">{{ __('news.body') }}</p>
         <form method="post" action="{{ $action }}" class="site-news-stop mt-8">
             <button type="submit" class="site-button">{{ __('news.stop') }}</button>
         </form>

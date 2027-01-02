@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The contact page, at /contact and /el/contact: the name, the email address and the message,
+ * The contact page, at /contact and /en/contact: the name, the email address and the message,
  * the trap a person never fills, and Turnstile's widget while both its keys are set, every
  * sentence from contact.php in the page's language. The page keeps the session, for the
  * cross-site token, the flash and the errors.

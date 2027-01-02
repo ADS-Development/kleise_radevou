@@ -10,6 +10,7 @@ use App\Http\Controllers\PlatformWebhookController;
 use App\Http\Controllers\Site\ContactController;
 use App\Http\Controllers\Site\FaqController;
 use App\Http\Controllers\Site\FeaturesController;
+use App\Http\Controllers\Site\FormerAddressController;
 use App\Http\Controllers\Site\HomeController;
 use App\Http\Controllers\Site\LegalController;
 use App\Http\Controllers\Site\NewsStopController;
@@ -24,6 +25,7 @@ use App\Http\Middleware\RequiresBillingSignature;
 use App\Http\Middleware\RequiresPaymentSignature;
 use App\Http\Middleware\RequiresPlatformSignature;
 use App\Site\SignupLinks;
+use App\Site\SiteLanguage;
 use App\Site\SitePages;
 use App\Site\SiteRoutes;
 use App\Site\Vertical;
@@ -104,7 +106,7 @@ Route::post('/webhooks/{provider}', PlatformWebhookController::class)
     ->name('webhooks.platform');
 
 /*
- * The marketing site: server-rendered pages in English at the root and in Greek under /el, each
+ * The marketing site: server-rendered pages in Greek at the root and in English under /en, each
  * page registered by SiteRoutes as two routes, the English one named for the page and the Greek
  * one el., each declaring public on the route and setting its locale, and running without the
  * session. The registry reads the pages back from the router, so a page added here is in the nav,
@@ -158,8 +160,8 @@ SiteRoutes::form('/contact', [ContactController::class, 'show'], [ContactControl
  * signup's strings. There is no JSON endpoint here; the pending page polls by partial reload, and
  * the verification link is a plain GET from the owner's mail.
  *
- * Each route is registered in both languages through SiteRoutes, English and its Greek twin under
- * /el named el., each declaring its own access, never the group: all are public, anyone signing
+ * Each route is registered in both languages through SiteRoutes, English under /en and its
+ * Greek twin at the root named el., each declaring its own access, never the group: all are public, anyone signing
  * up. Each carries its locale, the language the row keeps and every sentence is read in. The two
  * POSTs, the form and the pending page's resend, share a limit of their own across both
  * languages, as many a minute per address as the sign-in POST, and answer past it with the form
@@ -222,6 +224,17 @@ foreach ([...SiteRoutes::twin('GET', '/news/stop/{user}', [NewsStopController::c
  * from the same registry.
  */
 Route::get('/sitemap.xml', SitemapController::class)->middleware(PublicRoute::NAME)->withoutMiddleware(SiteRoutes::SESSION)->name('site.sitemap');
+
+/*
+ * The Greek pages' former addresses, from when English stood at the root: each goes to its page for
+ * good, its query kept, so a link in an old mail or a search result still opens. Public and without
+ * the session, since a verification link's token is among them.
+ */
+Route::get('/'.SiteLanguage::FORMER_GREEK_PREFIX.'/{path?}', FormerAddressController::class)
+    ->where('path', '.*')
+    ->middleware(PublicRoute::NAME)
+    ->withoutMiddleware(SiteRoutes::SESSION)
+    ->name('former-address');
 
 /*
  * Last: any other GET path on this host is the site's 404 in the path's language, but the

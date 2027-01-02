@@ -65,6 +65,9 @@ const strings: SignupStrings = {
     form: {
         title: 'Sign up',
         heading: 'Start your booking page',
+        business_group: 'The business',
+        owner_group: 'The account',
+        more: 'Clock :timezone, money :currency',
         slug: 'Your address',
         slug_example: 'your-name',
         slug_final: 'It cannot change',
@@ -81,6 +84,7 @@ const strings: SignupStrings = {
         owner_name: 'Your name',
         owner_email: 'Your email',
         password: 'Password',
+        password_help: 'Twelve characters or more.',
         terms: 'terms-sentence <terms>terms-text</terms> then <privacy>privacy-text</privacy>',
         marketing: 'news-sentence',
         check: 'Anti-spam check',
@@ -198,7 +202,8 @@ describe('SignupForm', () => {
         const labels = [...host.querySelectorAll('label')].map((label) => label.textContent);
         const options = [...host.querySelectorAll<HTMLOptionElement>('option')].map((option) => option.textContent);
 
-        expect(labels).toEqual(['[form.slug]', '[form.name]', '[form.tax_id]', '[form.category]', '[form.timezone]', '[form.currency]', '[form.owner_name]', '[form.owner_email]', '[form.password]', '[form.terms terms-link privacy-link]', '[form.marketing]']);
+        expect(labels).toEqual(['[form.name]', '[form.slug]', '[form.category]', '[form.tax_id]', '[form.timezone]', '[form.currency]', '[form.owner_name]', '[form.owner_email]', '[form.password]', '[form.terms terms-link privacy-link]', '[form.marketing]']);
+        expect([...host.querySelectorAll('legend, summary')].map((part) => part.textContent)).toEqual(['[form.business_group]', '[form.more]', '[form.owner_group]']);
         expect(options).toContain('[form.category_placeholder]');
         expect(options).toContain('[form.timezone_placeholder]');
         expect(text).toContain('[form.slug_example].kleiseradevou.gr');
@@ -217,6 +222,7 @@ describe('SignupForm', () => {
         render({ errors: { slug: 'That subdomain name is reserved.', category: 'Choose the kind of business from the list.' }, refusal: 'This link has expired. Please sign up again.' });
 
         expect(host.querySelector('#signup-slug')?.getAttribute('aria-invalid')).toBe('true');
+        expect(host.textContent).toContain('luna.kleiseradevou.gr. ');
         expect(host.querySelector('#signup-category')?.getAttribute('aria-invalid')).toBe('true');
         expect(host.textContent).toContain('Choose the kind of business from the list.');
         expect(host.querySelector('.admin-signup-problem')?.textContent).toBe('This link has expired. Please sign up again.');
@@ -290,6 +296,59 @@ describe('SignupForm', () => {
         });
 
         expect(currency?.value).toBe('USD');
+    });
+
+    it('suggests the address from the name as it is typed, until the person writes one of their own', () => {
+        const typed: SignupData[] = [];
+        function Typed() {
+            const [held, setHeld] = useState({ ...data, slug: '' });
+            typed.push(held);
+
+            return (
+                <SignupForm
+                    data={held}
+                    strings={strings}
+                    categories={categories}
+                    timezones={[]}
+                    centralHost="kleiseradevou.gr"
+                    taxCheck={false}
+                    legal={LEGAL}
+                    refusal={null}
+                    turnstile={null}
+                    attempt={0}
+                    errors={{}}
+                    processing={false}
+                    onChange={(field, value) => setHeld((was) => ({ ...was, [field]: value }))}
+                    onSubmit={() => {}}
+                />
+            );
+        }
+        const type = (field: string, value: string) =>
+            act(() => {
+                const input = host.querySelector<HTMLInputElement>(`#signup-${field}`);
+                Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+                input?.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+
+        act(() => root.render(<Typed />));
+        type('name', 'Luna');
+        type('name', 'Luna Hair');
+        expect(typed.at(-1)).toMatchObject({ name: 'Luna Hair', slug: 'luna-hair' });
+
+        type('slug', 'luna');
+        type('name', 'Luna Hair Studio');
+        expect(typed.at(-1)).toMatchObject({ name: 'Luna Hair Studio', slug: 'luna' });
+    });
+
+    it('folds the time zone and the currency under one line that says them, open where either is refused', () => {
+        render();
+        const fold = () => host.querySelector<HTMLDetailsElement>('.admin-signup-more');
+        expect(fold()?.open).toBe(false);
+        expect(fold()?.querySelector('summary')?.textContent).toBe('Clock Europe/Athens, money EUR');
+
+        render({ errors: { currency: 'Three letters.' } });
+        expect(fold()?.open).toBe(true);
+        expect(document.activeElement).toBe(host.querySelector('#signup-currency'));
     });
 
     it('shows the limit refusal and a busy button while the answer is on its way', () => {

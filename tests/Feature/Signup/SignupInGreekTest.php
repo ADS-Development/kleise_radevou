@@ -22,11 +22,11 @@ use Tests\TestCase;
 pest()->use(RefreshDatabase::class);
 
 /*
- * The signup in Greek as a feature walk: POST /el/signup reserves a row with locale el, the
- * recorded verification message carries the link under /el, its click builds the trial and sends
- * on to the pending page under /el and then to the sign-in page, and each page on the way answers
+ * The signup in Greek as a feature walk: POST /signup reserves a row with locale el, the
+ * recorded verification message carries the link at the root, its click builds the trial and sends
+ * on to the pending page at the root and then to the sign-in page, and each page on the way answers
  * lang/el's strings, read through the translator with the locale named, never spelled here; the
- * English path unchanged beside it. Around the walk: a Greek refusal, a dead link under /el, a
+ * English path unchanged beside it. Around the walk: a Greek refusal, a dead link at the root, a
  * resend across the two languages, the one signup count the four POSTs draw on, and the frame's
  * language and switch on every signup page. The row's language is the route's, and the link, the
  * click and the resend follow the row; a 410 and a 429 answer in their path's language.
@@ -100,20 +100,20 @@ function greekFrame(mixed $response): array
     ];
 }
 
-it('completes a signup in Greek: the row reserved with locale el, the link under /el, its click building the trial and sending on to the Greek pending page and then to sign-in, each page in lang/el\'s strings', function () {
+it('completes a signup in Greek: the row reserved with locale el, the link at the root, its click building the trial and sending on to the Greek pending page and then to sign-in, each page in lang/el\'s strings', function () {
     $seam = greekSeam();
 
-    $this->get(centralUrl('/el/signup'))
+    $this->get(centralUrl('/signup'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('signup/Signup')
             ->where('language', 'el')
             ->where('strings', centralStrings(SiteLanguage::Greek))
-            ->where('action', '/el/signup')
+            ->where('action', '/signup')
             ->where('refusal', null)
             ->where('brand', ['name' => siteName()]));
 
-    $this->post(centralUrl('/el/signup'), signupForm())
-        ->assertRedirect(centralUrl('/el/signup/luna/pending'))
+    $this->post(centralUrl('/signup'), signupForm())
+        ->assertRedirect(centralUrl('/signup/luna/pending'))
         ->assertCookie(SignupHolder::COOKIE, 'luna');
 
     $row = (array) DB::selectOne("select status, locale, category from tenants where slug = 'luna'");
@@ -123,12 +123,12 @@ it('completes a signup in Greek: the row reserved with locale el, the link under
     expect($row)->toBe(['status' => 'provisioning', 'locale' => 'el', 'category' => 'hair_salon'])
         ->and($seam->sent)->toHaveCount(1)
         ->and($message->toAddress)->toBe('owner@luna.example')
-        ->and($message->body)->toContain(centralUrl('/el/signup/verify/'))
-        ->and($message->body)->not->toContain(centralUrl('/signup/verify/'));
+        ->and($message->body)->toContain(centralUrl('/signup/verify/'))
+        ->and($message->body)->not->toContain(centralUrl('/en/signup/verify/'));
 
     $token = greekToken($seam, SiteLanguage::Greek);
 
-    $this->withCookie(SignupHolder::COOKIE, 'luna')->get(centralUrl('/el/signup/luna/pending'))
+    $this->withCookie(SignupHolder::COOKIE, 'luna')->get(centralUrl('/signup/luna/pending'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('signup/Pending')
             ->where('language', 'el')
@@ -136,12 +136,12 @@ it('completes a signup in Greek: the row reserved with locale el, the link under
             ->where('verified', false)
             ->where('business', 'Luna Studio')
             ->where('email', 'owner@luna.example')
-            ->where('resend', '/el/signup/luna/resend')
+            ->where('resend', '/signup/luna/resend')
             ->where('status', 'provisioning'));
 
     app()->instance(Clock::class, FixedClock::at('2026-10-09 10:00:00'));
 
-    $this->get(centralUrl('/el/signup/verify/'.$token))->assertRedirect(centralUrl('/el/signup/luna/pending'));
+    $this->get(centralUrl('/signup/verify/'.$token))->assertRedirect(centralUrl('/signup/luna/pending'));
 
     $built = (array) DB::selectOne("select status, subscription_state, locale from tenants where slug = 'luna'");
 
@@ -150,8 +150,8 @@ it('completes a signup in Greek: the row reserved with locale el, the link under
         ->and(DB::table('users')->where('email', 'owner@luna.example')->whereNotNull('email_verified_at')->count())->toBe(1)
         ->and(billingFake()->asked)->toBe([]);
 
-    $this->get(centralUrl('/el/signup/luna/pending'))->assertRedirect(tenantUrl('luna', '/admin/login'));
-    $this->get(centralUrl('/el/signup/verify/'.$token))->assertRedirect(tenantUrl('luna', '/admin/login'));
+    $this->get(centralUrl('/signup/luna/pending'))->assertRedirect(tenantUrl('luna', '/admin/login'));
+    $this->get(centralUrl('/signup/verify/'.$token))->assertRedirect(tenantUrl('luna', '/admin/login'));
 });
 
 it('welcomes a Greek row\'s owner in Greek: the welcome\'s words from lang/el through the translator in both parts, the trial\'s end spelled by the formatter in Greek in the tenant\'s clock, the offer naming the configured address, the document in Greek', function () {
@@ -171,7 +171,7 @@ it('welcomes a Greek row\'s owner in Greek: the welcome\'s words from lang/el th
     $formatter = new IntlDateFormatter('el', IntlDateFormatter::FULL, IntlDateFormatter::NONE, 'Europe/Athens', IntlDateFormatter::GREGORIAN, 'EEEE d MMMM y');
     $end = siteSentence('mail.time.instant', SiteLanguage::Greek, ['date' => (string) $formatter->format(new DateTimeImmutable('2026-10-16 09:00:00', new DateTimeZone('UTC'))), 'time' => '12:00']);
 
-    $this->get(centralUrl('/el/signup/verify/'.$token))->assertRedirect(centralUrl('/el/signup/luna/pending'));
+    $this->get(centralUrl('/signup/verify/'.$token))->assertRedirect(centralUrl('/signup/luna/pending'));
 
     $welcome = $seam->sent[1] ?? null;
     assert($welcome !== null);
@@ -194,21 +194,21 @@ it('welcomes a Greek row\'s owner in Greek: the welcome\'s words from lang/el th
         ->and($welcome->html)->toContain(siteSentence('mail.welcome.reason', SiteLanguage::Greek, ['business' => 'Luna Studio']));
 });
 
-it('leaves the English signup as it was beside the Greek one: locale en, the link under /signup, the pages in lang/en\'s strings', function () {
+it('leaves the English signup as it was beside the Greek one: locale en, the link under /en, the pages in lang/en\'s strings', function () {
     $seam = greekSeam();
 
-    $this->get(centralUrl('/signup'))
-        ->assertInertia(fn (Assert $page) => $page->component('signup/Signup')->where('language', 'en')->where('strings', centralStrings(SiteLanguage::English))->where('action', '/signup'));
+    $this->get(centralUrl('/en/signup'))
+        ->assertInertia(fn (Assert $page) => $page->component('signup/Signup')->where('language', 'en')->where('strings', centralStrings(SiteLanguage::English))->where('action', '/en/signup'));
 
     $token = greekSignedUp($this, $seam, SiteLanguage::English);
 
     expect(DB::table('tenants')->where('slug', 'luna')->value('locale'))->toBe('en')
-        ->and($seam->lastLink())->toBe(centralUrl('/signup/verify/'.$token));
+        ->and($seam->lastLink())->toBe(centralUrl('/en/signup/verify/'.$token));
 
-    $this->get(centralUrl('/signup/luna/pending'))
-        ->assertInertia(fn (Assert $page) => $page->component('signup/Pending')->where('language', 'en')->where('strings', centralStrings(SiteLanguage::English))->where('resend', '/signup/luna/resend'));
+    $this->get(centralUrl('/en/signup/luna/pending'))
+        ->assertInertia(fn (Assert $page) => $page->component('signup/Pending')->where('language', 'en')->where('strings', centralStrings(SiteLanguage::English))->where('resend', '/en/signup/luna/resend'));
 
-    $this->get(centralUrl('/signup/verify/'.$token))->assertRedirect(centralUrl('/signup/luna/pending'));
+    $this->get(centralUrl('/en/signup/verify/'.$token))->assertRedirect(centralUrl('/en/signup/luna/pending'));
 
     expect(DB::table('tenants')->where('slug', 'luna')->value('status'))->toBe('active');
 });
@@ -224,8 +224,8 @@ it('writes the signup\'s language on the row from the provisioner\'s two paths, 
 });
 
 it('refuses a Greek form on its field with the Greek file\'s sentence and sends the person back to the Greek form, {case}', function (string $slug, string $name, string $field, string $key) {
-    $this->from(centralUrl('/el/signup'))->post(centralUrl('/el/signup'), signupForm(['slug' => $slug, 'name' => $name]))
-        ->assertRedirect(centralUrl('/el/signup'))
+    $this->from(centralUrl('/signup'))->post(centralUrl('/signup'), signupForm(['slug' => $slug, 'name' => $name]))
+        ->assertRedirect(centralUrl('/signup'))
         ->assertSessionHasErrors([$field => signupSentence($key, SiteLanguage::Greek)]);
 
     expect(DB::table('tenants')->count())->toBe(0);
@@ -234,40 +234,40 @@ it('refuses a Greek form on its field with the Greek file\'s sentence and sends 
     'a reserved slug' => ['api', 'Luna Studio', 'slug', 'errors.slug.reserved'],
 ]);
 
-it('answers a dead link under /el with the form at 410 in Greek, building nothing: {case}', function (string $path) {
+it('answers a dead link at the root with the form at 410 in Greek, building nothing: {case}', function (string $path) {
     $this->get(centralUrl($path))
         ->assertStatus(410)
         ->assertInertia(fn (Assert $page) => $page->component('signup/Signup')
             ->where('language', 'el')
             ->where('refusal', signupSentence('expired', SiteLanguage::Greek))
             ->where('strings', centralStrings(SiteLanguage::Greek))
-            ->where('action', '/el/signup')
+            ->where('action', '/signup')
             ->where('brand', ['name' => siteName()]));
 
     expect(DB::table('tenants')->count())->toBe(0);
 })->with([
-    'an unknown token' => ['/el/signup/verify/'.str_repeat('ab', 32)],
-    'a malformed token' => ['/el/signup/verify/not-a-token'],
+    'an unknown token' => ['/signup/verify/'.str_repeat('ab', 32)],
+    'a malformed token' => ['/signup/verify/not-a-token'],
 ]);
 
 it('sends a live Greek link clicked under the English path on to the Greek pending page, the row\'s language', function () {
     $seam = greekSeam();
     $token = greekSignedUp($this, $seam, SiteLanguage::Greek);
 
-    $this->get(centralUrl('/signup/verify/'.$token))->assertRedirect(centralUrl('/el/signup/luna/pending'));
+    $this->get(centralUrl('/en/signup/verify/'.$token))->assertRedirect(centralUrl('/signup/luna/pending'));
 
     expect(DB::table('tenants')->where('slug', 'luna')->value('status'))->toBe('active');
 });
 
-it('answers a Greek signup\'s expired link in the path\'s language, Greek under /el and English under /signup, building nothing', function () {
+it('answers a Greek signup\'s expired link in the path\'s language, Greek at the root and English under /en, building nothing', function () {
     $seam = greekSeam();
     $expired = greekSignedUp($this, $seam, SiteLanguage::Greek);
     app()->instance(Clock::class, FixedClock::at('2026-10-10 09:00:00'));
 
-    $this->get(centralUrl('/el/signup/verify/'.$expired))->assertStatus(410)
-        ->assertInertia(fn (Assert $page) => $page->where('language', 'el')->where('refusal', signupSentence('expired', SiteLanguage::Greek))->where('action', '/el/signup'));
     $this->get(centralUrl('/signup/verify/'.$expired))->assertStatus(410)
-        ->assertInertia(fn (Assert $page) => $page->where('language', 'en')->where('refusal', signupSentence('expired', SiteLanguage::English))->where('action', '/signup'));
+        ->assertInertia(fn (Assert $page) => $page->where('language', 'el')->where('refusal', signupSentence('expired', SiteLanguage::Greek))->where('action', '/signup'));
+    $this->get(centralUrl('/en/signup/verify/'.$expired))->assertStatus(410)
+        ->assertInertia(fn (Assert $page) => $page->where('language', 'en')->where('refusal', signupSentence('expired', SiteLanguage::English))->where('action', '/en/signup'));
 
     expect(DB::table('tenants')->where('slug', 'luna')->value('status'))->toBe('provisioning')
         ->and(DB::table('pg_namespace')->where('nspname', 'tenant_luna')->exists())->toBeFalse();
@@ -301,8 +301,8 @@ it('sends a resend that found no waiting row on to the pending page in the path\
     $arrange($this, $seam);
     $sent = count($seam->sent);
 
-    $this->post(centralUrl('/el/signup/'.$slug.'/resend'))
-        ->assertRedirect(centralUrl('/el/signup/'.$slug.'/pending'))
+    $this->post(centralUrl('/signup/'.$slug.'/resend'))
+        ->assertRedirect(centralUrl('/signup/'.$slug.'/pending'))
         ->assertSessionHas('flash', ['kind' => 'success', 'message' => signupSentence('resent', SiteLanguage::Greek)]);
 
     expect($seam->sent)->toHaveCount($sent);
@@ -310,7 +310,7 @@ it('sends a resend that found no waiting row on to the pending page in the path\
     'a slug no signup holds' => [fn () => null, 'nobody'],
     'a malformed slug' => [fn () => null, 'bad_slug'],
     'an English row already built' => [function (TestCase $test, RecordingPlatformMessages $seam): void {
-        $test->get(centralUrl('/signup/verify/'.greekSignedUp($test, $seam, SiteLanguage::English)))->assertRedirect();
+        $test->get(centralUrl('/en/signup/verify/'.greekSignedUp($test, $seam, SiteLanguage::English)))->assertRedirect();
     }, 'luna'],
 ]);
 
@@ -318,22 +318,22 @@ it('counts both languages\' POSTs on the one signup limit, the eleventh refused 
     greekSeam();
 
     for ($i = 0; $i < 5; $i++) {
-        $this->post(centralUrl('/signup'), signupForm(['slug' => 'luna-en-'.$i, 'owner_email' => 'en'.$i.'@luna.example']))->assertRedirect();
-        $this->post(centralUrl('/el/signup'), signupForm(['slug' => 'luna-el-'.$i, 'owner_email' => 'el'.$i.'@luna.example']))->assertRedirect();
+        $this->post(centralUrl('/en/signup'), signupForm(['slug' => 'luna-en-'.$i, 'owner_email' => 'en'.$i.'@luna.example']))->assertRedirect();
+        $this->post(centralUrl('/signup'), signupForm(['slug' => 'luna-el-'.$i, 'owner_email' => 'el'.$i.'@luna.example']))->assertRedirect();
     }
 
-    $this->post(centralUrl('/el/signup'), signupForm())
+    $this->post(centralUrl('/signup'), signupForm())
         ->assertStatus(429)
         ->assertInertia(fn (Assert $page) => $page->component('signup/Signup')
             ->where('language', 'el')
             ->where('refusal', signupSentence('too_many', SiteLanguage::Greek))
             ->where('strings', centralStrings(SiteLanguage::Greek))
-            ->where('action', '/el/signup')
+            ->where('action', '/signup')
             ->where('brand', ['name' => siteName()]));
-    $this->post(centralUrl('/signup'), signupForm())
+    $this->post(centralUrl('/en/signup'), signupForm())
         ->assertStatus(429)
-        ->assertInertia(fn (Assert $page) => $page->where('language', 'en')->where('refusal', signupSentence('too_many', SiteLanguage::English))->where('action', '/signup'));
-    $this->post(centralUrl('/el/signup/luna-el-0/resend'))
+        ->assertInertia(fn (Assert $page) => $page->where('language', 'en')->where('refusal', signupSentence('too_many', SiteLanguage::English))->where('action', '/en/signup'));
+    $this->post(centralUrl('/signup/luna-el-0/resend'))
         ->assertStatus(429)
         ->assertInertia(fn (Assert $page) => $page->where('language', 'el')->where('refusal', signupSentence('too_many', SiteLanguage::Greek)));
 
@@ -352,43 +352,43 @@ it('frames every signup page in the site\'s header and footer in the path\'s lan
         ->and($frame['label'])->toBe(__('site.language', [], $other->value))
         ->and($frame['nav'])->toBe(siteSentence('site.pages.features', SiteLanguage::from($lang)));
 })->with([
-    'the Greek form' => [fn (TestCase $test) => $test->get(centralUrl('/el/signup'))->assertOk(), 'el', '/signup'],
-    'the English form' => [fn (TestCase $test) => $test->get(centralUrl('/signup'))->assertOk(), 'en', '/el/signup'],
+    'the Greek form' => [fn (TestCase $test) => $test->get(centralUrl('/signup'))->assertOk(), 'el', '/en/signup'],
+    'the English form' => [fn (TestCase $test) => $test->get(centralUrl('/en/signup'))->assertOk(), 'en', '/signup'],
     'the Greek pending page, its slug kept' => [function (TestCase $test) {
-        $test->post(centralUrl('/el/signup'), signupForm())->assertRedirect();
-
-        return $test->get(centralUrl('/el/signup/luna/pending'))->assertOk();
-    }, 'el', '/signup/luna/pending'],
-    'the English pending page of a Greek row' => [function (TestCase $test) {
-        $test->post(centralUrl('/el/signup'), signupForm())->assertRedirect();
+        $test->post(centralUrl('/signup'), signupForm())->assertRedirect();
 
         return $test->get(centralUrl('/signup/luna/pending'))->assertOk();
-    }, 'en', '/el/signup/luna/pending'],
-    'a dead link under /el' => [fn (TestCase $test) => $test->get(centralUrl('/el/signup/verify/'.str_repeat('ab', 32)))->assertStatus(410), 'el', '/signup/verify/'.str_repeat('ab', 32)],
-    'a dead link in English' => [fn (TestCase $test) => $test->get(centralUrl('/signup/verify/'.str_repeat('cd', 32)))->assertStatus(410), 'en', '/el/signup/verify/'.str_repeat('cd', 32)],
-    'a malformed link in English' => [fn (TestCase $test) => $test->get(centralUrl('/signup/verify/not-a-token'))->assertStatus(410), 'en', '/el/signup/verify/not-a-token'],
-    'a malformed link under /el' => [fn (TestCase $test) => $test->get(centralUrl('/el/signup/verify/not-a-token'))->assertStatus(410), 'el', '/signup/verify/not-a-token'],
+    }, 'el', '/en/signup/luna/pending'],
+    'the English pending page of a Greek row' => [function (TestCase $test) {
+        $test->post(centralUrl('/signup'), signupForm())->assertRedirect();
+
+        return $test->get(centralUrl('/en/signup/luna/pending'))->assertOk();
+    }, 'en', '/signup/luna/pending'],
+    'a dead link at the root' => [fn (TestCase $test) => $test->get(centralUrl('/signup/verify/'.str_repeat('ab', 32)))->assertStatus(410), 'el', '/en/signup/verify/'.str_repeat('ab', 32)],
+    'a dead link in English' => [fn (TestCase $test) => $test->get(centralUrl('/en/signup/verify/'.str_repeat('cd', 32)))->assertStatus(410), 'en', '/signup/verify/'.str_repeat('cd', 32)],
+    'a malformed link in English' => [fn (TestCase $test) => $test->get(centralUrl('/en/signup/verify/not-a-token'))->assertStatus(410), 'en', '/signup/verify/not-a-token'],
+    'a malformed link at the root' => [fn (TestCase $test) => $test->get(centralUrl('/signup/verify/not-a-token'))->assertStatus(410), 'el', '/en/signup/verify/not-a-token'],
     'the Greek form past the limit' => [function (TestCase $test) {
         for ($i = 0; $i < 10; $i++) {
-            $test->post(centralUrl('/signup'), signupForm(['slug' => 'luna-'.$i, 'owner_email' => $i.'@luna.example']))->assertRedirect();
-        }
-
-        return $test->post(centralUrl('/el/signup'), signupForm())->assertStatus(429);
-    }, 'el', '/signup'],
-    'the English form past the limit' => [function (TestCase $test) {
-        for ($i = 0; $i < 10; $i++) {
-            $test->post(centralUrl('/el/signup'), signupForm(['slug' => 'luna-'.$i, 'owner_email' => $i.'@luna.example']))->assertRedirect();
+            $test->post(centralUrl('/en/signup'), signupForm(['slug' => 'luna-'.$i, 'owner_email' => $i.'@luna.example']))->assertRedirect();
         }
 
         return $test->post(centralUrl('/signup'), signupForm())->assertStatus(429);
-    }, 'en', '/el/signup'],
-    'a Greek resend past the limit' => [function (TestCase $test) {
+    }, 'el', '/en/signup'],
+    'the English form past the limit' => [function (TestCase $test) {
         for ($i = 0; $i < 10; $i++) {
             $test->post(centralUrl('/signup'), signupForm(['slug' => 'luna-'.$i, 'owner_email' => $i.'@luna.example']))->assertRedirect();
         }
 
-        return $test->post(centralUrl('/el/signup/luna-0/resend'))->assertStatus(429);
-    }, 'el', '/signup'],
+        return $test->post(centralUrl('/en/signup'), signupForm())->assertStatus(429);
+    }, 'en', '/signup'],
+    'a Greek resend past the limit' => [function (TestCase $test) {
+        for ($i = 0; $i < 10; $i++) {
+            $test->post(centralUrl('/en/signup'), signupForm(['slug' => 'luna-'.$i, 'owner_email' => $i.'@luna.example']))->assertRedirect();
+        }
+
+        return $test->post(centralUrl('/signup/luna-0/resend'))->assertStatus(429);
+    }, 'el', '/en/signup'],
 ]);
 
 it('mails the verification link in the row\'s language: a Greek row\'s words from lang/el through the translator in both parts, the document in Greek, and the English row\'s from lang/en beside it', function () {
@@ -403,18 +403,18 @@ it('mails the verification link in the row\'s language: a Greek row\'s words fro
     assert($greek !== null);
 
     expect($greek->subject)->toBe('GREEK SUBJECT')
-        ->and($greek->body)->toStartWith(siteSentence('mail.greeting', SiteLanguage::Greek, ['owner' => 'Alex Owner'])."\n\nGREEK CONFIRM Luna Studio AT ".tenantUrl('luna').":\n\n".centralUrl('/el/signup/verify/'.$token)."\n\n")
+        ->and($greek->body)->toStartWith(siteSentence('mail.greeting', SiteLanguage::Greek, ['owner' => 'Alex Owner'])."\n\nGREEK CONFIRM Luna Studio AT ".tenantUrl('luna').":\n\n".centralUrl('/signup/verify/'.$token)."\n\n")
         ->and($greek->body)->toContain("\n\n".mailChoice('mail.verification.window', Lifetime::hours(SignupVerification::LINK_LIFETIME), SiteLanguage::Greek)."\n\n")
         ->and($greek->body)->toContain("\n\n".mailChoice('mail.verification.trial', TenantProvisioner::trialDays(), SiteLanguage::Greek)."\n\n")
         ->and($greek->html)->toContain(e(mailChoice('mail.verification.trial', TenantProvisioner::trialDays(), SiteLanguage::Greek)))
         ->and($greek->html)->toContain('<html lang="el">')
         ->and($greek->html)->toContain('<title>GREEK SUBJECT</title>')
         ->and($greek->html)->toContain('GREEK CONFIRM Luna Studio AT '.tenantUrl('luna').':')
-        ->and($greek->html)->toContain('<a href="'.centralUrl('/el/signup/verify/'.$token).'"')
+        ->and($greek->html)->toContain('<a href="'.centralUrl('/signup/verify/'.$token).'"')
         ->and($greek->html)->toContain(siteSentence('mail.verification.reason', SiteLanguage::Greek))
         ->and($greek->html)->not->toContain('<img');
 
-    $this->post(centralUrl('/signup'), signupForm(['slug' => 'pier', 'name' => 'Pier Barbers', 'owner_email' => 'owner@pier.example']))->assertRedirect(centralUrl('/signup/pier/pending'));
+    $this->post(centralUrl('/en/signup'), signupForm(['slug' => 'pier', 'name' => 'Pier Barbers', 'owner_email' => 'owner@pier.example']))->assertRedirect(centralUrl('/en/signup/pier/pending'));
     $english = $seam->sent[1] ?? null;
     assert($english !== null);
 
@@ -425,14 +425,14 @@ it('mails the verification link in the row\'s language: a Greek row\'s words fro
         ->and($english->html)->not->toContain('GREEK');
 });
 
-it('hands the Greek form the terms box\'s sentence from lang/el through the translator and its two links under /el', function () {
-    $this->get(centralUrl('/el/signup'))
+it('hands the Greek form the terms box\'s sentence from lang/el through the translator and its two links at the root', function () {
+    $this->get(centralUrl('/signup'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('signup/Signup')
             ->where('language', 'el')
             ->where('strings.form.terms', __('signup.form.terms', [], 'el'))
             ->missing('strings.errors')
-            ->where('legal', ['terms' => centralUrl('/el/terms'), 'privacy' => centralUrl('/el/privacy')]));
+            ->where('legal', ['terms' => centralUrl('/terms'), 'privacy' => centralUrl('/privacy')]));
 
     expect(__('signup.form.terms', [], 'el'))->not->toBe(__('signup.form.terms', [], 'en'))
         ->and(__('signup.errors.terms', [], 'el'))->not->toBe(__('signup.errors.terms', [], 'en'));
@@ -441,8 +441,8 @@ it('hands the Greek form the terms box\'s sentence from lang/el through the tran
 it('refuses a Greek form without the terms box on the box\'s field in Greek, writing nothing and sending nothing', function () {
     $seam = greekSeam();
 
-    $this->from(centralUrl('/el/signup'))->post(centralUrl('/el/signup'), signupForm([SignupRequest::TERMS => '']))
-        ->assertRedirect(centralUrl('/el/signup'))
+    $this->from(centralUrl('/signup'))->post(centralUrl('/signup'), signupForm([SignupRequest::TERMS => '']))
+        ->assertRedirect(centralUrl('/signup'))
         ->assertSessionHasErrors([SignupRequest::TERMS => signupSentence('errors.terms', SiteLanguage::Greek)]);
 
     expect(DB::table('tenants')->count())->toBe(0)
@@ -452,8 +452,8 @@ it('refuses a Greek form without the terms box on the box\'s field in Greek, wri
 it('records a Greek signup\'s acceptance with the same version as an English one, the day the English terms file names', function () {
     greekSeam();
 
-    $this->post(centralUrl('/el/signup'), signupForm())->assertRedirect(centralUrl('/el/signup/luna/pending'));
-    $this->post(centralUrl('/signup'), signupForm(['slug' => 'sol', 'owner_email' => 'owner@sol.example']))->assertRedirect(centralUrl('/signup/sol/pending'));
+    $this->post(centralUrl('/signup'), signupForm())->assertRedirect(centralUrl('/signup/luna/pending'));
+    $this->post(centralUrl('/en/signup'), signupForm(['slug' => 'sol', 'owner_email' => 'owner@sol.example']))->assertRedirect(centralUrl('/en/signup/sol/pending'));
 
     $versions = DB::table('tenants')->orderBy('slug')->pluck('terms_version', 'slug')->all();
 

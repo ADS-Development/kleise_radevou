@@ -30,7 +30,7 @@ use Throwable;
  * address no route takes never reached the tenant group, so the shop is found here by resolution's
  * own rule. The failure may be the database's own, so nothing here may fail for the want of it:
  * what cannot be read is left out, and the language falls back to the path's prefix, else Greek.
- * The central host follows its path, Greek under /el and English elsewhere, and the console is in
+ * The central host follows its path, English under /en and Greek elsewhere, and the console is in
  * English.
  */
 final readonly class ErrorPage

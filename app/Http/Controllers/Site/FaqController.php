@@ -13,7 +13,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 /**
- * The FAQ, at /faq and /el/faq: faq.php's questions in the page's language, which the route's
+ * The FAQ, at /faq and /en/faq: faq.php's questions in the page's language, which the route's
  * locale has set, a list rendered as headings over their answers, every answer in the HTML as
  * served, the public name filled in wherever the copy names it. No form and no script.
  */

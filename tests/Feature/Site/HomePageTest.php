@@ -227,7 +227,7 @@ it('links the six verticals from its strip, each in the page\'s language and lab
     'Greek' => [SiteLanguage::Greek],
 ]);
 
-it('links every signup action to the form in the page\'s language through the one helper, the Greek form under /el now its route exists', function () {
+it('links every signup action to the form in the page\'s language through the one helper, the Greek form at the root', function () {
     $urls = app(TenantUrls::class);
     $hrefs = fn (SiteLanguage $language): array => array_map(
         fn (Element $action): string => (string) $action->getAttribute('href'),
@@ -235,6 +235,6 @@ it('links every signup action to the form in the page\'s language through the on
     );
 
     expect(Route::has('el.signup'))->toBeTrue()
-        ->and($hrefs(SiteLanguage::English))->toBe(array_fill(0, 3, $urls->central('/signup')))
-        ->and($hrefs(SiteLanguage::Greek))->toBe(array_fill(0, 3, $urls->central('/el/signup')));
+        ->and($hrefs(SiteLanguage::English))->toBe(array_fill(0, 3, $urls->central('/en/signup')))
+        ->and($hrefs(SiteLanguage::Greek))->toBe(array_fill(0, 3, $urls->central('/signup')));
 });

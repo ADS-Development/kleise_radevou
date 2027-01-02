@@ -74,7 +74,7 @@ it('asks before anything loads, keeps the tag off after Reject, loads it after A
     $urls = app(TenantUrls::class);
 
     // A fresh browser on the home page: the banner, and no request to the tag's address.
-    $page = $this->visit($urls->central('/'))
+    $page = $this->visit($urls->central('/en'))
         ->assertVisible('.site-consent')
         ->assertSeeIn('.site-consent-choices', __('site.consent.accept', [], 'en'))
         ->assertSeeIn('.site-consent-choices', __('site.consent.reject', [], 'en'))
@@ -111,7 +111,7 @@ it('asks before anything loads, keeps the tag off after Reject, loads it after A
     // Cookie settings reopens it; Accept makes the request, the denied default ahead of the update.
     $page->click('.site-consent-settings')
         ->assertVisible('.site-consent')
-        ->assertPathIs('/')
+        ->assertPathIs('/en')
         ->click('[data-consent-choice="granted"]')
         ->assertMissing('.site-consent')
         ->assertScript(siteConsentRequested())
@@ -164,7 +164,7 @@ it('asks on a business page whose owner saved an id of their own, in every layou
 })->with(PageDesign::cases());
 
 it('reloads on Reject where the tag had run, expiring its _ga cookies, and asks nothing more', function () {
-    $page = $this->visit(app(TenantUrls::class)->central('/'))
+    $page = $this->visit(app(TenantUrls::class)->central('/en'))
         ->click('[data-consent-choice="granted"]')
         ->assertScript(siteConsentRequested())
         ->assertScript("(() => { document.cookie = '_ga=GA1.1.123.456; Path=/'; document.cookie = '_ga_BROWSER123=GS1.1.789; Path=/'; return document.cookie.includes('_ga_BROWSER123'); })()")

@@ -1925,6 +1925,9 @@ export type SignupStrings = {
     form: {
         title: string;
         heading: string;
+        business_group: string;
+        owner_group: string;
+        more: string;
         slug: string;
         slug_example: string;
         slug_final: string;
@@ -1941,6 +1944,7 @@ export type SignupStrings = {
         owner_name: string;
         owner_email: string;
         password: string;
+        password_help: string;
         /**
          * The terms box's sentence, its link texts between <terms> and <privacy>.
          */

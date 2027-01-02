@@ -65,7 +65,7 @@ function verifyMessages(): RecordingPlatformMessages
 function verifySignedUp(TestCase $test, RecordingPlatformMessages $seam, string $at = '2026-10-09 09:00:00'): string
 {
     app()->instance(Clock::class, FixedClock::at($at));
-    $test->post(centralUrl('/signup'), signupForm())->assertRedirect(centralUrl('/signup/luna/pending'));
+    $test->post(centralUrl('/en/signup'), signupForm())->assertRedirect(centralUrl('/en/signup/luna/pending'));
 
     return substr($seam->lastLink(), -64);
 }
@@ -104,7 +104,7 @@ it('reserves the row with its category and the owner, keeps the hash of the link
             '',
             'Confirm your email to set up Luna Studio at '.tenantUrl('luna').'. Open this link:',
             '',
-            centralUrl('/signup/verify/'.$token),
+            centralUrl('/en/signup/verify/'.$token),
             '',
             mailChoice('mail.verification.window', Lifetime::hours(SignupVerification::LINK_LIFETIME)),
             '',
@@ -115,7 +115,7 @@ it('reserves the row with its category and the owner, keeps the hash of the link
         ->and($message->body)->not->toContain('correct horse battery staple')
         ->and($message->html)->toContain('<html lang="en">')
         ->and($message->html)->toContain('<title>Confirm your email to set up your booking page</title>')
-        ->and($message->html)->toContain('<a href="'.centralUrl('/signup/verify/'.$token).'"')
+        ->and($message->html)->toContain('<a href="'.centralUrl('/en/signup/verify/'.$token).'"')
         ->and($message->html)->toContain(e(mailChoice('mail.verification.window', Lifetime::hours(SignupVerification::LINK_LIFETIME))))
         ->and($message->html)->toContain(siteSentence('mail.verification.reason', SiteLanguage::English))
         ->and($message->html)->toContain(siteSentence('mail.layout.sent_by', SiteLanguage::English))
@@ -137,9 +137,9 @@ it('reserves the row with its category and the owner, keeps the hash of the link
         ->and(DB::table('subscriptions')->count())->toBe(0)
         ->and(billingFake()->asked)->toBe([]);
 
-    $this->get(centralUrl('/signup/luna/pending'))
+    $this->get(centralUrl('/en/signup/luna/pending'))
         ->assertInertia(fn (Assert $page) => $page->component('signup/Pending')->where('verified', false)->where('email', null)->where('business', null));
-    $this->withCookie(SignupHolder::COOKIE, 'luna')->get(centralUrl('/signup/luna/pending'))
+    $this->withCookie(SignupHolder::COOKIE, 'luna')->get(centralUrl('/en/signup/luna/pending'))
         ->assertInertia(fn (Assert $page) => $page->component('signup/Pending')->where('verified', false)->where('email', 'owner@luna.example'));
 });
 
@@ -147,11 +147,11 @@ it('answers an Inertia visit posting the form with a plain redirect to the pendi
     verifyMessages();
     app()->instance(Clock::class, FixedClock::at('2026-10-09 09:00:00'));
 
-    $this->from(centralUrl('/signup'))
+    $this->from(centralUrl('/en/signup'))
         ->withHeaders(['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest'])
-        ->post(centralUrl('/signup'), signupForm())
+        ->post(centralUrl('/en/signup'), signupForm())
         ->assertStatus(302)
-        ->assertRedirect(centralUrl('/signup/luna/pending'))
+        ->assertRedirect(centralUrl('/en/signup/luna/pending'))
         ->assertHeaderMissing('X-Inertia-Location')
         ->assertCookie(SignupHolder::COOKIE);
 });
@@ -161,7 +161,7 @@ it('builds the schema as a trial on the click inside 24 hours, stamps the owner 
     $token = verifySignedUp($this, $seam);
     app()->instance(Clock::class, FixedClock::at('2026-10-10 08:59:59'));
 
-    $this->get(centralUrl('/signup/verify/'.$token))->assertRedirect(centralUrl('/signup/luna/pending'));
+    $this->get(centralUrl('/en/signup/verify/'.$token))->assertRedirect(centralUrl('/en/signup/luna/pending'));
 
     expect(verifyRow())->toMatchArray([
         'status' => 'active',
@@ -178,7 +178,7 @@ it('builds the schema as a trial on the click inside 24 hours, stamps the owner 
         ->and(DB::table('subscriptions')->count())->toBe(0)
         ->and(billingFake()->asked)->toBe([]);
 
-    $this->get(centralUrl('/signup/luna/pending'))->assertRedirect(tenantUrl('luna', '/admin/login'));
+    $this->get(centralUrl('/en/signup/luna/pending'))->assertRedirect(tenantUrl('luna', '/admin/login'));
 });
 
 it('sends the owner one welcome email after the building click, at once and never queued, naming the business, its sign-in and booking page addresses, the trial\'s end in the tenant\'s clock with the zone named, three first steps and the set-up offer with the configured contact address, with the same words as HTML in the layout', function () {
@@ -190,7 +190,7 @@ it('sends the owner one welcome email after the building click, at once and neve
     $token = verifySignedUp($this, $seam);
     app()->instance(Clock::class, FixedClock::at('2026-10-10 08:59:59'));
 
-    $this->get(centralUrl('/signup/verify/'.$token))->assertRedirect(centralUrl('/signup/luna/pending'));
+    $this->get(centralUrl('/en/signup/verify/'.$token))->assertRedirect(centralUrl('/en/signup/luna/pending'));
 
     $tenantId = DB::table('tenants')->where('slug', 'luna')->value('id');
     $end = 'Saturday 17 October 2026 at 11:59';
@@ -262,7 +262,7 @@ it('logs a welcome the transport refused as the seam logs every kind, the kind a
     $log = new SeamLog;
     Log::swap($log);
 
-    $this->get(centralUrl('/signup/verify/'.$token))->assertRedirect(centralUrl('/signup/luna/pending'));
+    $this->get(centralUrl('/en/signup/verify/'.$token))->assertRedirect(centralUrl('/en/signup/luna/pending'));
 
     expect($transport->refused)->toHaveCount(1)
         ->and(verifyRow())->toMatchArray(['status' => 'active', 'subscription_state' => 'trial', 'verified_at' => '2026-10-10 08:00:00', 'schemas' => 1])
@@ -281,7 +281,7 @@ it('answers the signup form with the expired sentence and builds nothing for {ca
     $token = $arrange(verifySignedUp($this, $seam));
     assert(is_string($token));
 
-    $this->get(centralUrl('/signup/verify/'.$token))
+    $this->get(centralUrl('/en/signup/verify/'.$token))
         ->assertStatus(410)
         ->assertInertia(fn (Assert $page) => $page->component('signup/Signup')->where('refusal', signupSentence('expired')));
 
@@ -309,10 +309,10 @@ it('answers the signup form with the expired sentence and builds nothing for {ca
 it('sends every later click on a built row\'s link to the sign-in page, a week on as much as at once, building nothing more and sending no second welcome', function (string $later) {
     $seam = verifyMessages();
     $token = verifySignedUp($this, $seam);
-    $this->get(centralUrl('/signup/verify/'.$token))->assertRedirect(centralUrl('/signup/luna/pending'));
+    $this->get(centralUrl('/en/signup/verify/'.$token))->assertRedirect(centralUrl('/en/signup/luna/pending'));
     app()->instance(Clock::class, FixedClock::at($later));
 
-    $this->get(centralUrl('/signup/verify/'.$token))->assertRedirect(tenantUrl('luna', '/admin/login'));
+    $this->get(centralUrl('/en/signup/verify/'.$token))->assertRedirect(tenantUrl('luna', '/admin/login'));
 
     expect(DB::table('tenant_luna.migrations')->count())->toBe(44)
         ->and(verifyRow())->toMatchArray(['status' => 'active', 'verified_at' => '2026-10-09 09:00:00', 'hash' => hash('sha256', $token)])
@@ -331,8 +331,8 @@ it('constrains the link\'s token on the route to 64 hex characters, at the HTTP 
  */
 function verifyResend(TestCase $test, string $slug): void
 {
-    $test->post(centralUrl('/signup/'.$slug.'/resend'))
-        ->assertRedirect(centralUrl('/signup/'.$slug.'/pending'))
+    $test->post(centralUrl('/en/signup/'.$slug.'/resend'))
+        ->assertRedirect(centralUrl('/en/signup/'.$slug.'/pending'))
         ->assertSessionHas('flash', ['kind' => 'success', 'message' => signupSentence('resent')]);
 }
 
@@ -350,8 +350,8 @@ it('replaces the link of a row still waiting on its click and mails the new one,
         ->and(verifyRow())->toMatchArray(['status' => 'provisioning', 'verified_at' => null, 'hash' => hash('sha256', $new)])
         ->and(signupSentence('resent'))->toBe('If that signup is still waiting, a new link is on its way.');
 
-    $this->get(centralUrl('/signup/verify/'.$old))->assertStatus(410);
-    $this->get(centralUrl('/signup/verify/'.$new))->assertRedirect(centralUrl('/signup/luna/pending'));
+    $this->get(centralUrl('/en/signup/verify/'.$old))->assertStatus(410);
+    $this->get(centralUrl('/en/signup/verify/'.$new))->assertRedirect(centralUrl('/en/signup/luna/pending'));
     expect(verifyRow())->toMatchArray(['status' => 'active', 'hash' => hash('sha256', $new)]);
 });
 
@@ -368,7 +368,7 @@ it('answers the same sentence and sends nothing for {case}', function (Closure $
         ->and(DB::table('users')->count())->toBe(1)
         ->and(verifyRow())->toBe($before);
 })->with([
-    'a built row' => [fn (TestCase $test, string $token) => $test->get(centralUrl('/signup/verify/'.$token))->assertRedirect(), 'luna'],
+    'a built row' => [fn (TestCase $test, string $token) => $test->get(centralUrl('/en/signup/verify/'.$token))->assertRedirect(), 'luna'],
     'a row past its 24 hours' => [fn () => app()->instance(Clock::class, FixedClock::at('2026-10-10 09:00:00')), 'luna'],
     'a slug no signup holds' => [fn () => null, 'nobody'],
     'a malformed slug' => [fn () => null, 'bad_slug'],
@@ -379,28 +379,28 @@ it('counts the resend with the signup POST under the one limiter, the eleventh i
     app()->instance(Clock::class, FixedClock::at('2026-10-09 09:00:00'));
 
     for ($i = 0; $i < 5; $i++) {
-        $this->post(centralUrl('/signup/luna/resend'))->assertRedirect();
-        $this->post(centralUrl('/signup'), signupForm(['slug' => 'luna_'.$i]))->assertRedirect();
+        $this->post(centralUrl('/en/signup/luna/resend'))->assertRedirect();
+        $this->post(centralUrl('/en/signup'), signupForm(['slug' => 'luna_'.$i]))->assertRedirect();
     }
 
-    $this->post(centralUrl('/signup/luna/resend'))
+    $this->post(centralUrl('/en/signup/luna/resend'))
         ->assertStatus(429)
         ->assertInertia(fn (Assert $page) => $page->component('signup/Signup')->where('refusal', signupSentence('too_many')));
-    $this->post(centralUrl('/signup'), signupForm())->assertStatus(429);
+    $this->post(centralUrl('/en/signup'), signupForm())->assertStatus(429);
 });
 
-it('keeps the verification link\'s URL out of the session\'s previous-URL slot, on the link, on its malformed twin and under /el alike', function () {
+it('keeps the verification link\'s URL out of the session\'s previous-URL slot, on the link, on its malformed twin and at the root alike', function () {
     $token = str_repeat('ab', 32);
-    $this->get(centralUrl('/signup'))->assertOk();
+    $this->get(centralUrl('/en/signup'))->assertOk();
     $before = session()->previousUrl();
 
+    $this->get(centralUrl('/en/signup/verify/'.$token))->assertStatus(410);
+    $this->get(centralUrl('/en/signup/verify/'.strtoupper($token)))->assertStatus(410);
     $this->get(centralUrl('/signup/verify/'.$token))->assertStatus(410);
     $this->get(centralUrl('/signup/verify/'.strtoupper($token)))->assertStatus(410);
-    $this->get(centralUrl('/el/signup/verify/'.$token))->assertStatus(410);
-    $this->get(centralUrl('/el/signup/verify/'.strtoupper($token)))->assertStatus(410);
 
-    expect($before)->toBe(centralUrl('/signup'))
-        ->and(session()->previousUrl())->toBe(centralUrl('/signup'))
+    expect($before)->toBe(centralUrl('/en/signup'))
+        ->and(session()->previousUrl())->toBe(centralUrl('/en/signup'))
         ->and(json_encode(session()->all(), JSON_THROW_ON_ERROR))->not->toContain($token)->not->toContain(strtoupper($token))
         ->and(KeepLinkTokensOutOfTheSession::ROUTES)->toContain(SignupLinks::VERIFY, SignupLinks::VERIFY_MALFORMED);
 });

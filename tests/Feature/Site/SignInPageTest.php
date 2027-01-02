@@ -17,7 +17,7 @@ it('leads to the shop\'s own sign-in form from its label, its host or a link to 
     provisionTenant('luna');
     $urls = app(TenantUrls::class);
 
-    $this->get($urls->central('/sign-in').'?'.http_build_query(['address' => str_replace('HOST', $urls->centralHost(), $typed)]))
+    $this->get($urls->central('/en/sign-in').'?'.http_build_query(['address' => str_replace('HOST', $urls->centralHost(), $typed)]))
         ->assertRedirect(tenantUrl('luna', '/admin/login'));
 })->with(['luna', ' Luna ', 'luna.HOST', 'https://luna.HOST', 'http://luna.HOST/el?service=4', 'https://luna.HOST/admin/login#top']);
 

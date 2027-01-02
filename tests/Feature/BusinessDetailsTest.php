@@ -108,26 +108,26 @@ it('keeps the signup\'s number with the reservation, asks the registry nothing u
     $seam = new RecordingPlatformMessages;
     app()->instance(PlatformMessenger::class, $seam);
 
-    $this->post(centralUrl('/signup'), signupForm(['tax_id' => 'EL 094 014 201']))->assertRedirect(centralUrl('/signup/luna/pending'));
+    $this->post(centralUrl('/en/signup'), signupForm(['tax_id' => 'EL 094 014 201']))->assertRedirect(centralUrl('/en/signup/luna/pending'));
     $tenant = Tenant::query()->where('slug', 'luna')->sole();
 
     expect(businessOf($tenant)->taxId)->toBe('094014201')->and(businessOf($tenant)->country)->toBe('GR')->and(businessOf($tenant)->lookupState)->toBeNull();
     Queue::assertNothingPushed();
 
     $token = substr($seam->lastLink(), -64);
-    $this->get(centralUrl('/signup/verify/'.$token));
+    $this->get(centralUrl('/en/signup/verify/'.$token));
     Queue::assertPushed(CheckBusiness::class, fn (CheckBusiness $job): bool => $job->tenantId === $tenant->id);
 })->after(fn () => DB::statement('drop schema if exists tenant_luna cascade'));
 
 it('refuses a signup whose tax number is {typed}, on the field, and reserves nothing', function (string $typed, string $key) {
-    $this->from(centralUrl('/signup'))->post(centralUrl('/signup'), signupForm(['tax_id' => $typed]))->assertSessionHasErrors(['tax_id' => signupSentence($key)]);
+    $this->from(centralUrl('/en/signup'))->post(centralUrl('/en/signup'), signupForm(['tax_id' => $typed]))->assertSessionHasErrors(['tax_id' => signupSentence($key)]);
 
     expect(DB::table('tenants')->where('slug', 'luna')->exists())->toBeFalse();
-})->with(['missing' => ['', 'errors.tax_id'], 'wrong' => ['094014202', 'errors.tax_id']]);
+})->with(['missing' => ['', 'errors.tax_id_missing'], 'wrong' => ['094014202', 'errors.tax_id']]);
 
 it('puts on the news the owner who ticked the box and nobody who did not', function (string $ticked, bool $asked) {
     app()->instance(PlatformMessenger::class, new RecordingPlatformMessages);
-    $this->post(centralUrl('/signup'), signupForm(['marketing' => $ticked]))->assertRedirect();
+    $this->post(centralUrl('/en/signup'), signupForm(['marketing' => $ticked]))->assertRedirect();
     $owner = User::query()->where('email', 'owner@luna.example')->sole();
 
     expect(app(MarketingList::class)->holds($owner->id))->toBe($asked)

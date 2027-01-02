@@ -19,7 +19,7 @@ use Tests\TestCase;
 /*
  * The legal pages' frame, as served and read with no script run: the terms of service, the
  * privacy policy, the cookie notice and the data processing agreement, at /terms, /privacy,
- * /cookies and /dpa and their /el twins, each from one template over its file under
+ * /cookies and /dpa and their /en twins, each from one template over its file under
  * lang/{en,el}/legal: the title, the version date, and the sections, each a heading over
  * paragraphs and lists. Each carries the entity line, site.entity's name, address and VAT
  * number, which the footer of every page carries too, and while site.legal_reviewed is false,
@@ -434,10 +434,10 @@ it('lists the six pages in the sitemap in both languages, each with its three al
     }
 
     foreach (['/features', '/faq', '/terms', '/privacy', '/cookies', '/dpa'] as $path) {
-        $alternates = ['en' => $urls->central($path), 'el' => $urls->central('/el'.$path), 'x-default' => $urls->central($path)];
+        $alternates = ['en' => $urls->central('/en'.$path), 'el' => $urls->central($path), 'x-default' => $urls->central($path)];
 
         expect($listed[$urls->central($path)] ?? null)->toBe($alternates, $path)
-            ->and($listed[$urls->central('/el'.$path)] ?? null)->toBe($alternates, '/el'.$path);
+            ->and($listed[$urls->central('/en'.$path)] ?? null)->toBe($alternates, '/en'.$path);
     }
 });
 

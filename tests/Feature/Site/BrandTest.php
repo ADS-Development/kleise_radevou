@@ -90,10 +90,10 @@ it('carries the wordmark in the site\'s header, the mark from the one source bes
         ->and(trim((string) $wordmark?->querySelector('.brand-wordmark__name')?->textContent))->toBe(siteName())
         ->and(siteDocument($response)->querySelector('header a.site-name')?->getAttribute('href'))->toBe(centralUrl($home));
 })->with([
-    'the English home' => ['/', '/'],
-    'the Greek home' => ['/el', '/el'],
-    'the 404' => ['/nowhere', '/'],
-    'the Greek 404' => ['/el/nowhere', '/el'],
+    'the English home' => ['/en', '/en'],
+    'the Greek home' => ['/', '/'],
+    'the 404' => ['/en/nowhere', '/en'],
+    'the Greek 404' => ['/nowhere', '/'],
 ]);
 
 it('links the favicon from every site page, the 404 included, {path}', function (string $path) {
@@ -101,13 +101,13 @@ it('links the favicon from every site page, the 404 included, {path}', function 
 
     expect($icon?->getAttribute('href'))->toBe('/favicon.svg')
         ->and($icon?->getAttribute('type'))->toBe('image/svg+xml');
-})->with(['/', '/el', '/nowhere']);
+})->with(['/en', '/', '/en/nowhere']);
 
 it('links the favicon from the central, admin and console root views and titles each with the public name', function () {
     provisionTenant('luna');
 
     $roots = [
-        [centralUrl('/signup'), HandleCentralInertiaRequests::ROOT_VIEW, siteName()],
+        [centralUrl('/en/signup'), HandleCentralInertiaRequests::ROOT_VIEW, siteName()],
         [tenantUrl('luna', '/admin/login'), HandleInertiaRequests::ROOT_VIEW, siteName()],
         [consoleUrl('/login'), HandleConsoleInertiaRequests::ROOT_VIEW, siteName().' console'],
     ];
@@ -123,14 +123,14 @@ it('links the favicon from the central, admin and console root views and titles 
 });
 
 it('frames the signup in the site\'s header and footer, from the same partials, around the Inertia root', function () {
-    $response = $this->get(centralUrl('/signup'))->assertOk();
+    $response = $this->get(centralUrl('/en/signup'))->assertOk();
     $document = siteDocument($response);
 
     $response->assertSee(brandMark(), false);
 
     expect($document->documentElement?->getAttribute('lang'))->toBe('en')
         ->and($document->querySelector('body > header .site-name .brand-wordmark .brand-wordmark__name')?->textContent)->toBe(siteName())
-        ->and($document->querySelector('body > header .site-switch')?->getAttribute('href'))->toBe(centralUrl('/el/signup'))
+        ->and($document->querySelector('body > header .site-switch')?->getAttribute('href'))->toBe(centralUrl('/signup'))
         ->and($document->querySelector('body > .site-frame-page > #app'))->not->toBeNull()
         ->and($document->querySelector('body > footer')?->textContent)->toContain(siteName());
 });
@@ -139,8 +139,8 @@ it('follows a changed site.name in every title, the wordmark and the brand prop'
     provisionTenant('luna');
     config(['site.name' => 'Example Bookings']);
 
-    $home = siteDocument($this->get(centralUrl('/')));
-    $signup = $this->get(centralUrl('/signup'));
+    $home = siteDocument($this->get(centralUrl('/en')));
+    $signup = $this->get(centralUrl('/en/signup'));
 
     expect($home->title)->toBe(__('home.title', ['name' => 'Example Bookings'], 'en'))
         ->and(trim((string) $home->querySelector('header .brand-wordmark__name')?->textContent))->toBe('Example Bookings')

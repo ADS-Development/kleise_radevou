@@ -131,6 +131,7 @@ final class SignupRequest extends FormRequest
             'slug.required' => $strings->slug(SlugProblem::Empty),
             'slug.string' => $strings->slug(SlugProblem::Empty),
             'name.*' => $strings->error('name'),
+            'tax_id.required' => $strings->error('tax_id_missing'),
             'tax_id.*' => $strings->error('tax_id'),
             'category.*' => $strings->error('category'),
             'timezone.*' => $strings->error('timezone'),

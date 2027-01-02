@@ -38,7 +38,7 @@ const BRAND_FACE_FIRST = "getComputedStyle(document.querySelector('%s')).fontFam
 it('sets the site in the brand: the wordmark in the header naming the public name, the product\'s type and the primary on the 404\'s button', function () {
     $urls = app(TenantUrls::class);
 
-    $this->visit($urls->central('/'))
+    $this->visit($urls->central('/en'))
         ->assertSeeIn('header .site-name .brand-wordmark__name', siteName())
         ->assertPresent('header .brand-wordmark__mark svg.brand-mark')
         ->assertScript("document.querySelector('link[rel=\"icon\"]').getAttribute('href')", '/favicon.svg')
@@ -46,13 +46,13 @@ it('sets the site in the brand: the wordmark in the header naming the public nam
         ->assertScript(sprintf(BRAND_FACE_FIRST, 'main h1', 'Geologica Variable'), true)
         ->assertNoJavaScriptErrors();
 
-    $this->visit($urls->central('/nowhere'))
+    $this->visit($urls->central('/en/nowhere'))
         ->assertScript("getComputedStyle(document.querySelector('main .site-button')).backgroundColor", BRAND_PRIMARY_RGB)
         ->assertScript("getComputedStyle(document.querySelector('main .site-button')).color", 'rgb(255, 255, 255)');
 });
 
 it('frames the signup in the site\'s header and footer, its own controls the admin\'s primitives in the brand\'s primary, all of it in the product\'s type', function () {
-    $this->visit(app(TenantUrls::class)->central('/signup'))
+    $this->visit(app(TenantUrls::class)->central('/en/signup'))
         ->waitForText('Start your booking page')
         ->assertSeeIn('body > header .brand-wordmark__name', siteName())
         ->assertSeeIn('body > footer', siteName())

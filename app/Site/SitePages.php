@@ -240,15 +240,15 @@ final readonly class SitePages
 
     /**
      * A page's three alternates, by hreflang: the English address, the Greek one, and the
-     * English one again as the default.
+     * Greek one again as the default, the site's first language.
      *
      * @param  array<string, string>  $parameters
      * @return array<string, string>
      */
     public function alternates(string $page, array $parameters = []): array
     {
-        $english = $this->url($page, SiteLanguage::English, $parameters);
+        $greek = $this->url($page, SiteLanguage::Greek, $parameters);
 
-        return ['en' => $english, 'el' => $this->url($page, SiteLanguage::Greek, $parameters), 'x-default' => $english];
+        return ['en' => $this->url($page, SiteLanguage::English, $parameters), 'el' => $greek, 'x-default' => $greek];
     }
 }

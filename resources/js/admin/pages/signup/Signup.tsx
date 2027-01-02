@@ -15,7 +15,7 @@ import type { TurnstileWidget } from './Turnstile';
  * currency at EUR, both editable. While the server hands the page Turnstile's widget, the POST
  * carries the widget's token in a field of its own, and every refused answer empties it and
  * mounts the widget anew; without the widget the POST carries no such field. The form posts where
- * the server says, the POST's path in the page's language, under /el for the Greek form. The
+ * the server says, the POST's path in the page's language, under /en for the English form. The
  * terms box starts unticked, and the two legal pages it links are the server's, in the page's
  * language.
  *
