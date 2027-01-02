@@ -207,6 +207,7 @@ return [
             'rescheduled' => 'Μεταφέρθηκε',
             'customer_erased' => 'Ο πελάτης διαγράφηκε',
             'customer_exported' => 'Έγινε εξαγωγή των δεδομένων του πελάτη',
+            'message_lost' => 'Ένα email προς τον πελάτη δεν στάλθηκε. Ενημερώστε τον με άλλον τρόπο.',
         ],
         'facts' => [
             'status_from' => 'Από',
@@ -220,6 +221,7 @@ return [
             'overridden' => 'Η προειδοποίηση έγινε αποδεκτή',
             'customer_told' => 'Ενημέρωση του πελάτη',
             'paid' => 'Ποσό πληρωμής',
+            'message_key' => 'Email',
         ],
         // The values of a move by the business, each its own line: a service by its place in the
         // booking, counted from one, given from one member to another, one whole line for each
@@ -244,6 +246,19 @@ return [
             'checkout' => 'Διαδικασία κράτησης',
             'approval' => 'Έγκριση',
             'payment' => 'Πληρωμή',
+        ],
+        // A lost message by its key, as the Emails screen names it: the ones written to the customer
+        // about a booking.
+        'messages' => [
+            'acknowledged' => 'Το αίτημα ελήφθη',
+            'confirmed' => 'Η κράτηση επιβεβαιώθηκε',
+            'approved' => 'Το αίτημα εγκρίθηκε',
+            'rejected' => 'Το αίτημα απορρίφθηκε',
+            'cancelled' => 'Η κράτηση ακυρώθηκε',
+            'moved' => 'Η ώρα της κράτησης άλλαξε',
+            'reminder' => 'Υπενθύμιση ραντεβού',
+            'request_expired' => 'Το αίτημα έληξε',
+            'thank_you' => 'Σας ευχαριστούμε για την επίσκεψή σας',
         ],
     ],
     'validation' => [

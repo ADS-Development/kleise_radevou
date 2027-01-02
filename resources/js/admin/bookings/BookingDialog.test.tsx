@@ -296,6 +296,17 @@ describe('the booking dialog', () => {
         expect(actions).toEqual([words.text('trail.actions.customer_exported'), words.text('trail.actions.customer_erased')]);
     });
 
+    it('says in words that a message never reached the customer and which one, and a key it does not know as it came', () => {
+        const lost = (key: string): TrailEntry => ({ action: 'message_lost', actor: 'job:send-again', kind: 'job', name: null, at: '2026-10-02T08:00:00+00:00', facts: { message_key: key } });
+        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: BOOKING, note: null, trail: [lost('reminder'), lost('a-new-one')], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+
+        const entries = [...document.body.querySelectorAll('.admin-booking-trail__entry')].map((entry) => entry.textContent);
+        expect(entries[0]).toContain(words.text('trail.actions.message_lost'));
+        expect(entries[0]).toContain(words.text('trail.facts.message_key'));
+        expect(entries[0]).toContain(words.text('trail.messages.reminder'));
+        expect(entries[1]).toContain('a-new-one');
+    });
+
     it('names support acting in a session as Support and the operator in brackets, and as Support alone where the operator is gone', () => {
         const trail: TrailEntry[] = [
             { action: 'cancelled', actor: 'support:3', kind: 'support', name: 'Pat Operator', at: '2026-10-02T08:00:00+00:00', facts: {} },

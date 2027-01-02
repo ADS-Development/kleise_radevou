@@ -61,4 +61,7 @@ enum AuditAction: string
     case CustomerErased = 'customer_erased';
 
     case CustomerExported = 'customer_exported';
+
+    /** A message to the customer about the booking was refused at every try, so they never got it. */
+    case MessageLost = 'message_lost';
 }

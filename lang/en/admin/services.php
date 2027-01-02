@@ -147,7 +147,7 @@ return [
         'deactivating' => 'Deactivating',
         'ask' => 'Delete this service?',
         'warning' => 'It leaves the booking page and every list. This cannot be undone.',
-        'pending' => 'The deletion is on its way. This closes as soon as the server answers.',
+        'pending' => 'The deletion is on its way. This closes once it is done.',
     ],
     'validation' => [
         'name' => 'Enter the name of the service.',

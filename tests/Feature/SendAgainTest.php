@@ -141,6 +141,11 @@ it('waits longer before each try, and after the last leaves a failed job and one
         expect($text)->not->toContain(RESEND_CUSTOMER)->not->toContain(substr($token, 0, 15));
     }
 
+    // The booking's trail says so too, which is where the business reads it, by the message's key.
+    $told = DB::table('tenant_luna.audit_log')->whereIn('booking_id', resendIds($uuid))->where('action', 'message_lost')->sole();
+    expect($told->actor)->toBe('job:'.SendAgain::ACTOR)
+        ->and($told->payload)->toBe('{"message_key": "confirmed"}');
+
     // And a person can still send it by hand.
     seamMailer()->setSymfonyTransport($works);
     Artisan::call('queue:retry', ['id' => [$failed->uuid]]);
@@ -192,6 +197,20 @@ it('gives the one-time link up within its own quarter of an hour', function () {
     expect(array_sum($job->waits()))->toBeLessThan(15 * 60)
         ->and($job->tries)->toBe(count($job->waits()))
         ->and($job->backoff())->toHaveCount($job->tries - 1);
+});
+
+it('tells the business only of a message its customer missed, and never throws where the line cannot be written', function () {
+    $uuid = resendRefused($this)['uuid'];
+    $lose = fn (MessageKey $key, ?string $booking) => (new SendAgain(resendLuna()->id, new Message($key, new Recipient(RESEND_CUSTOMER), 'Subject', 'Body.', $booking)))->failed(null);
+    $told = fn (): int => DB::table('tenant_luna.audit_log')->where('action', 'message_lost')->count();
+
+    $lose(MessageKey::NewBooking, $uuid);
+    $lose(MessageKey::MyBookingsLink, null);
+    $lose(MessageKey::Reminder, '00000000-0000-4000-8000-000000000000');
+    expect($told())->toBe(0);
+
+    $lose(MessageKey::Reminder, $uuid);
+    expect($told())->toBe(1);
 });
 
 it('tries the platform\'s own messages again too, and finds the lost ones', function () {

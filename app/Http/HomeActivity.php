@@ -66,6 +66,7 @@ final readonly class HomeActivity
         'completed' => self::STAFF,
         'no_show' => self::STAFF,
         'reopened' => self::STAFF,
+        'message_lost' => ['system'],
     ];
 
     /** The hold classes an expiry is spelled by; any other reads as a booking expired. */

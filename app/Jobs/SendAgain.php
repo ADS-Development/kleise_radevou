@@ -5,14 +5,22 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Application\Clock;
+use App\Application\Notification\Audience;
 use App\Application\Notification\Message;
 use App\Application\Notification\MessageKey;
+use App\Domain\Audit\Actor;
+use App\Domain\Audit\AuditAction;
+use App\Domain\Audit\AuditEntry;
+use App\Domain\Audit\AuditKey;
 use App\Domain\Enum\BookingStatus;
+use App\Infrastructure\Db\AuditRow;
 use App\Infrastructure\Db\BookingReader;
+use App\Infrastructure\Db\TransactionRunner;
 use App\Infrastructure\Notification\Messengers;
 use App\Tenancy\Tenant;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Connection;
 use Illuminate\Foundation\Queue\Queueable;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -39,6 +47,9 @@ use Throwable;
 final class SendAgain implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
+
+    /** Who the trail says wrote a lost message's row. */
+    public const string ACTOR = 'send-again';
 
     /** The line of a message whose last try failed. */
     public const string LOST = 'A message was lost after its last try';
@@ -105,6 +116,30 @@ final class SendAgain implements ShouldBeEncrypted, ShouldQueue
             'key' => $this->message->key->value,
             'booking' => $this->message->bookingUuid,
         ]);
+
+        if ($this->message->bookingUuid !== null && $this->message->key->audience() === Audience::Customer) {
+            $this->tellTheBusiness($this->message->bookingUuid);
+        }
+    }
+
+    /**
+     * The booking's trail says that its customer never got the message, so the business reads it on
+     * Home and on the booking and can call them. Where the line cannot be written, the lost
+     * message keeps the error line above, and the queue its failed job.
+     */
+    private function tellTheBusiness(string $uuid): void
+    {
+        try {
+            $tenant = JobTenant::find($this->tenantId, self::class, logger());
+
+            if ($tenant instanceof Tenant) {
+                app(TransactionRunner::class)->run($tenant, fn (Connection $db) => AuditRow::write($db, new AuditEntry($uuid, AuditAction::MessageLost, Actor::job(self::ACTOR), [
+                    AuditKey::MessageKey->value => $this->message->key,
+                ])));
+            }
+        } catch (Throwable $unwritten) {
+            report($unwritten);
+        }
     }
 
     private function stillHolds(BookingReader $bookings, Tenant $tenant, string $uuid, Clock $clock, LoggerInterface $log): bool

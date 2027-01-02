@@ -228,6 +228,7 @@ export type HomeStrings = {
         no_show: StaffShapes;
         reopened: StaffShapes;
         expired: { approval: string; checkout: string; payment: string; other: string };
+        message_lost: { system: string };
         customer_erased: string;
         customer_exported: string;
         unknown: string;
@@ -244,6 +245,7 @@ export type HomeStrings = {
             no_show: StaffShapes;
             reopened: StaffShapes;
             expired: { approval: string; checkout: string; payment: string; other: string };
+            message_lost: { system: string };
             unknown: string;
         };
     };
@@ -648,6 +650,7 @@ export type BookingsStrings = {
             rescheduled: string;
             customer_erased: string;
             customer_exported: string;
+            message_lost: string;
         };
         facts: {
             status_from: string;
@@ -661,10 +664,12 @@ export type BookingsStrings = {
             overridden: string;
             customer_told: string;
             paid: string;
+            message_key: string;
         };
         values: { staff_changed: string; staff_changed_from_removed: string; staff_changed_to_removed: string; staff_changed_removed: string; hours: string; closure: string; yes: string; no: string };
         actors: { customer: string; system: string; job: string };
         holds: { checkout: string; approval: string; payment: string };
+        messages: { acknowledged: string; confirmed: string; approved: string; rejected: string; cancelled: string; moved: string; reminder: string; request_expired: string; thank_you: string };
     };
     validation: { reason_text: string };
     flashes: {

@@ -64,9 +64,9 @@ it('refuses a payload value that is not a scalar', function () {
     expect(fn () => auditEntry([AuditKey::ItemCount->value => [1, 2]]))->toThrow(InvalidArgumentException::class);
 });
 
-it('declares exactly seven keys, the paid transition\'s three, the move\'s one and the business move\'s three beside them, and nothing about the customer', function () {
+it('declares exactly seven keys, the paid transition\'s three, the move\'s one and the business move\'s three and the lost message\'s one beside them, and nothing about the customer', function () {
     expect(array_map(fn (AuditKey $key): string => $key->value, AuditKey::cases()))
-        ->toBe(['status_from', 'status_to', 'hold_class', 'hold_expires_at', 'item_count', 'starts_at', 'moved_from', 'payment_named', 'paid_minor', 'paid_currency', 'session_cleared', 'staff_changed', 'overridden', 'customer_told']);
+        ->toBe(['status_from', 'status_to', 'hold_class', 'hold_expires_at', 'item_count', 'starts_at', 'moved_from', 'payment_named', 'paid_minor', 'paid_currency', 'session_cleared', 'staff_changed', 'overridden', 'customer_told', 'message_key']);
 });
 
 it('keeps a list of facts per segment, each a map of fields reduced as a value is, and refuses a list holding anything else', function () {
@@ -82,7 +82,7 @@ it('keeps a list of facts per segment, each a map of fields reduced as a value i
         ->and(fn () => auditEntry([AuditKey::StaffChanged->value => [[]]]))->toThrow(InvalidArgumentException::class);
 });
 
-it('names the actions the trail writes, one per transition that leaves a trail and the erasure and the export of the customer beside them', function () {
+it('names the actions the trail writes, one per transition that leaves a trail and the erasure and the export of the customer and a message lost beside them', function () {
     expect(array_map(fn (AuditAction $action): string => $action->value, AuditAction::cases()))
-        ->toBe(['held', 'expired', 'confirmed', 'cancelled', 'released', 'approved', 'rejected', 'completed', 'no_show', 'reopened', 'rescheduled', 'customer_erased', 'customer_exported']);
+        ->toBe(['held', 'expired', 'confirmed', 'cancelled', 'released', 'approved', 'rejected', 'completed', 'no_show', 'reopened', 'rescheduled', 'customer_erased', 'customer_exported', 'message_lost']);
 });
