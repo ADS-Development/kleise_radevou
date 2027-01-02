@@ -155,6 +155,9 @@ return [
             'payment' => 'The booking for :customer expired unpaid',
             'other' => 'The booking for :customer expired',
         ],
+        'message_lost' => [
+            'system' => 'An email to :customer could not be sent, please tell them another way',
+        ],
         'customer_erased' => 'A customer\'s data was erased',
         'customer_exported' => 'A customer\'s data was exported',
         'unknown' => 'The booking for :customer changed',
@@ -225,6 +228,9 @@ return [
                 'checkout' => 'The unfinished booking for an erased customer ran out',
                 'payment' => 'The booking for an erased customer expired unpaid',
                 'other' => 'The booking for an erased customer expired',
+            ],
+            'message_lost' => [
+                'system' => 'An email to an erased customer could not be sent',
             ],
             'unknown' => 'The booking for an erased customer changed',
         ],

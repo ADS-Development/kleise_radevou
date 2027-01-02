@@ -45,8 +45,11 @@ final class MessageNotSent extends RuntimeException
     /** What the My bookings link is about: the link, by its id, since it names no booking. */
     public const string ABOUT_LINK = 'link';
 
+    /** What a message tried again is about where it names no booking: its tenant, by its id. */
+    public const string ABOUT_TENANT = 'tenant';
+
     /**
-     * @param  string  $subject  the booking's uuid, or the link's id for the bookings link
+     * @param  string  $subject  the booking's uuid, the link's id for the bookings link, or the tenant's id
      */
     public static function after(Throwable $failure, string $subject, string $about = self::ABOUT_BOOKING): self
     {

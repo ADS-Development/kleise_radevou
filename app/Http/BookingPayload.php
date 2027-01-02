@@ -118,13 +118,13 @@ final readonly class BookingPayload
      * starts a move left and took, of a move by the business, the segments it gave to other
      * members, the warnings it overrode and whether it told the customer, and of a payment, the
      * amount it took in minor units with the currency it was paid in, which the trail shows as
-     * one line in that currency at its scale. The trail is a surface like any other, so what
+     * one line in that currency at its scale, and of a lost message, which one it was. The trail is a surface like any other, so what
      * reaches it is decided here and not by the closed set the writers happen to use: a key
      * added to AuditKey is withheld from the trail until it is classified here, and a test walks
      * the set. Every one of them is a fact about the booking and none names the customer, which
      * is why the trail has one audience: every viewer of the dialog.
      */
-    public const array TRAIL_FACTS = ['status_from', 'status_to', 'hold_class', 'hold_expires_at', 'item_count', 'starts_at', 'moved_from', 'staff_changed', 'overridden', 'customer_told', 'paid_minor', 'paid_currency'];
+    public const array TRAIL_FACTS = ['status_from', 'status_to', 'hold_class', 'hold_expires_at', 'item_count', 'starts_at', 'moved_from', 'staff_changed', 'overridden', 'customer_told', 'paid_minor', 'paid_currency', 'message_key'];
 
     /**
      * The facts of an audit entry that reach no trail, so that withholding a key is a decision

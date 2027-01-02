@@ -234,6 +234,7 @@ return [
             'rescheduled' => 'Rescheduled',
             'customer_erased' => 'Customer erased',
             'customer_exported' => 'Customer data exported',
+            'message_lost' => 'An email to the customer could not be sent. Please tell them another way.',
         ],
         'facts' => [
             'status_from' => 'From',
@@ -247,6 +248,7 @@ return [
             'overridden' => 'Warning accepted',
             'customer_told' => 'Customer told',
             'paid' => 'Amount paid',
+            'message_key' => 'Email',
         ],
         // The values of a move by the business, each its own line: a service by its place in the
         // booking, counted from one, given from one member to another, one whole line for each
@@ -271,6 +273,19 @@ return [
             'checkout' => 'Checkout',
             'approval' => 'Approval',
             'payment' => 'Payment',
+        ],
+        // A lost message by its key, as the Emails screen names it: the ones written to the customer
+        // about a booking.
+        'messages' => [
+            'acknowledged' => 'Request received',
+            'confirmed' => 'Booking confirmed',
+            'approved' => 'Request approved',
+            'rejected' => 'Request declined',
+            'cancelled' => 'Booking cancelled',
+            'moved' => 'Booking moved to a new time',
+            'reminder' => 'Appointment reminder',
+            'request_expired' => 'Request timed out',
+            'thank_you' => 'Thank you for your visit',
         ],
     ],
     'validation' => [
