@@ -6,6 +6,7 @@
         "resources/js/site/site.css",
         "resources/js/site/consent.ts",
         "resources/js/site/share.ts",
+        "resources/js/site/booking.ts",
         "bin/*.mjs",
         "cloudflare/own-domains-worker.js",
         "vite.config.ts",

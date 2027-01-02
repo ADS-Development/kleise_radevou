@@ -55,7 +55,7 @@ export default defineConfig({
         license: { fileName: THIRD_PARTY_LICENSES },
         manifest: 'manifest.json',
         rollupOptions: {
-            input: ['resources/js/admin/app.tsx', 'resources/js/site/site.css', 'resources/js/site/consent.ts', 'resources/js/site/share.ts'],
+            input: ['resources/js/admin/app.tsx', 'resources/js/site/site.css', 'resources/js/site/consent.ts', 'resources/js/site/share.ts', 'resources/js/site/booking.ts'],
             output: { postBanner: copyrightBanner() },
             // Radix marks its modules "use client" for server-component frameworks. There are no
             // server components here, so the bundler dropping the directive changes nothing.

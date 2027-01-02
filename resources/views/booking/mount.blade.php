@@ -8,4 +8,5 @@
 @endif
         <div class="kr-booking" data-theme="{{ $theme }}"@foreach ($mount as $name => $value)@continue($value === null) {{ $name }}="{{ $value }}"@endforeach><noscript>{{ __('pages.noscript') }}</noscript></div>
         <script src="{{ $embedScript }}" async></script>
-@include('booking.mount-check')
+        <div class="hosted-lost" hidden><p>{{ __('pages.lost.text') }}</p><a href="">{{ __('pages.lost.again') }}</a></div>
+        @vite('resources/js/site/booking.ts', \App\Http\Middleware\HandleInertiaRequests::BUILD_DIRECTORY)
