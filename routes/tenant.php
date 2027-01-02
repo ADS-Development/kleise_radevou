@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\BillingController;
 use App\Http\Controllers\Admin\BlackoutController;
 use App\Http\Controllers\Admin\BookingActionController;
 use App\Http\Controllers\Admin\BookingListController;
+use App\Http\Controllers\Admin\BusinessDetailsController;
 use App\Http\Controllers\Admin\CalendarController;
 use App\Http\Controllers\Admin\CoverController;
 use App\Http\Controllers\Admin\CustomerBlockController;
@@ -29,6 +30,7 @@ use App\Http\Controllers\Admin\MarkOutcomesController;
 use App\Http\Controllers\Admin\MoveReadController;
 use App\Http\Controllers\Admin\NewBookingController;
 use App\Http\Controllers\Admin\NotFoundController;
+use App\Http\Controllers\Admin\OwnDomainBillingController;
 use App\Http\Controllers\Admin\OwnDomainController;
 use App\Http\Controllers\Admin\PaymentsController;
 use App\Http\Controllers\Admin\ReportController;
@@ -472,6 +474,16 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     Route::post('/settings/domain', [OwnDomainController::class, 'store'])->middleware(['throttle:domain-checks', RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.domain.store');
     Route::post('/settings/domain/check', [OwnDomainController::class, 'check'])->middleware(['throttle:domain-checks', RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.domain.check');
     Route::delete('/settings/domain', [OwnDomainController::class, 'destroy'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.domain.destroy');
+    // Buying the add-on and its payment: an owner's, under the billing writes' limit and never the
+    // subscription gate, as every way to pay is.
+    Route::post('/settings/domain/buy', [OwnDomainBillingController::class, 'buy'])->middleware(['throttle:billing', RequiresPermission::of(Permission::ManageBilling)])->name('settings.domain.buy');
+    Route::post('/settings/domain/payment', [OwnDomainBillingController::class, 'portal'])->middleware(['throttle:billing', RequiresPermission::of(Permission::ManageBilling)])->name('settings.domain.payment');
+    // Who the business is to the tax office and the platform's news, the owner's alone, and never
+    // behind the subscription gate: neither configures the salon, and a no to the news must
+    // always be taken.
+    Route::get('/settings/business', [BusinessDetailsController::class, 'show'])->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.business');
+    Route::put('/settings/business', [BusinessDetailsController::class, 'update'])->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.business.update');
+    Route::put('/settings/business/news', [BusinessDetailsController::class, 'news'])->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.business.news');
     Route::get('/settings/export', TenantExportController::class)->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.export');
     Route::post('/settings/close', AccountCloseController::class)->middleware(['throttle:billing', RequiresPermission::of(Permission::ManageBilling)])->name('settings.close');
     Route::put('/settings', [SettingsController::class, 'update'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.update');

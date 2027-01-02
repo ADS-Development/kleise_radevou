@@ -12,6 +12,14 @@ use Tests\Support\WorkerDatabase;
 abstract class TestCase extends BaseTestCase
 {
     /**
+     * What a file that truncates leaves alone: the rows a migration seeds, which nothing would
+     * write again for the files that run after it on the same database.
+     *
+     * @var list<string>
+     */
+    protected array $exceptTables = ['relevant_activities'];
+
+    /**
      * The keys this test asks for although no language holds them, named through allowMissingKey.
      *
      * @var list<string>

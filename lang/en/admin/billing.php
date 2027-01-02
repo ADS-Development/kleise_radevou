@@ -21,7 +21,9 @@
  * narrowed features (:features, the user's language's list) and the line where the plan list is
  * not set up. change is Change plan: its two buttons, its one whole line per direction, its busy
  * words and the link to the Staff screen. checkout is the checkout's control: its four labels,
- * the on-its-way line, its busy words, the plan choice's name, each plan's line and its button.
+ * the on-its-way line, its busy words, the plan choice's name, each plan's line and its button, and
+ * the two lines above the control: when a trial's first charge is made, and what the payment page
+ * asks for the invoice.
  * payment is the portal's section.
  *
  * danger is the Settings Danger zone: its heading, the export, the close and the close's confirm.
@@ -37,7 +39,7 @@ return [
     'title' => 'Billing',
     'notices' => [
         'active' => 'Your subscription is active and everything on your plan is open to you.',
-        'free' => 'This account is free of charge. There is nothing to pay.',
+        'free' => 'This account is free of charge. Only your own domain is paid, if you want one. You will find it in Settings.',
         'grace' => 'Your last payment did not go through. Update your payment method before your grace period ends to keep your subscription active.',
         'past_due' => 'Your payment is overdue. Update your payment method to resume setup changes.',
         'canceled' => 'Your subscription has ended. Subscribe again to resume setup changes.',
@@ -81,6 +83,8 @@ return [
         'plans' => 'Plans',
         'option' => ':plan, :price',
         'choose' => 'Choose :plan',
+        'first_charge' => 'You keep your free days. The first charge is made when your trial ends.',
+        'invoice_details' => 'On the payment page you will need the business\'s name, address and VAT number, for your invoice. Write the VAT number with EL in front, for example EL123456789.',
     ],
     'payment' => [
         'title' => 'Payment method and invoices',

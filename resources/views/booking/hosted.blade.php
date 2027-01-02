@@ -122,6 +122,8 @@
     </footer>
     <nav class="hosted-bar"><a href="#book">{{ __(BusinessPage::BOOK_NOW) }}</a></nav>
     @includeWhen($consent !== null, 'booking.consent')
+    @if ($business['share'])@vite('resources/js/site/share.ts', \App\Http\Middleware\HandleInertiaRequests::BUILD_DIRECTORY)@endif
+
 @endif
 </body>
 </html>

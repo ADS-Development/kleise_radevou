@@ -4,6 +4,7 @@
         <h1>{{ $tenant->name }}</h1>
         @if ($business['tagline'] !== null)<p class="hosted-tagline">{{ $business['tagline'] }}</p>@endif
         @include('booking.sections.meta')
+        @include('booking.sections.sharing')
     </div>
     @if ($business['grid'] !== [])
     <div class="hosted-grid hosted-grid-{{ count($business['grid']) }}">

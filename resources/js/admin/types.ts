@@ -203,6 +203,7 @@ type HomeChange = { by: string; same: string; from_zero: string };
 export type HomeStrings = {
     page_title: string;
     title: string;
+    tax_id: { text: string; link: string };
     range: { label: string; today: string; yesterday: string; week: string; month: string; line: { today: string; yesterday: string; week: string; month: string }; error: string };
     tiles: { bookings: string; revenue: string; occupancy: string; new_customers: string; cancelled: string; no_shows: string; filled: string; duration: string; no_hours: string; returning: string };
     change: { day: HomeChange; week: HomeChange; month: HomeChange };
@@ -1358,6 +1359,8 @@ export type SettingsStrings = {
         emails: string;
     };
     general: {
+        business: string;
+        business_help: string;
         currency: string;
         currency_help: string;
         language: string;
@@ -1623,7 +1626,7 @@ export type BillingStrings = {
         unreadable: string;
     };
     change: { add: string; remove: string; add_line: string; remove_line: string; busy: string; staff_link: string };
-    checkout: { choose_plan: string; subscribe: string; subscribe_again: string; continue: string; on_its_way: string; busy: string; plans: string; option: string; choose: string };
+    checkout: { first_charge: string; invoice_details: string; choose_plan: string; subscribe: string; subscribe_again: string; continue: string; on_its_way: string; busy: string; plans: string; option: string; choose: string };
     payment: { title: string; sentence: string; button: string; busy: string };
     danger: {
         title: string;
@@ -1821,6 +1824,19 @@ export type TeamStrings = {
 };
 
 /**
+ * The Business details screen's section, lang/en/admin/business.php, every key and nothing else.
+ */
+export type BusinessStrings = {
+    page: { title: string; back: string; lead: string };
+    details: { title: string; tax_id: string; tax_id_help: string; legal_name: string; tax_office: string; activity: string; address_line: string; postal_code: string; city: string; invoice_email: string; invoice_email_help: string };
+    state: { waiting: string; found: string; not_found: string; inactive: string };
+    news: { title: string; label: string };
+    save: { save: string; saving: string; wait: string; error: string };
+    validation: { tax_id: string; long: string; invoice_email: string; news: string };
+    flashes: { saved: string; news_on: string; news_off: string };
+};
+
+/**
  * The Page look screen's section, lang/en/admin/page.php: the title, the layouts, the parts, each
  * text's fields, the save, and the server's refusals and flash. Every key the file holds is typed
  * here and nothing else, which the page's test holds to the file.
@@ -1828,7 +1844,7 @@ export type TeamStrings = {
 export type PageStrings = {
     page: { title: string; back: string; lead: string; view: string };
     designs: { title: string; label: string; help: string; classic: string; classic_help: string; photo: string; photo_help: string; side: string; side_help: string; preview: string };
-    parts: { title: string; help: string; menu: string; offer: string; prices: string; team: string; about: string; photos: string; reviews: string; faq: string; hours: string; contact: string; form: string; form_help: string };
+    parts: { title: string; help: string; menu: string; offer: string; prices: string; team: string; about: string; photos: string; reviews: string; faq: string; hours: string; contact: string; form: string; share: string; share_help: string; card: string; card_help: string; buttons: string; buttons_help: string; form_help: string };
     texts: { title: string; tagline: string; tagline_help: string };
     offer: { title: string; name: string; text: string; until: string; until_help: string };
     reviews: { title: string; help: string; text: string; name: string; add: string; remove: string; remove_of: string };
@@ -1850,6 +1866,7 @@ export type DomainStrings = {
     page: { title: string; back: string; lead: string };
     address: { title: string; help: string };
     off: { title: string; what: string; next: string; stopped: string; inactive: string };
+    billing: { title: string; keeps: string; details: string; active: string; grace: string; open: string; unpaid: string; ended: string; cancel: string; owner: string; buy: string; continue: string; manage: string; opening: string; wait: string; refusals: { closed: string; running: string; nothing: string; failed: string } };
     closed: { what: string; next: string };
     form: { title: string; price: string; label: string; help: string; site: string; connect: string; connecting: string; wait: string };
     status: { title: string; live: string; pending: string; failing: string; checked: string; open: string; check: string; checking: string; check_wait: string };
@@ -1911,6 +1928,9 @@ export type SignupStrings = {
         slug_example: string;
         slug_final: string;
         name: string;
+        tax_id: string;
+        tax_id_help: string;
+        tax_id_check: string;
         category: string;
         category_placeholder: string;
         timezone: string;
@@ -1924,6 +1944,7 @@ export type SignupStrings = {
          * The terms box's sentence, its link texts between <terms> and <privacy>.
          */
         terms: string;
+        marketing: string;
         check: string;
         submit: string;
         submitting: string;

@@ -164,6 +164,16 @@ final readonly class BusinessPage
     /** The map image's alternative text, the image being a link to directions. */
     public const string MAP = 'pages.business.map';
 
+    /** The share button, what it says once the link is copied, and before the link where it cannot be. */
+    public const string SHARE = 'pages.business.share';
+
+    public const string SHARE_COPIED = 'pages.business.share_copied';
+
+    public const string SHARE_BY_HAND = 'pages.business.share_by_hand';
+
+    /** The button on a row of the price list. */
+    public const string BOOK_SERVICE = 'pages.business.book_service';
+
     public const string MENU = 'pages.business.menu';
 
     private const string MENU_PRICES = 'pages.business.menu_prices';
@@ -250,7 +260,7 @@ final readonly class BusinessPage
      * the words this class spells in the language given, the request's. $channel is the link tag
      * the page was opened with, which the price list's links carry on.
      *
-     * @return array{design: string, title: string, stack: list<string>, menu: list<array{label: string, href: string}>, tagline: string|null, description: string, image: string|null, offer: array{title: string, text: string|null, until: string|null}|null, prices: list<array{category: string|null, services: list<array{name: string, duration: string, price: string, href: string}>}>, reviews: list<array{text: string, name: string}>, faq: list<array{question: string, answer: string}>, form: bool, terms: bool, meta: list<array{text: string, href: string|null, open: bool|null}>, grid: list<array{photo: string, place: int|null}>, more: int|null, gallery: list<string>, about: string|null, address: list<string>, map: string|null, directions: string|null, phone: string|null, tel: string|null, email: string|null, hours: list<array{day: string, times: string, open: bool, today: bool}>, team: list<array{name: string, title: string|null, photo: string|null, initials: string}>, links: list<array{label: string, href: string}>, site: string, jsonLd: string}
+     * @return array{design: string, title: string, stack: list<string>, menu: list<array{label: string, href: string}>, tagline: string|null, description: string, image: string|null, offer: array{title: string, text: string|null, until: string|null}|null, prices: list<array{category: string|null, services: list<array{name: string, duration: string, price: string, href: string}>}>, reviews: list<array{text: string, name: string}>, faq: list<array{question: string, answer: string}>, form: bool, share: bool, stays: bool, buttons: bool, terms: bool, meta: list<array{text: string, href: string|null, open: bool|null}>, grid: list<array{photo: string, place: int|null}>, more: int|null, gallery: list<string>, about: string|null, address: list<string>, map: string|null, directions: string|null, phone: string|null, tel: string|null, email: string|null, hours: list<array{day: string, times: string, open: bool, today: bool}>, team: list<array{name: string, title: string|null, photo: string|null, initials: string}>, links: list<array{label: string, href: string}>, site: string, jsonLd: string}
      */
     public function for(Tenant $tenant, Settings $settings, SiteLanguage $language, ShopPage $page, ?string $channel = null): array
     {
@@ -289,6 +299,9 @@ final readonly class BusinessPage
             'reviews' => $page->shows('reviews') ? $page->reviews : [],
             'faq' => $page->shows('faq') ? $page->faq : [],
             'form' => $page->shows('form'),
+            'share' => $page->shows('share'),
+            'stays' => $page->shows('card'),
+            'buttons' => $page->shows('buttons'),
             'terms' => $page->terms !== null,
             'meta' => $this->meta($this->openState($week, $now, $settings, $language), $profile, $directions, $language),
             'grid' => $grid,

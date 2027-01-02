@@ -20,6 +20,15 @@ return [
     // with what is charged, which nothing here can check.
     'price' => ['amount' => 2500, 'currency' => 'EUR'],
 
+    // The billing provider's monthly price the add-on is sold under (price_...). Empty, the business
+    // cannot buy it on its own: the screen says to write to us, and the console gives it by hand.
+    'price_id' => env('OWN_DOMAINS_PRICE', ''),
+
+    // The provider's tax rate for VAT (txr_...), made there as exclusive: the price above is net, and
+    // VAT is added to every charge. Not used where BILLING_AUTOMATIC_TAX lets the provider work the tax
+    // out. With neither, the add-on is not sold, so nobody is charged without VAT.
+    'tax_rate' => env('OWN_DOMAINS_TAX_RATE', ''),
+
     'cloudflare' => [
         'zone' => env('CLOUDFLARE_ZONE_ID'),
         // A token for this zone alone with SSL and Certificates: Edit, and nothing more.

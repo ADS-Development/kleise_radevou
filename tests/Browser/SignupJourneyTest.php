@@ -110,6 +110,7 @@ it('walks a verified signup from the form through a resent link to the owner sig
     $page = $this->visit($urls->central('/signup'))
         ->fill('slug', 'luna')
         ->fill('name', 'Luna Hair Studio')
+        ->fill('tax_id', '094014201')
         ->select('category', 'hair_salon')
         ->fill('currency', 'usd')
         ->fill('owner_name', 'Alex Owner')
@@ -191,6 +192,7 @@ it('posts the widget\'s token with the keys set, keeps the person on the form wi
     $page = $this->visit($urls->central('/signup'))
         ->fill('slug', 'luna')
         ->fill('name', 'Luna Hair Studio')
+        ->fill('tax_id', '094014201')
         ->select('category', 'hair_salon')
         ->fill('owner_name', 'Alex Owner')
         ->fill('owner_email', 'alex@luna.example')
@@ -245,6 +247,7 @@ it('keeps the signup form and its pending page inside the window at a phone\'s w
 
     $page->fill('slug', 'luna')
         ->fill('name', 'Luna Hair Studio')
+        ->fill('tax_id', '094014201')
         ->select('category', 'hair_salon')
         ->fill('owner_name', 'Alex Owner')
         ->fill('owner_email', 'alex@luna.example')
@@ -289,6 +292,7 @@ it('keeps the anti-spam widget inside the form card and centred down to the narr
 
     $page->fill('slug', 'luna')
         ->fill('name', 'BeautyLoungeKifisias')
+        ->fill('tax_id', '094014201')
         ->select('category', 'hair_salon')
         ->fill('owner_name', 'Alex Owner')
         ->fill('owner_email', 'alex@luna.example')

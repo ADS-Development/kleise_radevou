@@ -7,10 +7,13 @@ namespace Tests\Support;
 use App\Billing\BillingNotice;
 use App\Billing\BillingProvider;
 use App\Billing\Checkout;
+use App\Billing\IdentifiedCustomer;
+use App\Billing\Payer;
 use App\Billing\Plan;
 use App\Billing\SubscriptionSnapshot;
 use App\Billing\TaxId;
 use Closure;
+use DateTimeImmutable;
 use Throwable;
 
 /**
@@ -47,9 +50,19 @@ final readonly class BillingPortDecorator implements BillingProvider
         app()->instance(BillingProvider::class, new self($fake, $beforeChange, $beforeRead, $changeFails, $portalFails, $readFails, $changeAnswers));
     }
 
-    public function startCheckout(Plan $plan, ?string $customerId, string $email, string $successUrl, string $cancelUrl): Checkout
+    public function startCheckout(Plan $plan, ?string $customerId, string $email, string $successUrl, string $cancelUrl, ?DateTimeImmutable $firstCharge = null, bool $identified = false): Checkout
     {
-        return $this->fake->startCheckout($plan, $customerId, $email, $successUrl, $cancelUrl);
+        return $this->fake->startCheckout($plan, $customerId, $email, $successUrl, $cancelUrl, $firstCharge, $identified);
+    }
+
+    public function identify(?string $customerId, string $email, Payer $payer): IdentifiedCustomer
+    {
+        return $this->fake->identify($customerId, $email, $payer);
+    }
+
+    public function expireCheckout(string $sessionId): void
+    {
+        $this->fake->expireCheckout($sessionId);
     }
 
     public function openPortal(string $customerId, string $returnUrl): string

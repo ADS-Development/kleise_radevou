@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Console\AuditController;
+use App\Http\Controllers\Console\BusinessesController;
 use App\Http\Controllers\Console\ClosingController;
 use App\Http\Controllers\Console\LoginController;
 use App\Http\Controllers\Console\LogoutController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Console\NewTenantController;
 use App\Http\Controllers\Console\NotFoundController;
 use App\Http\Controllers\Console\OwnDomainAddonController;
 use App\Http\Controllers\Console\PasswordLinkController;
+use App\Http\Controllers\Console\PaymentsController;
 use App\Http\Controllers\Console\SecondStepController;
 use App\Http\Controllers\Console\SupportController;
 use App\Http\Controllers\Console\SupportEndController;
@@ -62,6 +64,12 @@ Route::name('console.')->middleware(HandleConsoleInertiaRequests::class)->group(
     Route::post('/tenants/{slug}/users/{id}/password-link', PasswordLinkController::class)->middleware(RequiresOperator::NAME)->name('tenants.users.password-link');
     Route::post('/tenants/{slug}/support', SupportController::class)->middleware(RequiresOperator::NAME)->name('tenants.support');
     Route::post('/support/{id}/end', SupportEndController::class)->middleware(RequiresOperator::NAME)->name('support.end');
+    Route::post('/tenants/{slug}/business-check', [BusinessesController::class, 'ask'])->middleware(RequiresOperator::NAME)->name('tenants.business-check');
+    Route::get('/businesses', [BusinessesController::class, 'index'])->middleware(RequiresOperator::NAME)->name('businesses');
+    Route::get('/businesses/news.csv', [BusinessesController::class, 'news'])->middleware(RequiresOperator::NAME)->name('businesses.news');
+    Route::post('/businesses/activities', [BusinessesController::class, 'add'])->middleware(RequiresOperator::NAME)->name('businesses.activities.store');
+    Route::post('/businesses/activities/{id}/remove', [BusinessesController::class, 'remove'])->middleware(RequiresOperator::NAME)->name('businesses.activities.remove');
+    Route::post('/businesses/{slug}/review', [BusinessesController::class, 'letBe'])->middleware(RequiresOperator::NAME)->name('businesses.review');
     Route::get('/messages', [MessagesController::class, 'index'])->middleware(RequiresOperator::NAME)->name('messages');
     Route::post('/messages/{id}/archive', [MessagesController::class, 'archive'])->middleware(RequiresOperator::NAME)->name('messages.archive');
     Route::get('/tickets', [TicketsController::class, 'index'])->middleware(RequiresOperator::NAME)->name('tickets');
@@ -69,6 +77,8 @@ Route::name('console.')->middleware(HandleConsoleInertiaRequests::class)->group(
     Route::post('/tickets/{id}/messages', [TicketsController::class, 'reply'])->middleware(RequiresOperator::NAME)->name('tickets.reply');
     Route::post('/tickets/{id}/close', [TicketsController::class, 'close'])->middleware(RequiresOperator::NAME)->name('tickets.close');
     Route::post('/tickets/{id}/reopen', [TicketsController::class, 'reopen'])->middleware(RequiresOperator::NAME)->name('tickets.reopen');
+    Route::get('/payments', [PaymentsController::class, 'index'])->middleware(RequiresOperator::NAME)->name('payments');
+    Route::get('/payments/csv', [PaymentsController::class, 'csv'])->middleware(RequiresOperator::NAME)->name('payments.csv');
     Route::get('/audit', AuditController::class)->middleware(RequiresOperator::NAME)->name('audit');
 
     // Last: any other GET on this host is the console's 404 inside its shell for an operator and

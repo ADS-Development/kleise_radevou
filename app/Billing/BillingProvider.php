@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Billing;
 
+use DateTimeImmutable;
+
 /**
  * The platform's billing provider, the one that charges tenants for this product. It is separate
  * from the payment port, the providers a tenant uses to charge their own customers: the two
@@ -19,8 +21,28 @@ interface BillingProvider
      * Start a hosted checkout selling the plan and hand back where to send the person. With no
      * customer given, the provider's customer is created first and named in the answer, so the
      * caller can record it before the person leaves and the first event finds its tenant.
+     *
+     * With a first charge given, an instant ahead, the subscription starts when the checkout is
+     * completed and charges nothing until then; the card is taken at the checkout all the same. A
+     * checkout completed after that instant charges at once. With none it always charges at once.
+     *
+     * A customer identify() answered as identified is not asked for its name and tax number, and
+     * keeps the ones it has.
      */
-    public function startCheckout(Plan $plan, ?string $customerId, string $email, string $successUrl, string $cancelUrl): Checkout;
+    public function startCheckout(Plan $plan, ?string $customerId, string $email, string $successUrl, string $cancelUrl, ?DateTimeImmutable $firstCharge = null, bool $identified = false): Checkout;
+
+    /**
+     * Put a payer's name, address and tax number on the customer, created first when none is
+     * given, in place of what it carried. A tax number the provider refuses leaves the customer
+     * with none, and is answered as not identified rather than thrown.
+     */
+    public function identify(?string $customerId, string $email, Payer $payer): IdentifiedCustomer;
+
+    /**
+     * Close a checkout nobody finished, so it can no longer be paid. The provider refuses one that
+     * was completed.
+     */
+    public function expireCheckout(string $sessionId): void;
 
     /**
      * Open the provider's hosted portal for a customer and hand back its URL.
