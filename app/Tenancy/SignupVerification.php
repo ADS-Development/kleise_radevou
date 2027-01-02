@@ -91,7 +91,7 @@ final readonly class SignupVerification
             return null;
         }
 
-        $found = $this->provisioner->provisionClaimedTrial($tenantId, function (Connection $db) use ($userId, $now): void {
+        $found = $this->provisioner->provisionClaimedSignup($tenantId, function (Connection $db) use ($userId, $now): void {
             $db->table('users')->where('id', $userId)->update(['email_verified_at' => SqlText::instant($now)]);
         });
 

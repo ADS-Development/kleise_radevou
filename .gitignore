@@ -1,9 +1,11 @@
 # Working specification and glossary. Kept on a developer's own disk rather than published.
-# Every markdown file is local-only except the root README, which carries no specification.
-# The negation must stay below the wildcard, and cannot rescue a file under an excluded
+# Every markdown file is local-only except the root README and the pull request template, which
+# carry no specification.
+# The negations must stay below the wildcard, and cannot rescue a file under an excluded
 # directory, which is why docs/ stays excluded whatever it holds.
 *.md
 !/README.md
+!/.github/pull_request_template.md
 /docs/
 /.scratch/
 

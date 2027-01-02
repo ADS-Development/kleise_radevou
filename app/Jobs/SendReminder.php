@@ -176,7 +176,7 @@ final class SendReminder implements ShouldBeUnique, ShouldQueue
 
             $booking = $bookings->snapshot($tenant, $this->uuid);
 
-            if ($booking === null || ErasedBooking::endsHere($booking, $tenant, MessageKey::Reminder, $log)) {
+            if ($booking === null || ErasedBooking::unreachable($booking, $tenant, MessageKey::Reminder, $log)) {
                 return;
             }
 

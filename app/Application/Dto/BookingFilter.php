@@ -13,8 +13,8 @@ use DateTimeZone;
  * The bookings list's filters as the server applies them, every one ANDed. From and To are the
  * operator's dates in the tenant's zone and null means unbounded; staff and service are row ids;
  * search matches the customer columns named in searchIn, the name alone until the caller names
- * the columns this viewer may see; page counts from one at a fixed PAGE_SIZE. email narrows to
- * one customer's bookings, the address matched as citext compares it, for a customer's page; the
+ * the columns this viewer may see; page counts from one at a fixed PAGE_SIZE. customer narrows
+ * to one customer's bookings, by the customer's id, for a customer's page; the
  * Bookings screen never sets it, and it is no part of that screen's query.
  *
  * **The To date is inclusive to the operator and exclusive on the wire, and this is the one
@@ -36,7 +36,7 @@ final readonly class BookingFilter
         public int $page = 1,
         /** @var list<string> */
         public array $searchIn = ['customer_name'],
-        public ?string $email = null,
+        public ?int $customer = null,
     ) {}
 
     /**
@@ -46,7 +46,7 @@ final readonly class BookingFilter
      */
     public function searchingIn(array $columns): self
     {
-        return new self($this->from, $this->to, $this->status, $this->staff, $this->service, $this->search, $this->page, $columns, $this->email);
+        return new self($this->from, $this->to, $this->status, $this->staff, $this->service, $this->search, $this->page, $columns, $this->customer);
     }
 
     /**

@@ -88,6 +88,7 @@ const inertia = vi.hoisted(() => ({
 
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
+    Link: ({ href, children }: { href: string; children: unknown }) => <a href={href}>{children as string}</a>,
     usePage: () => ({ props: inertia.props }),
     router: {
         get: inertia.get,
@@ -221,7 +222,7 @@ const LINKS: Links = {
     staff: [{ id: 2, name: 'Elena Papadaki', link: 'http://luna.localhost:8000/?staff=2', qr: '/admin/settings/links/staff/2.svg' }],
 };
 
-function propsWith({ permissions = ['viewBookings', 'manageSettings'], entitlements = ['staff'], values = VALUES, logo = null, cover = null, gallery = [], map = { state: 'none', image: null }, roster = [IMPLICIT, ELENA], week = WEEK, granularity = 5, payments = NOTHING_CONNECTED, links = LINKS, messages = MESSAGES, close = OPEN, countries = COUNTRIES }: Overrides = {}): Record<string, unknown> {
+function propsWith({ permissions = ['viewBookings', 'manageSettings', 'manageBilling'], entitlements = ['staff'], values = VALUES, logo = null, cover = null, gallery = [], map = { state: 'none', image: null }, roster = [IMPLICIT, ELENA], week = WEEK, granularity = 5, payments = NOTHING_CONNECTED, links = LINKS, messages = MESSAGES, close = OPEN, countries = COUNTRIES }: Overrides = {}): Record<string, unknown> {
     return {
         tenant: { name: 'Luna', slug: 'luna', timezone: 'Europe/Athens', currency: values.currency },
         auth: { user: { id: 11, name: 'Alex Owner', role: 'owner' } },
@@ -431,6 +432,14 @@ describe('the sections', () => {
         expect(headings()).toEqual([settings.text('sections.general'), settings.text('sections.booking_page'), settings.text('sections.booking_rules'), settings.text('sections.payments'), settings.text('sections.emails'), billing.text('danger.title')]);
     });
 
+    it('hold the way to Business details in General, for an owner alone', () => {
+        render(propsWith());
+        expect(document.querySelector('.admin-settings-business')?.textContent).toBe(settings.text('general.business') + settings.text('general.business_help'));
+
+        render(propsWith({ permissions: ['viewBookings', 'manageSettings'] }));
+        expect(document.querySelector('.admin-settings-business')).toBeNull();
+    });
+
     it('keep Danger zone after the form and outside it, the save bar closing the form before it', () => {
         render(propsWith());
         const form = document.querySelector('form.admin-settings');
@@ -467,7 +476,7 @@ describe('the section links', () => {
         expect(tabTargets().map((target) => document.getElementById(target.slice(1))?.tagName)).toEqual(Array<string>(7).fill('H2'));
     });
 
-    it('name no section the viewer is not shown: no Opening hours under the staff feature, no Danger zone without manageSettings', () => {
+    it('name no section the viewer is not shown: no Opening hours under the staff feature, no Danger zone without manageBilling', () => {
         render(propsWith({ permissions: ['viewBookings', 'manageBookings'] }));
 
         expect(tabs()).toEqual(headings());
@@ -550,7 +559,7 @@ describe('General\'s default language', () => {
         pick('#settings-language', 'en');
         press(document.querySelector('.admin-settings-save'));
         const [, body] = lastVisit(inertia.put);
-        expect(body).toEqual({ ...wholeBody(), language: 'en', ...BLANK_PROFILE });
+        expect(body).toEqual({ ...wholeBody(), language: 'en', ...BLANK_PROFILE, was: BLANK_PROFILE });
     });
 });
 
@@ -622,7 +631,7 @@ describe('Booking page', () => {
 
         press(document.querySelector('.admin-settings-save'));
         const [, body] = lastVisit(inertia.put);
-        expect(body).toEqual({ ...wholeBody(), theme: 'blue', ...BLANK_PROFILE });
+        expect(body).toEqual({ ...wholeBody(), theme: 'blue', ...BLANK_PROFILE, was: BLANK_PROFILE });
         expect(body).not.toHaveProperty('brand_accent');
     });
 
@@ -663,7 +672,7 @@ describe('Booking page', () => {
 
         press(document.querySelector('.admin-settings-save'));
         const [, body] = lastVisit(inertia.put);
-        expect(body).toEqual({ ...wholeBody(), theme: 'blue', ...BLANK_PROFILE });
+        expect(body).toEqual({ ...wholeBody(), theme: 'blue', ...BLANK_PROFILE, was: BLANK_PROFILE });
     });
 
     it('leaves an arrow, Home or End pressed with Alt, Ctrl or Cmd held to the browser, the theme and the focus where they were', () => {
@@ -895,7 +904,7 @@ describe('Booking page profile', () => {
         press(document.querySelector('.admin-settings-save'));
 
         const [, body, visit] = lastVisit(inertia.put);
-        expect(body).toEqual({ ...wholeBody(), ...BLANK_PROFILE, about: 'A small studio by the sea.', website: 'https://luna.example', country: 'CY', important_info: 'Please arrive five minutes early.' });
+        expect(body).toEqual({ ...wholeBody(), ...BLANK_PROFILE, about: 'A small studio by the sea.', website: 'https://luna.example', country: 'CY', important_info: 'Please arrive five minutes early.', was: BLANK_PROFILE });
         start(visit);
         land(visit, propsWith({ values: { ...VALUES, about: 'Saved about.', website: 'https://luna.example', country: 'CY', important_info: null } }));
         expect(value('#settings-about')).toBe('Saved about.');
@@ -1234,7 +1243,7 @@ describe('Save', () => {
 
         const [url, body, visit] = lastVisit(inertia.put);
         expect(url).toBe('/admin/settings');
-        expect(body).toEqual({ currency: 'USD', theme: 'rose', language: 'en', checkout_ttl_min: 15, approval_ttl_hours: 48, payment_ttl_hours: 24, reminder_lead_hours: 0, start_interval_min: 15, emails_off: ['mystery_key', 'reminder'], ...BLANK_PROFILE });
+        expect(body).toEqual({ currency: 'USD', theme: 'rose', language: 'en', checkout_ttl_min: 15, approval_ttl_hours: 48, payment_ttl_hours: 24, reminder_lead_hours: 0, start_interval_min: 15, emails_off: ['mystery_key', 'reminder'], ...BLANK_PROFILE, was: BLANK_PROFILE });
         expect(Object.values(body)).not.toContain(null);
         expect(body).not.toHaveProperty('rules');
         start(visit);
@@ -1263,7 +1272,7 @@ describe('Save', () => {
 
         const [url, body, visit] = lastVisit(inertia.put);
         expect(url).toBe('/admin/settings');
-        expect(body).toEqual({ currency: 'EUR', theme: 'violet', language: 'en', checkout_ttl_min: 15, approval_ttl_hours: 48, payment_ttl_hours: 24, reminder_lead_hours: 24, start_interval_min: 30, emails_off: ['mystery_key'], ...BLANK_PROFILE });
+        expect(body).toEqual({ currency: 'EUR', theme: 'violet', language: 'en', checkout_ttl_min: 15, approval_ttl_hours: 48, payment_ttl_hours: 24, reminder_lead_hours: 24, start_interval_min: 30, emails_off: ['mystery_key'], ...BLANK_PROFILE, was: BLANK_PROFILE });
         start(visit);
         land(visit, propsWith({ values: { ...VALUES, start_interval_min: 60 } }));
         expect(value('#settings-start-interval')).toBe('60');
@@ -1448,6 +1457,33 @@ describe('Emails', () => {
 });
 
 describe('Opening hours', () => {
+    it('asks about the bookings the new week would leave outside it, keeps the week as edited on Back, and saves it again with the answer', () => {
+        render(propsWith({ entitlements: [], roster: [IMPLICIT] }));
+        press(document.querySelector('.admin-weekly__day[data-weekday="5"] .admin-weekly__add'));
+        press(document.querySelector('.admin-settings-hours-save'));
+        const [, body, first] = lastVisit(inertia.put);
+        const refusal = { status: 409, data: { code: 'bookings_inside', data: { detail: 'outside-token', choices: ['keep'], bookings: [{ uuid: 'b1', status: 'confirmed' }] } } };
+        start(first);
+        fail(first, refusal);
+
+        expect(text('.admin-hours .admin-inside__detail')).toBe('outside-token');
+        press(document.querySelector('.admin-inside__back'));
+        expect(document.querySelector('.admin-hours')).toBeNull();
+        expect(fridayWindows()).toBe(1);
+
+        press(document.querySelector('.admin-settings-hours-save'));
+        const [, , second] = lastVisit(inertia.put);
+        start(second);
+        fail(second, refusal);
+        press(document.querySelector('.admin-inside__keep'));
+        const [url, answered, visit] = lastVisit(inertia.put);
+        expect(url).toBe('/admin/opening-hours');
+        expect(answered).toEqual({ ...(body as object), choice: 'keep', seen: [{ uuid: 'b1', status: 'confirmed' }] });
+        start(visit);
+        land(visit, propsWith({ entitlements: [], roster: [IMPLICIT] }));
+        expect(document.querySelector('.admin-hours')).toBeNull();
+    });
+
     it('renders the weekly editor over the implicit week with its own Save, which sends the whole week to the route naming no member and re-seeds on the answer', () => {
         render(propsWith({ entitlements: [], roster: [IMPLICIT] }));
         expect(document.querySelectorAll('.admin-weekly__day')).toHaveLength(7);
@@ -2357,7 +2393,7 @@ describe('Danger zone', () => {
         vi.unstubAllGlobals();
     });
 
-    it('says what the archive holds beside Export everything, a secondary button that fetches nothing until pressed, and renders for no viewer without manageSettings', () => {
+    it('says what the archive holds beside Export everything, a secondary button that fetches nothing until pressed, and renders for no viewer without manageBilling', () => {
         render(propsWith());
         const button = document.querySelector('.admin-settings-danger .admin-settings-export');
 
@@ -2425,15 +2461,20 @@ describe('Danger zone', () => {
         expect(toasts().at(-1)).toContain(billing.text(EXPORT_FAILED));
 
         press(document.querySelector('.admin-settings-export'));
+        press([...document.querySelectorAll('.admin-toast-dismiss')].at(-1) ?? null);
+        expect(toasts()).toHaveLength(1);
         answer(new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename=customer.json' } }));
         await settle();
 
+        expect(toasts().slice(1)).toEqual([expect.stringContaining(billing.text(EXPORT_FAILED))]);
+
         press(document.querySelector('.admin-settings-export'));
+        press([...document.querySelectorAll('.admin-toast-dismiss')].at(-1) ?? null);
+        expect(toasts()).toHaveLength(1);
         refuse(new TypeError('Failed to fetch'));
         await settle();
 
-        expect(toasts()).toHaveLength(4);
-        expect(toasts().slice(1)).toEqual([expect.stringContaining(billing.text(EXPORT_FAILED)), expect.stringContaining(billing.text(EXPORT_FAILED)), expect.stringContaining(billing.text(EXPORT_FAILED))]);
+        expect(toasts().slice(1)).toEqual([expect.stringContaining(billing.text(EXPORT_FAILED))]);
         expect(saved).toEqual([]);
         expect(created).not.toHaveBeenCalled();
         expect(document.querySelector('.admin-settings-export')?.getAttribute('aria-busy')).toBeNull();
@@ -2496,8 +2537,9 @@ describe('Danger zone close', () => {
             billing.text(CLOSE_PAUSES),
             billing.text(CLOSE_BILLING),
             OPEN.way_back,
+            billing.text('danger.close.password_help'),
         ]);
-        expect(document.activeElement?.className).toContain('admin-close-prompt__keep');
+        expect(document.activeElement?.id).toBe('close-password');
         expect(text('.admin-close-prompt__confirm')).toBe(billing.text('danger.close.confirm'));
         expect(inertia.post).not.toHaveBeenCalled();
 
@@ -2507,16 +2549,61 @@ describe('Danger zone close', () => {
         expect(inertia.post).not.toHaveBeenCalled();
     });
 
-    it('offers no close to a support session, whose close the server refuses, the export still there, while the owner keeps the button', () => {
-        render({ ...propsWith(), support: { operator: 'Operator Name', ends_at: '2026-11-11T10:00:00+00:00' } });
+    it('is the owner\'s alone: a viewer without manageBilling is offered neither the close nor the export, and reads the closing sentence alone while the account is closing', () => {
+        const permissions = ['viewBookings', 'manageBookings', 'manageSettings'];
+        render(propsWith({ permissions }));
 
-        expect(document.querySelector('.admin-settings-export')).not.toBeNull();
-        expect(document.querySelector('.admin-settings-close')).toBeNull();
-        expect(document.querySelector('.admin-close-prompt')).toBeNull();
+        expect(document.querySelector('.admin-settings-danger')).toBeNull();
+        expect(tabTargets()).not.toContain('#section-danger');
 
-        render({ ...propsWith(), support: null });
+        render(propsWith({ permissions, close: { ...OPEN, notice: CLOSING } }));
 
-        expect(document.querySelector('.admin-settings-close__button')?.textContent).toBe(billing.text(CLOSE_ACCOUNT));
+        expect(text('.admin-settings-close__closing')).toBe(CLOSING);
+        expect(tabTargets()).toContain('#section-danger');
+        expect(document.querySelector('.admin-settings-export')).toBeNull();
+        expect(document.querySelector('.admin-settings-close__button')).toBeNull();
+    });
+
+    it('leaves the payments connection to the owner: another viewer reads where it stands and is offered no control over it', () => {
+        const permissions = ['viewBookings', 'manageBookings', 'manageSettings'];
+        const shown = () => [...document.querySelectorAll('.admin-payments button')].length;
+        const states = [{ providers: [offered(TWO_SECRETS), offered(THREE_FIELDS)], connection: null }, { ...platformRow({ state: 'active', requirements: { currently_due: ['external_account'] }, information_due: true }), providers: [TWO_SECRETS] }];
+
+        for (const payments of states) {
+            render(propsWith({ payments }));
+            expect(shown()).toBeGreaterThan(0);
+            expect(document.querySelector('.admin-payments-owner')).toBeNull();
+
+            render(propsWith({ permissions, payments }));
+            expect(shown()).toBe(0);
+            expect(document.querySelector('.admin-payments-owner')).not.toBeNull();
+        }
+    });
+
+    it('asks for the owner\'s password in the dialog, shows a refused one on its field with the dialog open, and forgets it once dismissed', () => {
+        render(propsWith());
+        press(document.querySelector('.admin-settings-close__button'));
+        const field = () => document.querySelector<HTMLInputElement>('.admin-close-prompt input[name="password"]');
+
+        expect(field()?.type).toBe('password');
+
+        press(document.querySelector('.admin-close-prompt__confirm'));
+        const visit = lastClose()[2];
+        const event = new CustomEvent('invalid', { cancelable: true, detail: { response: { status: 422, data: { code: 'invalid', message: 'invalid', data: { status: 422, detail: 'wrong-password-token', field: 'password' } } } } });
+
+        act(() => visit.onStart?.());
+        act(() => inertia.listeners.get('invalid')?.(event));
+        act(() => visit.onFinish?.());
+
+        expect(text('.admin-close-prompt')).toContain('wrong-password-token');
+        expect(field()?.getAttribute('aria-invalid')).toBe('true');
+        expect(toasts()).toEqual([]);
+        expect(inertia.reload).not.toHaveBeenCalled();
+
+        press(document.querySelector('.admin-close-prompt__keep'));
+        press(document.querySelector('.admin-settings-close__button'));
+
+        expect(field()?.getAttribute('aria-invalid')).not.toBe('true');
     });
 
     it('names the day and the way back the server hands it, a free tenant\'s support among them, whatever day the browser keeps', () => {
@@ -2527,7 +2614,7 @@ describe('Danger zone close', () => {
         expect(text('.admin-close-prompt__way-back')).toBe('support-token');
     });
 
-    it('posts the close with no body once confirmed, busy and undismissable until the server answers, nothing on the page changed meanwhile', () => {
+    it('posts the close with the password alone once confirmed, busy and undismissable until the server answers, nothing on the page changed meanwhile', () => {
         render(propsWith());
         press(document.querySelector('.admin-settings-close__button'));
         press(document.querySelector('.admin-close-prompt__confirm'));
@@ -2536,7 +2623,7 @@ describe('Danger zone close', () => {
 
         expect(inertia.post).toHaveBeenCalledTimes(1);
         expect(url).toBe(CLOSE_PATH);
-        expect(body).toEqual({});
+        expect(body).toEqual({ password: '' });
 
         act(() => visit.onStart?.());
 

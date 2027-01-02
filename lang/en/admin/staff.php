@@ -23,7 +23,7 @@
  * is the pattern's own (hours_weekly), this week otherwise (hours_this_week), and each with the
  * week's closures (hours_weekly_closed, hours_this_week_closed), :closures the closures as a list
  * in the language, each closed_window (:day the weekday's short name, :time to :end) or the weekday
- * alone.
+ * alone. business is the line under the name of the business's own row.
  *
  * figure is a count of hours with minutes, :hours and :minutes each a figure with its unit as ICU
  * spells it in the language (lib/names.ts unitFigure); a whole figure of hours is ICU's alone, as
@@ -33,7 +33,9 @@
  * :weeks weeks from :date (the pattern's start in the tenant's date format), :hours the usual
  * week's figure, and the link to Shifts beside the line, where the pattern is edited.
  *
- * statuses are the Status select's options, by the value sent.
+ * statuses are the Status select's options, by the value sent, and aside, the list's word for the
+ * business's own row while the team has an active member. form.first is the new member's form's line
+ * while it has none.
  *
  * form is the member's page: the breadcrumb's label and its link back, the three sections' titles,
  * every field's label and help, a linked user as the combobox lists them (:user the name, :address
@@ -41,7 +43,8 @@
  * megabytes in words, by StaffPhotoRequest::MAX_KILOBYTES), an empty catalog, an inactive service
  * (:service), Save, its busy word and why it is disabled.
  *
- * danger is the Danger zone: its title, the delete with its busy word and the remedy with its; the
+ * danger is the Danger zone: its title, the delete with its busy word and the remedy with its, and
+ * the confirm a delete asks first, its question, its warning and its line while it is in flight; the
  * implicit member's zone reads refusals.implicit.
  *
  * view is the read-only page without the staff feature: the facts' labels and the words for a fact
@@ -77,6 +80,7 @@
  * the client, and their Greek keeps the choice syntax: table.count by the rows shown,
  * form.bio_count by the characters written, and form.photo_help by the megabytes. Three more are
  * read as choices on the server, by the count of bookings: refusals.bookings_inside,
+ * refusals.holds_bookings, flashes.deactivated_cancelled,
  * flashes.closure_cancelled and flashes.closure_skipped. Every other key is read as plain text.
  */
 
@@ -92,7 +96,7 @@ return [
         'detail_title' => 'Staff member',
         'loading' => 'Loading the staff',
         'list_error' => 'The staff could not be loaded. Check your connection and try again.',
-        'not_found' => 'There is no staff member with this id. They may have been deleted.',
+        'not_found' => 'The staff member was not found. They may have been deleted.',
         'back' => 'Back to the list',
         'closed_days' => 'Closed days',
         'closures' => 'Closures',
@@ -101,9 +105,9 @@ return [
         'search_placeholder' => 'Name, email or title',
         'no_match' => 'No staff member matches the search.',
         'exceptions' => 'Exceptions for this staff member',
-        'save_error' => 'The staff member could not be saved. Check your connection and try again.',
+        'save_error' => 'We do not know whether the staff member was saved. Look at the staff list before you try again.',
         'delete_error' => 'The staff member could not be deleted. Check your connection and try again.',
-        'closure_error' => 'The closure could not be changed. Check your connection and try again.',
+        'closure_error' => 'We do not know whether the closure was changed. Refresh the page and look before you try again.',
         'photo_error' => 'The photo could not be changed. Check your connection and try again.',
         'wait_save' => 'Please wait until the staff member has been saved.',
         'wait_photo_upload' => 'Please wait until the photo has been uploaded.',
@@ -126,6 +130,7 @@ return [
         'hours_this_week' => ':hours, this week',
         'hours_weekly_closed' => ':hours, every week, closed :closures',
         'hours_this_week_closed' => ':hours, this week, closed :closures',
+        'business' => 'The business itself. It takes bookings only while no member is active.',
         'closed_window' => ':day :time-:end',
     ],
     'figure' => ':hours :minutes',
@@ -138,6 +143,7 @@ return [
     'statuses' => [
         'active' => 'Active',
         'inactive' => 'Inactive',
+        'aside' => 'Takes no bookings',
     ],
     'form' => [
         'breadcrumb' => 'Breadcrumb',
@@ -154,6 +160,10 @@ return [
         'status' => 'Status',
         'online' => 'Offered online',
         'online_help' => 'Customers can choose this person online. Untick to keep them for bookings you add yourself.',
+        'implicit_aside' => 'While the team has an active member, this row, which stands for the business, takes no bookings. If you serve customers too, add yourself as a staff member.',
+        'first' => 'The first member starts with the business\'s hours and takes over its coming bookings.',
+        'me_ask' => 'Do you serve customers too? Add yourself, with the account you already have. Your rights stay as they are.',
+        'me_add' => 'Add myself',
         'implicit_online_help' => 'Untick to keep this member, who stands for the business, for bookings you add yourself. Customers then cannot book them online, and a service only they perform shows no times on the booking page.',
         'title' => 'Title',
         'title_help' => 'A short line shown under their name on the booking page, such as Senior stylist.',
@@ -174,6 +184,9 @@ return [
         'deleting' => 'Deleting',
         'deactivate' => 'Deactivate them instead',
         'deactivating' => 'Deactivating',
+        'ask' => 'Delete :name?',
+        'warning' => 'Their hours and closures are deleted with them. This cannot be undone.',
+        'pending' => 'The deletion is on its way. This closes once it is done.',
     ],
     'view' => [
         'email' => 'Email',
@@ -234,41 +247,44 @@ return [
         'error' => 'The colours could not be saved. Check your connection and try again.',
     ],
     'validation' => [
-        'name' => 'A staff member needs a name.',
-        'email' => 'The email is an address, such as name@example.com, or empty.',
-        'user_id' => 'The linked user is named by its id, or empty.',
-        'user_exists' => 'The linked user must be a user of this business.',
-        'status' => 'The status is active or inactive.',
-        'online' => 'Offered online is yes or no.',
-        'title_text' => 'The title is a short line, such as Senior stylist, or empty for none.',
+        'name' => 'Enter the staff member\'s name.',
+        'email' => 'Write the email like name@example.com, or leave it empty.',
+        'user_id' => 'Choose a user from the list, or leave it empty.',
+        'user_exists' => 'That user is not at this business. Choose another from the list.',
+        'status' => 'Choose whether the staff member is active or inactive.',
+        'online' => 'Choose whether the staff member is offered online.',
+        'title_text' => 'Write a short title, such as Senior stylist, or leave it empty.',
         'title_length' => 'The title is at most :n characters.',
-        'bio_text' => 'The bio is a few sentences about the person, or empty for none.',
+        'bio_text' => 'Write a few words about the person, or leave it empty.',
         'bio_length' => 'The bio is at most :n characters.',
-        'service_ids' => 'The services a staff member performs are a list of service ids.',
-        'service_id' => 'Each service is named by its id.',
+        'service_ids' => 'Choose services from the list.',
+        'service_id' => 'Choose services from the list.',
         'rules_elsewhere' => 'A staff member\'s hours are set on Shifts, not on their page.',
-        'closure_date' => 'A closure needs a date, such as 2026-12-25.',
-        'closure_window' => 'A partial closure has both a start and an end, times of day such as 14:00.',
-        'closure_order' => 'A closure\'s start is before its end.',
-        'closure_reason' => 'The reason is a note in words.',
-        'closure_until_date' => 'Until is a date, such as 2026-12-31, or empty for a closure of one day.',
-        'closure_until_order' => 'Until is on or after the closure\'s date.',
-        'closure_until_span' => 'A closure runs :n days at most. Add a longer one in parts.',
-        'closure_choice' => 'The choice is keep, move or cancel, or none at all.',
-        'closure_seen' => 'The bookings seen are a list, each named by its id and its status.',
+        'closure_date' => 'Choose a date for the closure.',
+        'closure_window' => 'Enter a start and an end time, such as 14:00 and 16:00.',
+        'closure_order' => 'The start time must be before the end time.',
+        'closure_reason' => 'Write the reason in words.',
+        'closure_until_date' => 'Choose a date in Until, or leave it empty for one day.',
+        'closure_until_order' => 'Until cannot be before the first day.',
+        'closure_until_span' => 'A closure runs :n days at most. For longer, add a second one.',
+        'closure_choice' => 'Choose what happens to the booking: keep, move or cancel it.',
+        'closure_seen' => 'The bookings were not sent correctly. Refresh the page and try again.',
         'colour' => 'The colour is :automatic or one of the palette\'s :count.',
     ],
     'refusals' => [
-        'unknown_service' => 'One of the services named is not in the catalog.',
-        'referenced' => 'This staff member is still named by existing bookings and cannot be deleted.',
-        'implicit' => 'This staff member stands for the business itself and cannot be deleted.',
+        'unknown_service' => 'One of the services no longer exists. Refresh the page and choose again.',
+        'referenced' => 'This staff member has bookings and cannot be deleted. Deactivate them to take no new ones.',
+        'implicit' => 'This staff member is the business itself. It cannot be deleted.',
         'bookings_inside' => '{1} :count booking falls inside this closure.|[2,*] :count bookings fall inside this closure.',
-        'bookings_changed' => 'The bookings inside this closure changed meanwhile. Here they are as they stand now.',
+        'holds_bookings' => '{1} :count coming booking is with this member. Choose what happens to it.|[2,*] :count coming bookings are with this member. Choose what happens to them.',
+        'holds_changed' => 'This member\'s bookings changed meanwhile. Here they are as they stand now.',
+        'bookings_changed' => 'The bookings changed meanwhile. Here they are as they stand now.',
     ],
     'flashes' => [
         'created' => 'Staff member added.',
         'saved' => 'Staff member saved.',
         'deactivated' => 'Staff member deactivated.',
+        'deactivated_cancelled' => '{1} Staff member deactivated, and :count booking cancelled.|[2,*] Staff member deactivated, and :count bookings cancelled.',
         'reactivated' => 'Staff member reactivated.',
         'deleted' => 'Staff member deleted.',
         'closure_added' => 'Closure added.',

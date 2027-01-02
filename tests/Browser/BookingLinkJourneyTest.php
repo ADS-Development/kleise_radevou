@@ -95,7 +95,7 @@ it('copies a service\'s booking link from its page, recording the press, and lis
     $page->script('(() => { window.copiedText = []; navigator.clipboard.writeText = (text) => { window.copiedText.push(String(text)); return Promise.resolve(); }; return true; })()');
     $page->click('.admin-booking-link__copy')
         ->waitForText(adminLine('admin/shell.copy.copied'))
-        ->waitForEvent('networkidle')
+        ->assertScript("performance.getEntriesByType('resource').filter((entry) => new URL(entry.name).pathname === '/admin/settings/link-copied').length > 0", true)
         ->assertScript('window.copiedText.join("|")', $link);
 
     expect(settingsOf('luna')->value('link_copied_at'))->not->toBeNull();

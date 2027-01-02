@@ -662,16 +662,17 @@ function paymentsWrites(): array
     return [['POST', '', paymentsSave()], ['POST', '/test', []], ['POST', '/rotate', []], ['POST', '/disable', []], ['POST', '/enable', []], ['DELETE', '', []]];
 }
 
-it('opens every write to a manager and refuses a staff user each one, writing nothing', function () {
-    $manager = User::query()->findOrFail(addTenantUser('manager@luna.example', 'manager'));
-    paymentsWrite($this, 'POST', '', paymentsSave(), $manager)->assertRedirect(tenantUrl('luna', '/admin/settings'));
+it('opens every write to the owner alone and refuses a manager and a staff user each one, writing nothing', function () {
+    paymentsWrite($this, 'POST', '', paymentsSave())->assertRedirect(tenantUrl('luna', '/admin/settings'));
     expect(paymentsRow()['state'])->toBe('active');
-
-    $staff = User::query()->findOrFail(addTenantUser('staff@luna.example', 'staff'));
     $before = paymentsRow();
 
-    foreach (paymentsWrites() as [$method, $path, $body]) {
-        paymentsWrite($this, $method, $path, $body, $staff)->assertForbidden();
+    foreach (['manager', 'staff'] as $role) {
+        $user = User::query()->findOrFail(addTenantUser($role.'@luna.example', $role));
+
+        foreach ([...paymentsWrites(), ['POST', '/platform', ['provider' => FakePaymentAdapter::SLUG]], ['POST', '/platform/resume', []]] as [$method, $path, $body]) {
+            paymentsWrite($this, $method, $path, $body, $user)->assertForbidden();
+        }
     }
 
     expect(paymentsRow())->toBe($before);
@@ -806,7 +807,7 @@ it('never hands a secret back: the page\'s props, every flash, a validation refu
 
 it('words the eight flashes of an own connection, the validation and the descriptor\'s fields in the user\'s language: a user at el reads payments.php\'s Greek, a colleague at en its English', function () {
     User::query()->where('email', 'owner@luna.example')->update(['locale' => SiteLanguage::Greek->value]);
-    $manager = User::query()->findOrFail(addTenantUser('manager@luna.example', 'manager'));
+    $manager = User::query()->findOrFail(addTenantUser('manager@luna.example', 'owner'));
     $manager->forceFill(['locale' => SiteLanguage::English->value])->save();
     $flash = fn (string $key, SiteLanguage $language) => expect(session('flash'))->toBe(['kind' => 'success', 'message' => adminLine($key, [], $language)]);
     $failed = fn (string $key, SiteLanguage $language) => expect(session('flash'))->toBe(['kind' => 'error', 'message' => adminLine($key, [], $language)]);
@@ -859,7 +860,7 @@ it('words the eight flashes of an own connection, the validation and the descrip
 
 it('words every server-worded line of the section\'s prop in Greek for a user at el and in English for a colleague at en in each state an own connection takes: none, tested and passed, and failed with each reason of ours or the stored English of a reason with no key', function (Closure $connect, Closure $requirements) {
     User::query()->where('email', 'owner@luna.example')->update(['locale' => SiteLanguage::Greek->value]);
-    $manager = User::query()->findOrFail(addTenantUser('manager@luna.example', 'manager'));
+    $manager = User::query()->findOrFail(addTenantUser('manager@luna.example', 'owner'));
     $manager->forceFill(['locale' => SiteLanguage::English->value])->save();
     $connect();
     $fields = app(StripeAdapter::class)->descriptor()->credentialFields;
@@ -1066,7 +1067,7 @@ it('keeps the provider\'s own words as sent inside the line that carries them, a
 
 it('words a reason of ours in Greek for a user at el and in English for a colleague at en, the provider\'s own words inside it as sent and the row\'s English unchanged', function () {
     User::query()->where('email', 'owner@luna.example')->update(['locale' => SiteLanguage::Greek->value]);
-    $manager = User::query()->findOrFail(addTenantUser('manager@luna.example', 'manager'));
+    $manager = User::query()->findOrFail(addTenantUser('manager@luna.example', 'owner'));
     $manager->forceFill(['locale' => SiteLanguage::English->value])->save();
     paymentsStripe()->answer('GET', '/v1/checkout/sessions', 401, ['error' => ['message' => 'Invalid API Key provided: '.PAYMENTS_STRIPE['secret_key']]]);
     paymentsWrite($this, 'POST', '', ['provider' => 'stripe', 'credentials' => PAYMENTS_STRIPE])->assertRedirect();

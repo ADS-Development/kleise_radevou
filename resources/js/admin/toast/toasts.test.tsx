@@ -70,6 +70,15 @@ describe('toasts', () => {
         expect(messages()).toEqual([]);
     });
 
+    it('shows the first sentence of a longer message as a title, the whole read as it was written', () => {
+        const message = 'The role was not changed. Check your connection and try again.';
+
+        renderFlash({ kind: 'error', message });
+
+        expect(host.querySelector('.admin-toast__title')?.textContent).toBe('The role was not changed.');
+        expect(messages()).toEqual([message]);
+    });
+
     it('draws a toast as an ink message rounded to hold two lines, its dismiss an icon button named Dismiss', () => {
         renderFlash({ kind: 'success', message: 'Saved.' });
 
@@ -138,6 +147,21 @@ describe('toasts', () => {
         renderFlash(flash);
         renderFlash(flash);
         expect(messages()).toEqual(['Once.']);
+    });
+
+    it('shows an error said twice once, and leads to a sign-in on another tab from the one that says the session ended', () => {
+        renderFlash({ kind: 'error', message: 'Not saved.' });
+        renderFlash({ kind: 'error', message: 'Not saved.' });
+        expect(messages()).toEqual(['Not saved.']);
+        expect(host.querySelector('.admin-toast__sign-in')).toBeNull();
+
+        renderFlash({ kind: 'error', message: keyedShell().text('toaster.signed_out') });
+        const link = host.querySelector('.admin-toast__sign-in');
+        expect(link?.textContent).toBe(keyedShell().text('toaster.sign_in'));
+        expect([link?.getAttribute('href'), link?.getAttribute('target')]).toEqual(['/admin/login', '_blank']);
+
+        renderFlash({ kind: 'success', message: 'Saved.' });
+        expect(messages()).toEqual(['Not saved.', 'Saved.']);
     });
 
     it('pushes from anywhere under the provider', () => {

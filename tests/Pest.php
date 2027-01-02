@@ -19,6 +19,7 @@ use App\Domain\Audit\AuditKey;
 use App\Domain\Enum\BookingStatus;
 use App\Domain\Enum\HoldClass;
 use App\Domain\Lifetime;
+use App\Health\Heartbeats;
 use App\Http\AdminStrings;
 use App\Http\BookingPage;
 use App\Http\ConsoleSession;
@@ -62,6 +63,7 @@ use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -77,6 +79,7 @@ use Symfony\Component\Mime\Email;
 use Tests\Browser\BrowserTestCase;
 use Tests\Concurrency\ConcurrencyTestCase;
 use Tests\Concurrency\Harness\Outcome;
+use Tests\Support\ConsoleCode;
 use Tests\Support\FakeBillingProvider;
 use Tests\Support\FakeDisks;
 use Tests\Support\FakePaymentAdapter;
@@ -339,6 +342,7 @@ function signupForm(array $overrides = []): array
         'owner_email' => 'owner@luna.example',
         'password' => 'correct horse battery staple',
         'category' => 'hair_salon',
+        'tax_id' => '094014201',
         SignupRequest::TERMS => SIGNUP_TERMS_TICKED,
         ...$overrides,
     ];
@@ -649,6 +653,15 @@ function configOf(DOMDocument $document): array
 }
 
 /**
+ * The scheduler and the queue's worker seen at work this minute, as a deployment's are.
+ */
+function beatOfHealth(): void
+{
+    app(Heartbeats::class)->beat(Heartbeats::SCHEDULER);
+    app(Heartbeats::class)->beat(Heartbeats::QUEUE);
+}
+
+/**
  * The public name, config('site.name'), which the site's copy fills :name with.
  */
 function siteName(): string
@@ -952,6 +965,11 @@ function languageSharedValues(): array
         // letters.
         'Instagram',
         'Facebook',
+        // pages.php's business.tiktok, .youtube and .linkedin and admin/page.php's contact group:
+        // the business page's further pills and their fields, brand names as the two above.
+        'TikTok',
+        'YouTube',
+        'LinkedIn',
         // admin/shell.php's shared.channels.google: a booking's channel naming the search
         // engine, a brand name Greek writes in Latin letters.
         'Google',
@@ -1142,6 +1160,15 @@ function adminChoice(string $key, int $count, array $replace = [], SiteLanguage 
 }
 
 /**
+ * The demo salon's words for a service or a stylist as its Greek page shows them, by the seed's
+ * own name for it.
+ */
+function demoWords(string $group, string $name, string $slot): string
+{
+    return siteSentence(sprintf('demo.%s.%s.%s', $group, Str::slug($name, '_'), $slot), SiteLanguage::Greek);
+}
+
+/**
  * The strings prop of a central page in a language: the sections of signup.php the pages read, its
  * waiting sentence chosen by the verification link's hours as SignupStrings chooses it, and under
  * shell the groups of the admin's shell section the signup's pages render through the admin's
@@ -1156,6 +1183,7 @@ function centralStrings(SiteLanguage $language): array
     assert(is_array($signup) && is_array($shell));
     $signup = array_intersect_key($signup, array_flip(SignupStrings::SECTIONS));
     data_set($signup, SignupStrings::WAITING, pageChoice('signup.'.SignupStrings::WAITING, Lifetime::hours(SignupVerification::LINK_LIFETIME), [], $language));
+    data_set($signup, 'form.password_help', __('signup.form.password_help', PasswordRule::fills(), $language->value));
     assert(is_array($signup));
 
     return [...$signup, 'shell' => array_intersect_key($shell, array_flip(AdminStrings::KIT))];
@@ -2092,7 +2120,33 @@ function mybOpenSentence(SiteLanguage $language = SiteLanguage::English): string
  */
 function addOperator(string $email = 'pat@inbox.example', string $password = 'operator password', string $name = 'Pat Operator'): Operator
 {
-    return Operator::query()->create(['name' => $name, 'email' => $email, 'password' => $password]);
+    $operator = Operator::query()->create(['name' => $name, 'email' => $email, 'password' => $password]);
+    $operator->forceFill(['totp_secret' => Crypt::encryptString(ConsoleCode::SECRET)])->save();
+
+    return $operator;
+}
+
+/**
+ * Signs an operator in through both steps of the console's door, the password's and the code's,
+ * and answers the second's response, or the first's where the password's half was refused. The code is the bound clock's now, and the step last taken is
+ * forgotten first, so a test whose clock stands still may sign in twice.
+ *
+ * @return TestResponse<Response>
+ */
+function signInAtConsole(TestCase $test, string $email = 'pat@inbox.example', string $password = 'operator password'): TestResponse
+{
+    DB::table('operators')->update(['totp_step' => null]);
+    // A route keeps its controller, and the controller the clock it was made with.
+    Route::getRoutes()->getByName('console.login.attempt')?->flushController();
+    Route::getRoutes()->getByName('console.login.code.attempt')?->flushController();
+
+    $first = $test->post(consoleUrl('/login'), ['email' => $email, 'password' => $password]);
+
+    if ($first->headers->get('Location') !== consoleUrl('/login/code')) {
+        return $first;
+    }
+
+    return $test->post(consoleUrl('/login/code'), ['code' => ConsoleCode::now()]);
 }
 
 /**

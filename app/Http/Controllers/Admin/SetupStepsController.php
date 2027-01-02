@@ -7,18 +7,23 @@ namespace App\Http\Controllers\Admin;
 use App\Billing\Feature;
 use App\Http\AdminLines;
 use App\Http\AdminSession;
+use App\Http\ErrorEnvelope;
 use App\Http\FeatureGate;
 use App\Http\Requests\ServiceRequest;
 use App\Http\Requests\SettingsRequest;
 use App\Http\Requests\SetupProfileRequest;
 use App\Http\Requests\StaffRequest;
+use App\Infrastructure\Db\BudgetExceeded;
+use App\Infrastructure\Db\Busy;
+use App\Infrastructure\Db\LockedActivation;
+use App\Infrastructure\Db\RetriesExhausted;
 use App\Infrastructure\Db\ServiceRecords;
 use App\Infrastructure\Db\SettingsRecords;
 use App\Infrastructure\Db\SetupRecords;
-use App\Infrastructure\Db\StaffRecords;
 use App\Infrastructure\Map\GoogleMapsKey;
 use App\Jobs\PrepareMap;
 use App\Tenancy\CurrentTenant;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -37,7 +42,7 @@ final readonly class SetupStepsController
         private SettingsRecords $settings,
         private SetupRecords $setup,
         private ServiceRecords $services,
-        private StaffRecords $staff,
+        private LockedActivation $activation,
         private FeatureGate $gate,
         private GoogleMapsKey $mapsKey,
     ) {}
@@ -78,11 +83,17 @@ final readonly class SetupStepsController
      * A new member, the Staff screen's create, with the services they perform: refused as there
      * where the plan holds no staff feature, before the body is read.
      */
-    public function member(): RedirectResponse
+    public function member(): RedirectResponse|JsonResponse
     {
         $this->gate->require(Feature::Staff);
         $request = app(StaffRequest::class);
-        $this->staff->insert($this->current->get(), $request->patch(), $request->serviceIds() ?? []);
+
+        try {
+            $this->activation->insert($this->current->get(), $request->patch(), $request->serviceIds() ?? []);
+        } catch (Busy|RetriesExhausted|BudgetExceeded) {
+            return ErrorEnvelope::busy()->toResponse();
+        }
+
         $request->session()->flash('flash', ['kind' => 'success', 'message' => StaffRequest::line(StaffController::CREATED)]);
 
         return $this->back($request);

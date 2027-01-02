@@ -73,9 +73,10 @@ final readonly class BookingPayload
      * The columns of bookings that reach no payload: the serial id, which is never the public
      * identifier, the hash of the customer's credential, and its ciphertext the pay hop seals
      * for the confirmation after a payment; and the language the booking was made in, which the
-     * customer's mails read on the server and no answer or prop carries.
+     * customer's mails read on the server and no answer or prop carries, and the id of the customer's
+     * row, which the Customers screen reads and a booking never shows.
      */
-    public const array WITHHELD = ['id', 'manage_token_hash', 'manage_token_sealed', 'language'];
+    public const array WITHHELD = ['id', 'manage_token_hash', 'manage_token_sealed', 'language', 'customer_id'];
 
     /**
      * The guest columns a staff surface shows only to a user with manageBookings: the ways to
@@ -87,7 +88,7 @@ final readonly class BookingPayload
     /**
      * The customer columns the bookings list's search reads, before the viewer is asked.
      */
-    public const array SEARCHED = ['customer_name', 'customer_email'];
+    public const array SEARCHED = ['customer_name', 'customer_email', 'customer_phone'];
 
     /**
      * The columns of booking_items a guest is shown: where the item sits in the chain, what it
@@ -118,13 +119,13 @@ final readonly class BookingPayload
      * starts a move left and took, of a move by the business, the segments it gave to other
      * members, the warnings it overrode and whether it told the customer, and of a payment, the
      * amount it took in minor units with the currency it was paid in, which the trail shows as
-     * one line in that currency at its scale. The trail is a surface like any other, so what
+     * one line in that currency at its scale, and of a lost message, which one it was. The trail is a surface like any other, so what
      * reaches it is decided here and not by the closed set the writers happen to use: a key
      * added to AuditKey is withheld from the trail until it is classified here, and a test walks
      * the set. Every one of them is a fact about the booking and none names the customer, which
      * is why the trail has one audience: every viewer of the dialog.
      */
-    public const array TRAIL_FACTS = ['status_from', 'status_to', 'hold_class', 'hold_expires_at', 'item_count', 'starts_at', 'moved_from', 'staff_changed', 'overridden', 'customer_told', 'paid_minor', 'paid_currency'];
+    public const array TRAIL_FACTS = ['status_from', 'status_to', 'hold_class', 'hold_expires_at', 'item_count', 'starts_at', 'moved_from', 'staff_changed', 'overridden', 'customer_told', 'paid_minor', 'paid_currency', 'message_key'];
 
     /**
      * The facts of an audit entry that reach no trail, so that withholding a key is a decision

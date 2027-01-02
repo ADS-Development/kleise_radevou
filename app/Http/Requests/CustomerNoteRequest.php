@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 /**
- * The body of POST /admin/customers/{email}/notes: the Notes card's New note, body, text that is
+ * The body of POST /admin/customers/{customer}/notes: the Notes card's New note, body, text that is
  * not blank and at most MOST characters, counted as characters, as customer_notes_body_check
  * holds it. Anything else, a missing key, an empty or blank note, a longer one or a value that is
  * no text, is the one sentence naming the bound, a key of lang/{locale}/admin/customers.php

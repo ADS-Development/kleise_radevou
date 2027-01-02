@@ -82,13 +82,13 @@ function consentCentralPages(TestCase $test): array
         }
     }
 
-    $pages[$urls->central('/no-such-page')] = SiteLanguage::English;
-    $pages[$urls->central('/el/no-such-page')] = SiteLanguage::Greek;
+    $pages[$urls->central('/en/no-such-page')] = SiteLanguage::English;
+    $pages[$urls->central('/no-such-page')] = SiteLanguage::Greek;
 
-    $test->post($urls->central('/signup'), signupForm())->assertRedirect($urls->central('/signup/luna/pending'));
+    $test->post($urls->central('/en/signup'), signupForm())->assertRedirect($urls->central('/en/signup/luna/pending'));
 
-    $pages[$urls->central('/signup')] = SiteLanguage::English;
-    $pages[$urls->central('/signup/luna/pending')] = SiteLanguage::English;
+    $pages[$urls->central('/en/signup')] = SiteLanguage::English;
+    $pages[$urls->central('/en/signup/luna/pending')] = SiteLanguage::English;
 
     return $pages;
 }
@@ -184,7 +184,7 @@ it('prints the id and the address configuration holds, so a changed id changes e
         'services.google_analytics.script' => 'https://analytics.example.test/gtag/js',
     ]);
 
-    $document = siteDocument($this->get(centralUrl('/')));
+    $document = siteDocument($this->get(centralUrl('/en')));
 
     expect($document->querySelector('.site-consent')?->getAttribute('data-measurement-id'))->toBe('G-OTHER4567')
         ->and($document->querySelector('.site-consent')?->getAttribute('data-script'))->toBe('https://analytics.example.test/gtag/js');
@@ -220,7 +220,7 @@ it('carries neither the banner nor the loader on any tenant host\'s root view or
     }
 });
 
-it('includes the banner from the site\'s layout and the signup\'s frame alone, and names the consent script nowhere else', function () {
+it('includes the banner from the site\'s layout and the signup\'s frame alone, and names the consent script nowhere else but in a business page\'s own banner', function () {
     $including = [];
     $naming = [];
 
@@ -244,9 +244,10 @@ it('includes the banner from the site\'s layout and the signup\'s frame alone, a
     }
 
     sort($including);
+    sort($naming);
 
     expect($including)->toBe(['central/app.blade.php', 'site/layout.blade.php'])
-        ->and($naming)->toBe(['site/partials/consent.blade.php']);
+        ->and($naming)->toBe(['booking/consent.blade.php', 'site/partials/consent.blade.php']);
 });
 
 it('reads the consent cookie in no server code: its name is the consent script\'s alone', function () {

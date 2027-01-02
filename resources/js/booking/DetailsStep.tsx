@@ -1,5 +1,6 @@
-import { useId, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
 import type { Notice } from './api';
+import { emailSuggestion } from './emailSuggestion';
 import { type CustomerDraft, NOTE_MAX } from './hold';
 import { NoticeRegion } from './NoticeRegion';
 import { useWords, type LineKey } from './words';
@@ -9,7 +10,7 @@ import { useWords, type LineKey } from './words';
  * applies; three labelled fields in order, each carrying the right autocomplete value; then the
  * optional note, "Anything we should know?", a textarea held to five hundred characters by its
  * native maxlength with its count beside it, for the business's eyes and never echoed back; and
- * no validator of our own. The server is the authority on what a valid customer is, and its
+ * no validator of our own, only an address to press where the one typed looks like a slip. The server is the authority on what a valid customer is, and its
  * refusal sentence renders verbatim beside the form.
  *
  * The draft belongs to the flow, not to this component: a 409 unmounts the form, and a
@@ -51,6 +52,12 @@ export const EMAIL_FIELD_LABEL: LineKey = 'details.email';
 
 export const PHONE_FIELD_LABEL: LineKey = 'details.phone';
 
+/** The address offered under a mistyped one, its :email; its press writes it into the field. */
+const EMAIL_SUGGESTION: LineKey = 'details.suggest';
+
+/** How long the typing rests, in milliseconds, before an address is read as finished: a right one passes through wrong ones on its way. */
+export const EMAIL_REST_MS = 600;
+
 /**
  * The note's count line under it, in characters as the server counts them, its :count, and the
  * most the note holds, its :n.
@@ -64,6 +71,21 @@ export function DetailsStep({ formId, draft, notice, onChange, onSubmit }: Detai
     const phoneId = useId();
     const noteId = useId();
     const countId = useId();
+    const emailField = useRef<HTMLInputElement>(null);
+    const [rested, setRested] = useState(draft.email);
+    const suggestion = rested === draft.email ? emailSuggestion(rested) : null;
+
+    useEffect(() => {
+        const timer = setTimeout(() => setRested(draft.email), EMAIL_REST_MS);
+
+        return () => clearTimeout(timer);
+    }, [draft.email]);
+
+    /** The press takes its own button away, so the focus goes back to the field it filled. */
+    function accept(email: string): void {
+        onChange('email', email);
+        emailField.current?.focus();
+    }
 
     function handleSubmit(event: FormEvent<HTMLFormElement>): void {
         event.preventDefault();
@@ -75,7 +97,13 @@ export function DetailsStep({ formId, draft, notice, onChange, onSubmit }: Detai
             <NoticeRegion notice={notice} />
             <form className="kr-booking__form" id={formId} onSubmit={handleSubmit}>
                 <Field id={nameId} name="customer_name" label={NAME_FIELD_LABEL} type="text" autoComplete="name" required value={draft.name} onChange={(value) => onChange('name', value)} />
-                <Field id={emailId} name="customer_email" label={EMAIL_FIELD_LABEL} type="email" autoComplete="email" required value={draft.email} onChange={(value) => onChange('email', value)} />
+                <Field id={emailId} name="customer_email" label={EMAIL_FIELD_LABEL} type="email" autoComplete="email" required inputRef={emailField} value={draft.email} onChange={(value) => onChange('email', value)}>
+                    {suggestion !== null && (
+                        <button type="button" className="kr-booking__suggestion" onClick={() => accept(suggestion)}>
+                            {text(EMAIL_SUGGESTION, { email: suggestion })}
+                        </button>
+                    )}
+                </Field>
                 <Field id={phoneId} name="customer_phone" label={PHONE_FIELD_LABEL} type="tel" autoComplete="tel" required={false} value={draft.phone} onChange={(value) => onChange('phone', value)} />
                 <div className="kr-booking__field">
                     <label className="kr-booking__label" htmlFor={noteId}>
@@ -100,9 +128,12 @@ interface FieldProps {
     readonly required: boolean;
     readonly value: string;
     readonly onChange: (value: string) => void;
+    readonly inputRef?: Ref<HTMLInputElement>;
+    /** What stands under the input. */
+    readonly children?: ReactNode;
 }
 
-function Field({ id, name, label, type, autoComplete, required, value, onChange }: FieldProps): ReactNode {
+function Field({ id, name, label, type, autoComplete, required, value, onChange, inputRef, children }: FieldProps): ReactNode {
     const { text } = useWords();
 
     return (
@@ -111,6 +142,7 @@ function Field({ id, name, label, type, autoComplete, required, value, onChange 
                 {text(label)}
             </label>
             <input
+                ref={inputRef}
                 className="kr-booking__input"
                 id={id}
                 name={name}
@@ -120,6 +152,7 @@ function Field({ id, name, label, type, autoComplete, required, value, onChange 
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
             />
+            {children}
         </div>
     );
 }

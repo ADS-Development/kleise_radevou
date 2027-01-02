@@ -12,11 +12,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title inertia>{{ $chrome->name }}</title>
+    <meta name="copyright" content="{{ config('site.entity.name') }}">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     @vite('resources/js/admin/app.tsx', \App\Http\Middleware\HandleInertiaRequests::BUILD_DIRECTORY)
     @inertiaHead
 </head>
-<body class="flex min-h-screen flex-col bg-brand-surface font-brand text-brand-ink antialiased">
+<body class="flex min-h-screen flex-col bg-brand-surface font-text text-brand-ink antialiased">
 @include('site.partials.header')
     <div class="site-frame-page flex-1">
         @inertia

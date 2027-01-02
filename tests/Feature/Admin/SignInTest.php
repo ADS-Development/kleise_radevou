@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\AdminSession;
 use App\Http\ConsoleSession;
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Requests\LoginRequest;
@@ -120,6 +121,25 @@ it('redirects an unauthenticated request for an admin page to the sign-in page',
     $this->get(tenantUrl('luna', $path))->assertRedirect(tenantUrl('luna', '/admin/login'));
 })->with(['/admin', '/admin/my-calendar', '/admin/nothing-here', '/admin/a/b/c']);
 
+it('says on the sign-in page that a change pressed after the session ended was not saved, and nothing of the kind to a visitor who only opened a page', function () {
+    $this->put(tenantUrl('luna', '/admin/settings'), ['anything' => 'at all'])
+        ->assertRedirect(tenantUrl('luna', '/admin/login'))
+        ->assertSessionHas('flash', ['kind' => 'error', 'message' => __(AdminSession::NOT_SAVED)]);
+
+    $this->flushSession();
+    $this->get(tenantUrl('luna', '/admin/settings'))
+        ->assertRedirect(tenantUrl('luna', '/admin/login'))
+        ->assertSessionMissing('flash');
+});
+
+it('answers the admin\'s own client 401 for a write after the session ended, so the page keeps what was typed', function () {
+    $this->put(tenantUrl('luna', '/admin/settings'), ['anything' => 'at all'], ['X-Inertia' => 'true'])
+        ->assertStatus(401)
+        ->assertHeaderMissing('X-Inertia')
+        ->assertJsonPath('code', 'unauthenticated')
+        ->assertSessionMissing('flash');
+});
+
 it('does not honour a session of pier\'s user at luna', function () {
     $pierOwner = User::query()->where('email', 'owner@pier.example')->sole();
 
@@ -222,4 +242,32 @@ it('boxes a refused sign-in at one second on both doors, past one bcrypt verify 
         expect($guard)->toBeInstanceOf(SessionGuard::class)
             ->and((new ReflectionProperty(SessionGuard::class, 'timeboxDuration'))->getValue($guard))->toBe(1_000_000);
     }
+});
+
+it('signs a team member in while their row is active, refuses them in their own sentence while it is not, and lets them in again after', function () {
+    $user = User::factory()->create(['tenant_id' => lunaOwner()->tenant_id, 'email' => 'maria@luna.example', 'role' => 'staff', 'password' => 'password']);
+    $row = DB::table('tenant_luna.staff')->insertGetId(['name' => 'Maria', 'user_id' => $user->id, 'status' => 'active']);
+    $signIn = fn () => $this->post(tenantUrl('luna', '/admin/login'), ['email' => 'maria@luna.example', 'password' => 'password']);
+
+    $signIn()->assertSessionHasNoErrors();
+    $this->get(tenantUrl('luna', '/admin/calendar'))->assertOk();
+
+    DB::table('tenant_luna.staff')->where('id', $row)->update(['status' => 'inactive']);
+    $this->get(tenantUrl('luna', '/admin/calendar'))->assertRedirect(tenantUrl('luna', '/admin/login'));
+    Auth::guard('web')->logout();
+    $signIn()->assertSessionHasErrors(['email' => adminLine(LoginController::INACTIVE)]);
+    $this->assertGuest();
+    $this->post(tenantUrl('luna', '/admin/login'), ['email' => 'maria@luna.example', 'password' => 'wrong'])
+        ->assertSessionHasErrors(['email' => adminLine(LoginController::REFUSED)]);
+
+    DB::table('tenant_luna.staff')->where('id', $row)->update(['status' => 'active']);
+    $signIn()->assertSessionHasNoErrors();
+    $this->assertAuthenticatedAs($user);
+});
+
+it('keeps a manager signed in whatever their own row says', function () {
+    $user = User::factory()->create(['tenant_id' => lunaOwner()->tenant_id, 'role' => 'manager']);
+    DB::table('tenant_luna.staff')->insert(['name' => 'Nikos', 'user_id' => $user->id, 'status' => 'inactive']);
+
+    $this->actingAs($user)->get(tenantUrl('luna', '/admin/calendar'))->assertOk();
 });

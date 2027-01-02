@@ -118,6 +118,11 @@ final class GuardedWriteTestWriter implements BookingWriter
         $this->calls[] = ['unblock'];
     }
 
+    public function blockItems(): void
+    {
+        $this->calls[] = ['block'];
+    }
+
     public function deleteItems(): void
     {
         throw new LogicException('A guarded transition moves no items; the reschedule is the one write that does.');
@@ -146,6 +151,11 @@ final class GuardedWriteTestWriter implements BookingWriter
     public function overlapsBlockingItem(StaffBlock $block): bool
     {
         throw new LogicException('A guarded transition re-validates no availability: it moves a booking that already holds its range.');
+    }
+
+    public function activeStaff(array $staffIds): never
+    {
+        throw new LogicException('A guarded transition asks for no members.');
     }
 
     public function availability(): never

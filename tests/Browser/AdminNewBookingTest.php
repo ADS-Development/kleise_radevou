@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Admin\NewBookingController;
 use App\Site\SiteLanguage;
 use Database\Seeders\DemoTenantsSeeder;
 use Illuminate\Support\Facades\DB;
@@ -69,7 +68,7 @@ it('books two services for a customer from the page header, sees the toast, find
     $colour = LunaFixture::id('services', 'Colour');
 
     $page = Admin::signedIn($this, 'luna', Admin::owner('luna'));
-    $page->click(navLabel('bookings'))->waitForText(adminLine('admin/bookings.page.empty'));
+    $page->click(navLabel('bookings'))->waitForText(adminLine('admin/bookings.page.none'));
 
     $page->click('.admin-new-booking')
         ->waitForText(adminLine('admin/customers.wizard.add_segment'))
@@ -99,9 +98,13 @@ it('books two services for a customer from the page header, sees the toast, find
         ->type('#wizard-customer-name', 'Wanda Walkin')
         ->type('#wizard-customer-email', 'wanda@example.test')
         ->click('.admin-wizard-create')
-        ->waitForText(adminLine(NewBookingController::CREATED))
+        ->waitForText(adminLine('admin/customers.wizard.done.say_title'))
+        ->assertSeeIn('.admin-wizard-done__say', 'Haircut')
+        ->assertSeeIn('.admin-wizard-done__who', 'Wanda Walkin')
+        ->click('.admin-wizard-close')
         ->waitForText('Wanda Walkin')
-        ->assertCount('.admin-wizard', 0);
+        ->assertCount('.admin-wizard', 0)
+        ->assertCount('.admin-wizard-made', 0);
 
     $page->click('Wanda Walkin')
         ->waitForText(adminLine('admin/bookings.dialog.items.title'))

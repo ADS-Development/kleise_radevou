@@ -12,6 +12,7 @@ use App\Domain\Booking\TransitionRefusal;
 use App\Domain\Chain\Chain;
 use App\Domain\Enum\BookingStatus;
 use App\Http\ErrorEnvelope;
+use App\Http\ErrorReference;
 use App\Http\Requests\HoldBody;
 use App\Http\Requests\Instant;
 use App\Http\Requests\NewHoldRequest;
@@ -356,6 +357,8 @@ it('walks every key of api.php in Greek under lang=el, each detail the Greek lin
         'envelope.not_rejectable' => $refusal(TransitionRefusal::NotRejectable),
         'envelope.not_confirmed' => $refusal(TransitionRefusal::NotConfirmed),
         'envelope.too_early' => $refusal(TransitionRefusal::TooEarly),
+        'envelope.not_marked' => $refusal(TransitionRefusal::NotMarked),
+        'envelope.slot_taken' => $refusal(TransitionRefusal::SlotTaken),
         'status.bad_request' => fn (): never => throw new BadRequestHttpException,
         'status.unauthenticated' => fn (): never => throw new AuthenticationException,
         'status.forbidden' => fn (): never => throw new AccessDeniedHttpException,
@@ -393,8 +396,10 @@ it('walks every key of api.php in Greek under lang=el, each detail the Greek lin
         'validation.customer_name.max' => [aplHoldAsk($this, ['customer_name' => str_repeat('a', HoldBody::NAME_MAX + 1)]), ['count' => HoldBody::NAME_MAX]],
         'validation.customer_email.required' => [$without('customer_email'), []],
         'validation.customer_email.email' => [aplHoldAsk($this, ['customer_email' => 'not an address']), []],
+        'validation.customer_email.domain' => [aplHoldAsk($this, ['customer_email' => 'casey@example']), []],
         'validation.customer_email.max' => [aplHoldAsk($this, ['customer_email' => str_repeat('a', HoldBody::EMAIL_MAX - 54).'@'.str_repeat('b', 50).'.com']), ['count' => HoldBody::EMAIL_MAX]],
         'validation.customer_phone.string' => [aplHoldAsk($this, ['customer_phone' => 2101234567]), []],
+        'validation.customer_phone.digits' => [aplHoldAsk($this, ['customer_phone' => '12345']), []],
         'validation.customer_phone.max' => [aplHoldAsk($this, ['customer_phone' => str_repeat('1', HoldBody::PHONE_MAX + 1)]), ['count' => HoldBody::PHONE_MAX]],
         'validation.start' => [aplHoldAsk($this, ['start' => 'tomorrow']), []],
         'validation.same_staff' => [$window(['same_staff' => 'maybe']), []],
@@ -422,7 +427,8 @@ it('walks every key of api.php in Greek under lang=el, each detail the Greek lin
     foreach ($asked as $key => [$ask, $fill]) {
         $line = fn (SiteLanguage $language): string => isset($fill['count'])
             ? apiChoice('api.'.$key, $fill['count'], $language)
-            : apiSentence('api.'.$key, array_map(strval(...), $fill), $language);
+            : apiSentence('api.'.$key, array_map(strval(...), $fill), $language)
+                .('api.'.$key === ErrorEnvelope::SERVER_ERROR_DETAIL ? ' '.siteSentence(ErrorEnvelope::REFERENCE_DETAIL, $language, ['code' => app(ErrorReference::class)->code()]) : '');
         // Each key asks twice; the limits count per minute, and the walk is no flood.
         Cache::flush();
         $greek = $ask('el');

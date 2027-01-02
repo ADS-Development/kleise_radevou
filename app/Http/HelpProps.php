@@ -11,6 +11,7 @@ use App\Help\HelpTicketSummary;
 use App\Site\Brand;
 use App\Site\Demo;
 use App\Tenancy\Tenant;
+use Illuminate\Container\Attributes\Config;
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -45,6 +46,11 @@ final readonly class HelpProps
 
     private const string ANSWERS = 'admin/help_answers';
 
+    /** The topic about the plans, shown while they are sold, and the one about the free account, shown while they are not. */
+    private const string PLANS = 'billing';
+
+    private const string COST = 'cost';
+
     private const string PLATFORM = 'admin/help.platform';
 
     public function __construct(
@@ -53,6 +59,7 @@ final readonly class HelpProps
         private Brand $brand,
         private AdminStrings $strings,
         private Translator $translator,
+        #[Config('billing.plans_sold')] private bool $plansSold,
     ) {}
 
     /**
@@ -134,10 +141,11 @@ final readonly class HelpProps
     private function answers(): array
     {
         $file = $this->translator->get(self::ANSWERS);
+        $hidden = $this->plansSold ? self::COST : self::PLANS;
         $topics = [];
 
         foreach (is_array($file) ? $file : [] as $key => $topic) {
-            if (! is_string($key) || ! is_array($topic) || ! is_string($topic['title'] ?? null) || ! is_array($topic['answers'] ?? null)) {
+            if (! is_string($key) || $key === $hidden || ! is_array($topic) || ! is_string($topic['title'] ?? null) || ! is_array($topic['answers'] ?? null)) {
                 continue;
             }
 

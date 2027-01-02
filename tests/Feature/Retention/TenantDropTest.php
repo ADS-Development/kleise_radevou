@@ -82,7 +82,7 @@ afterEach(function () {
 
     // The help tickets first: they name the tenant and their messages the operator, neither by a
     // cascade, and their messages and read marks go with them.
-    foreach (['help_tickets', 'platform_audit_log', 'support_sessions', 'operators', 'webhook_events', 'payment_events', 'payment_routes', 'subscriptions', 'users', 'tenants'] as $table) {
+    foreach (['subscription_payments', 'help_tickets', 'platform_audit_log', 'support_sessions', 'operators', 'webhook_events', 'payment_events', 'payment_routes', 'subscriptions', 'users', 'tenants'] as $table) {
         DB::table($table)->delete();
     }
 });
@@ -117,7 +117,10 @@ function dropEverything(string $slug): Tenant
     ]);
     DB::table('subscriptions')->insert(['tenant_id' => $tenant->id, 'provider_customer_id' => 'cus_'.$slug]);
     DB::table('webhook_events')->insert(['provider_event_id' => 'evt_'.$slug, 'type' => 'fake.subscription_changed', 'payload' => FakeBillingProvider::notice('evt_'.$slug, NoticeKind::SubscriptionChanged, 'cus_'.$slug, 'sub_'.$slug)]);
+    DB::table('subscription_payments')->insert(['tenant_id' => $tenant->id, 'business' => $tenant->name, 'provider_invoice_id' => 'in_'.$slug, 'currency' => 'EUR', 'net_minor' => 2495, 'tax_minor' => 0, 'total_minor' => 2495, 'paid_minor' => 2495, 'paid_at' => '2026-11-01 09:00:00+00', 'live' => true]);
     DB::table('payment_events')->insert(['provider' => 'fake', 'route' => 'own', 'tenant_id' => $tenant->id, 'event_id' => 'pay_'.$slug, 'type' => 'payment.succeeded']);
+
+    DB::table('own_domains')->insert(['tenant_id' => $tenant->id, 'host' => 'www.'.$slug.'.gr']);
 
     $booking = DB::table($schema.'.bookings')->insertGetId([...bookingRow(), 'status' => 'confirmed']);
     DB::table($schema.'.booking_items')->insert(itemRow($booking, implicitStaffId($schema), '2026-11-20 08:00:00+00:00', '2026-11-20 09:00:00+00:00'));
@@ -165,6 +168,7 @@ function dropHoldings(int $tenantId, string $schema, string $customer): array
         'subscriptions' => $count('subscriptions'),
         'platform_audit_log' => $count('platform_audit_log'),
         'payment_events' => $count('payment_events'),
+        'subscription_payments' => $count('subscription_payments'),
     ];
 }
 
@@ -175,7 +179,7 @@ function dropHoldings(int $tenantId, string $schema, string $customer): array
  */
 function dropFiles(string $slug): array
 {
-    return array_values(Storage::disk(TenantImages::DISK)->allFiles('tenants/'.$slug));
+    return Storage::disk(TenantImages::DISK)->allFiles('tenants/'.$slug);
 }
 
 /** A logger bound afresh, so a case reads what was logged after this point alone. */
@@ -207,7 +211,7 @@ function dropTenantsLogged(SeamLog $log): array
     return $named;
 }
 
-it('drops a tenant thirty days after its close, leaving nothing but the central row and its subscriptions row, its neighbour whole', function () {
+it('drops a tenant thirty days after its close, leaving nothing but the central row, its subscriptions row and our own payments record, its neighbour whole', function () {
     $luna = dropEverything('luna');
     $pier = dropEverything('pier');
     DB::table('webhook_events')->insert(['provider_event_id' => 'evt_nobody', 'type' => 'fake.other', 'payload' => FakeBillingProvider::notice('evt_nobody', NoticeKind::Other)]);
@@ -216,7 +220,7 @@ it('drops a tenant thirty days after its close, leaving nothing but the central 
     $tickets = fn (Tenant $tenant): array => DB::table('help_tickets')->where('tenant_id', $tenant->id)->pluck('id')->all();
     [$lunaTickets, $pierTickets] = [$tickets($luna), $tickets($pier)];
 
-    expect(dropHoldings($luna->id, 'tenant_luna', 'cus_luna'))->toBe(['schema' => true, 'users' => 2, 'payment_routes' => 1, 'support_sessions' => 1, 'help_tickets' => 1, 'webhook_events' => 1, 'subscriptions' => 1, 'platform_audit_log' => 1, 'payment_events' => 1])
+    expect(dropHoldings($luna->id, 'tenant_luna', 'cus_luna'))->toBe(['schema' => true, 'users' => 2, 'payment_routes' => 1, 'support_sessions' => 1, 'help_tickets' => 1, 'webhook_events' => 1, 'subscriptions' => 1, 'platform_audit_log' => 1, 'payment_events' => 1, 'subscription_payments' => 1])
         ->and(dropFiles('luna'))->toHaveCount(2);
 
     // The acceptance of the terms is no personal data and stays on the row.
@@ -226,7 +230,7 @@ it('drops a tenant thirty days after its close, leaving nothing but the central 
     $row = (array) DB::selectOne(sprintf('select status, slug, name, schema_name, %s as closed_at, %s as closing_at, %s as terms_accepted_at, terms_version::text as terms_version from tenants where id = ?', SqlText::instantColumn('closed_at'), SqlText::instantColumn('closing_at'), SqlText::instantColumn('terms_accepted_at')), [$luna->id]);
 
     expect($code)->toBe(Command::SUCCESS)
-        ->and(dropHoldings($luna->id, 'tenant_luna', 'cus_luna'))->toBe(['schema' => false, 'users' => 0, 'payment_routes' => 0, 'support_sessions' => 0, 'help_tickets' => 0, 'webhook_events' => 0, 'subscriptions' => 1, 'platform_audit_log' => 1, 'payment_events' => 1])
+        ->and(dropHoldings($luna->id, 'tenant_luna', 'cus_luna'))->toBe(['schema' => false, 'users' => 0, 'payment_routes' => 0, 'support_sessions' => 0, 'help_tickets' => 0, 'webhook_events' => 0, 'subscriptions' => 1, 'platform_audit_log' => 1, 'payment_events' => 1, 'subscription_payments' => 1])
         ->and(dropFiles('luna'))->toBe([])
         ->and(Storage::disk(TenantImages::DISK)->directoryExists('tenants/luna'))->toBeFalse()
         ->and($row)->toBe([
@@ -249,6 +253,7 @@ it('drops a tenant thirty days after its close, leaving nothing but the central 
         ->and(DB::table('help_reads')->whereIn('ticket_id', $lunaTickets)->count())->toBe(0)
         ->and(DB::table('help_messages')->whereIn('ticket_id', $pierTickets)->count())->toBe(2)
         ->and(DB::table('help_reads')->whereIn('ticket_id', $pierTickets)->count())->toBe(1)
+        ->and(DB::table('own_domains')->whereNull('removed_at')->pluck('host')->all())->toBe(['www.pier.gr'])
         ->and(dropFiles('pier'))->toHaveCount(2)
         ->and(Tenant::query()->whereKey($pier->id)->sole()->status)->toBe(TenantStatus::Active)
         ->and(Tenant::query()->whereKey($pier->id)->sole()->slug)->toBe('pier')
@@ -268,7 +273,7 @@ it('keeps a closed tenant whole a second inside its window, the row closing and 
     dropClose();
 
     expect(dropSweep('2026-12-02 05:59:59'))->toBe(Command::SUCCESS)
-        ->and(dropHoldings($luna->id, 'tenant_luna', 'cus_luna'))->toBe(['schema' => true, 'users' => 2, 'payment_routes' => 1, 'support_sessions' => 1, 'help_tickets' => 1, 'webhook_events' => 1, 'subscriptions' => 1, 'platform_audit_log' => 1, 'payment_events' => 1])
+        ->and(dropHoldings($luna->id, 'tenant_luna', 'cus_luna'))->toBe(['schema' => true, 'users' => 2, 'payment_routes' => 1, 'support_sessions' => 1, 'help_tickets' => 1, 'webhook_events' => 1, 'subscriptions' => 1, 'platform_audit_log' => 1, 'payment_events' => 1, 'subscription_payments' => 1])
         ->and(dropFiles('luna'))->toHaveCount(2)
         ->and(DB::table('tenants')->where('id', $luna->id)->value('status'))->toBe('closing')
         ->and(DB::table('tenants')->where('id', $luna->id)->value('slug'))->toBe('luna');
@@ -292,7 +297,7 @@ it('keeps a tenant twenty-nine days into its window whole beside one past it, dr
         ->and(dropSweep('2026-12-02 06:00:00'))->toBe(Command::SUCCESS)
         ->and(DB::table('tenants')->where('id', $luna->id)->value('status'))->toBe('closed')
         ->and(DB::table('tenants')->where('id', $pier->id)->value('status'))->toBe('closing')
-        ->and(dropHoldings($pier->id, 'tenant_pier', 'cus_pier'))->toBe(['schema' => true, 'users' => 2, 'payment_routes' => 1, 'support_sessions' => 1, 'help_tickets' => 1, 'webhook_events' => 1, 'subscriptions' => 1, 'platform_audit_log' => 1, 'payment_events' => 1]);
+        ->and(dropHoldings($pier->id, 'tenant_pier', 'cus_pier'))->toBe(['schema' => true, 'users' => 2, 'payment_routes' => 1, 'support_sessions' => 1, 'help_tickets' => 1, 'webhook_events' => 1, 'subscriptions' => 1, 'platform_audit_log' => 1, 'payment_events' => 1, 'subscription_payments' => 1]);
 });
 
 it('drops a row a reopening took first nothing, answering null, since the drop reads the row again under its lock', function () {

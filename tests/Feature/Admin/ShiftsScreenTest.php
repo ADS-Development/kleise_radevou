@@ -4,6 +4,7 @@ use App\Application\Clock;
 use App\Billing\EntitlementResolver;
 use App\Billing\Entitlements;
 use App\Http\Controllers\Admin\ShiftsController;
+use App\Http\HoursAnswered;
 use App\Http\Middleware\RequiresActiveSubscription;
 use App\Http\Requests\ShiftDayRequest;
 use App\Http\Requests\ShiftPatternRequest;
@@ -426,7 +427,8 @@ it('names every key of the validation and flashes groups in the cases above, so 
         return collect(array_keys($lines))->map(fn (int|string $key): string => 'admin/shifts.'.$group.'.'.$key)->sort()->values()->all();
     };
     $validation = [ShiftPatternRequest::CADENCE, ShiftPatternRequest::STARTS_ON, ShiftPatternRequest::ENDS_ON, ShiftDayRequest::LIST, ShiftDayRequest::TIMES, ShiftDayRequest::ORDER, ShiftDayRequest::OVERLAP];
-    $flashes = [ShiftsController::PATTERN_SAVED, ShiftsController::DAY_SAVED, ShiftsController::DAY_RESET];
+    // The one that counts bookings cancelled is read in HoursOverBookingsTest.
+    $flashes = [ShiftsController::PATTERN_SAVED, ShiftsController::DAY_SAVED, ShiftsController::DAY_RESET, HoursAnswered::CANCELLED];
 
     expect(collect($validation)->sort()->values()->all())->toBe($keys('validation'))
         ->and(collect($flashes)->sort()->values()->all())->toBe($keys('flashes'));

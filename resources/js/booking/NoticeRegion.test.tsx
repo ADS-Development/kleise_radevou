@@ -58,6 +58,20 @@ describe('NoticeRegion', () => {
         expect(alert()?.textContent).toBe(said('service.removed', { service: 'Haircut' }));
     });
 
+    it('shows the first sentence as a title above the rest, the whole read as it was written, polite or alert alike', async () => {
+        const text = 'That time was just taken. Please pick another.';
+
+        await render({ text, tone: 'polite' });
+
+        expect(polite()?.querySelector('strong')?.textContent).toBe('That time was just taken.');
+        expect(polite()?.textContent).toBe(text);
+
+        await render({ text, tone: 'alert' });
+
+        expect(alert()?.querySelector('strong')?.textContent).toBe('That time was just taken.');
+        expect(alert()?.textContent).toBe(text);
+    });
+
     it('mounts the polite paragraph empty, with no alert, when there is nothing to say', async () => {
         await render(null);
 

@@ -74,4 +74,7 @@ enum AuditKey: string
 
     /** For a move by the business: whether the customer was sent the moved message. */
     case CustomerTold = 'customer_told';
+
+    /** For a lost message: which one it was, the message's own key and nothing of its words or its address. */
+    case MessageKey = 'message_key';
 }

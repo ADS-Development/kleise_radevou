@@ -11,6 +11,7 @@ use App\Billing\Plan;
 use App\Billing\SubscriptionSnapshot;
 use App\Billing\TaxId;
 use Closure;
+use DateTimeImmutable;
 use Throwable;
 
 /**
@@ -47,9 +48,9 @@ final readonly class BillingPortDecorator implements BillingProvider
         app()->instance(BillingProvider::class, new self($fake, $beforeChange, $beforeRead, $changeFails, $portalFails, $readFails, $changeAnswers));
     }
 
-    public function startCheckout(Plan $plan, ?string $customerId, string $email, string $successUrl, string $cancelUrl): Checkout
+    public function startCheckout(Plan $plan, ?string $customerId, string $email, string $successUrl, string $cancelUrl, ?DateTimeImmutable $firstCharge = null): Checkout
     {
-        return $this->fake->startCheckout($plan, $customerId, $email, $successUrl, $cancelUrl);
+        return $this->fake->startCheckout($plan, $customerId, $email, $successUrl, $cancelUrl, $firstCharge);
     }
 
     public function openPortal(string $customerId, string $returnUrl): string

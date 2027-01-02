@@ -261,13 +261,16 @@ describe('the list', () => {
         // Each row's chip, active Elena's and inactive Nikos's, reads the section's word.
         const chips = Array.from(document.querySelectorAll('.admin-staff__row')).map((row) => row.querySelector('.admin-chip')?.textContent);
         expect(chips[1]).toBe(staff.text('statuses.active'));
+        // The business's own row beside a team: what it is under its name, and that it takes no bookings.
+        expect(chips[0]).toBe(staff.text('statuses.aside'));
+        expect(Array.from(document.querySelectorAll('.admin-staff__business')).map((line) => line.textContent)).toEqual([staff.text('table.business')]);
         expect(chips[2]).toBe(staff.text('statuses.inactive'));
     });
 
     it('shows Hours this week beside each member, every week or this week, and opens Shifts from the button beside New staff member', () => {
         render(propsWith({ kind: 'list' }));
 
-        expect(Array.from(document.querySelectorAll('.admin-staff thead th')).map((cell) => cell.textContent)).toEqual((['table.id', 'table.name', 'table.job_title', 'table.email', 'table.status', 'table.hours'] as const).map((key) => staff.text(key)));
+        expect(Array.from(document.querySelectorAll('.admin-staff thead th')).map((cell) => cell.textContent)).toEqual(['[kit.table.number]', ...(['table.name', 'table.job_title', 'table.email', 'table.status', 'table.hours', 'table.id'] as const).map((key) => staff.text(key))]);
         expect(Array.from(document.querySelectorAll('.admin-staff__hours .admin-table__value')).map((cell) => cell.textContent)).toEqual([staff.text('table.hours_weekly', { hours: hour(40) }), staff.text('table.hours_this_week', { hours: hour(15) })]);
         expect(Array.from(document.querySelectorAll('.admin-staff__hours a.admin-staff__figure')).map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
             [hour(40), '/admin/shifts'],
@@ -327,6 +330,20 @@ describe('the list', () => {
         start(offline);
         fail(offline);
         expect(toasts()).toContain(staff.text('page.closure_error'));
+    });
+});
+
+describe('the business\'s own row with no active member', () => {
+    it('reads active on the list, since it serves, and a new member\'s form says what the first one starts with', () => {
+        const alone = { ...propsWith({ kind: 'list' }), staff: [LUNA, NIKOS] };
+        render(alone);
+        expect(document.querySelector('.admin-staff__row .admin-chip')?.textContent).toBe(staff.text('statuses.active'));
+
+        render({ ...alone, view: { kind: 'create' } });
+        expect(text('.admin-staff-first')).toBe(staff.text('form.first'));
+
+        render(propsWith({ kind: 'create' }));
+        expect(document.querySelector('.admin-staff-first')).toBeNull();
     });
 });
 
@@ -444,7 +461,7 @@ describe('the list screen', () => {
             ['LS', 'inset 0 0 0 2px #56b4e9', 'true'],
             ['EP', 'inset 0 0 0 2px #cc79a7', 'true'],
         ]);
-        expect(Array.from(document.querySelectorAll('.admin-staff__dot')).every((dot) => dot.classList.contains('size-7.5') && dot.nextElementSibling?.matches('a.admin-staff__name'))).toBe(true);
+        expect(Array.from(document.querySelectorAll('.admin-staff__dot')).every((dot) => dot.classList.contains('size-7.5') && dot.nextElementSibling?.firstElementChild?.matches('a.admin-staff__name'))).toBe(true);
         expect(Array.from(document.querySelectorAll('a.admin-staff__name')).map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
             ['Luna Hair Studio', '/admin/staff/1'],
             ['Elena Papadaki', '/admin/staff/2'],
@@ -637,6 +654,33 @@ describe('the list screen', () => {
 
         press(document.querySelector('.admin-staff-save'));
         expect(lastVisit(inertia.put)[0]).toBe('/admin/staff/2');
+    });
+});
+
+describe('the business row beside a team', () => {
+    it('says on the business\'s own row that it takes no bookings while a member is active, and says nothing where none is', () => {
+        render(propsWith({ kind: 'detail', id: 1 }));
+        expect(text('.admin-staff-aside')).toContain(staff.text('form.implicit_aside'));
+
+        render(propsWith({ kind: 'detail', id: 1 }, [LUNA, NIKOS]));
+        expect(document.querySelector('.admin-staff-aside')).toBeNull();
+        render(propsWith({ kind: 'detail', id: 2 }));
+        expect(document.querySelector('.admin-staff-aside')).toBeNull();
+    });
+
+    it('offers the viewer, on a new member, to add themselves with the account they have, and offers it no more once a member is linked to them', () => {
+        render(propsWith({ kind: 'create' }));
+        expect(text('.admin-staff-me')).toContain(staff.text('form.me_ask'));
+
+        press(document.querySelector('.admin-staff-me__add'));
+        expect([value('#staff-name'), value('#staff-email'), value('#staff-user')]).toEqual(['Alex Owner', 'owner@luna.example', staff.text('form.user_option', { user: 'Alex Owner', address: 'owner@luna.example' })]);
+        expect(document.querySelector('.admin-staff-me')).toBeNull();
+
+        press(document.querySelector('.admin-staff-save'));
+        expect(inertia.post.mock.calls.at(-1)?.[1]).toMatchObject({ name: 'Alex Owner', email: 'owner@luna.example', user_id: 11 });
+
+        render(propsWith({ kind: 'create' }, [LUNA, { ...ELENA, user_id: 11 }]));
+        expect(document.querySelector('.admin-staff-me')).toBeNull();
     });
 });
 
@@ -965,6 +1009,7 @@ describe('the detail page', () => {
 
         render(propsWith({ kind: 'detail', id: 2 }));
         press(document.querySelector('.admin-staff-delete'));
+        press(document.querySelector('.admin-staff-delete-prompt__confirm'));
         const [, , remove] = lastVisit(inertia.delete);
         start(remove);
         fail(remove, { status: 409, data: { code: 'referenced', data: { detail: 'referenced-refusal-token' } } });
@@ -979,6 +1024,73 @@ describe('the detail page', () => {
         start(visit);
         succeed(visit);
         expect(inertia.get.mock.lastCall?.[0]).toBe('/admin/staff');
+    });
+
+    /** The refusal of a deactivation over one booking still with Elena. */
+    const HOLDING = {
+        status: 409,
+        data: {
+            code: 'bookings_inside',
+            data: {
+                detail: 'holding-token',
+                choices: ['keep', 'move', 'cancel'],
+                bookings: [{ uuid: 'b1', status: 'confirmed', customer_name: 'Ada North', items: [{ service_name: 'Haircut', staff_name: 'Elena Papadaki', start: '2026-11-03T09:00:00Z' }] }],
+            },
+        },
+    };
+
+    it('asks about the bookings a deactivation would leave in a dialog, and saves the same form again with the answer and what was shown', () => {
+        render(propsWith({ kind: 'detail', id: 2 }));
+        press(document.querySelector('.admin-staff-save'));
+        const [, body, refused] = lastVisit(inertia.put);
+        start(refused);
+        fail(refused, HOLDING);
+
+        expect(text('.admin-deactivation .admin-modal__title')).toBe(shell.text('shared.deactivation.title'));
+        expect(text('.admin-inside__detail')).toBe('holding-token');
+        expect(text('.admin-inside__customer')).toBe('Ada North');
+        expect(text('.admin-deactivation__note')).toBe(shell.text('shared.deactivation.note'));
+        expect(text('.admin-inside__cancel')).toBe(shell.choice('shared.deactivation.cancel', 1));
+        expect(document.querySelector('.admin-toast')).toBeNull();
+
+        press(document.querySelector('.admin-inside__keep'));
+        const [url, again, visit] = lastVisit(inertia.put);
+        expect(url).toBe('/admin/staff/2');
+        expect(again).toEqual({ ...(body as object), choice: 'keep', seen: [{ uuid: 'b1', status: 'confirmed' }] });
+        start(visit);
+        succeed(visit);
+        expect(document.querySelector('.admin-deactivation')).toBeNull();
+        expect(document.querySelector('.admin-to-move')).toBeNull();
+    });
+
+    it('closes the dialog on Back with nothing saved, and keeps the page for the bookings to hand over after Deactivate them instead', () => {
+        render(propsWith({ kind: 'detail', id: 2 }));
+        press(document.querySelector('.admin-staff-delete'));
+        press(document.querySelector('.admin-staff-delete-prompt__confirm'));
+        const [, , remove] = lastVisit(inertia.delete);
+        start(remove);
+        fail(remove, { status: 409, data: { code: 'referenced', data: { detail: 'referenced-refusal-token' } } });
+        press(document.querySelector('.admin-staff-deactivate'));
+        const [, , first] = lastVisit(inertia.put);
+        start(first);
+        fail(first, HOLDING);
+        const saves = inertia.put.mock.calls.length;
+        press(document.querySelector('.admin-inside__back'));
+        expect(document.querySelector('.admin-deactivation')).toBeNull();
+        expect(inertia.put.mock.calls.length).toBe(saves);
+
+        press(document.querySelector('.admin-staff-deactivate'));
+        const [, , second] = lastVisit(inertia.put);
+        start(second);
+        fail(second, HOLDING);
+        const gets = inertia.get.mock.calls.length;
+        press(document.querySelector('.admin-inside__move'));
+        const [, body, visit] = lastVisit(inertia.put);
+        expect(body).toEqual({ status: 'inactive', choice: 'move', seen: [{ uuid: 'b1', status: 'confirmed' }] });
+        start(visit);
+        succeed(visit);
+        expect(document.querySelectorAll('.admin-to-move__row')).toHaveLength(1);
+        expect(inertia.get.mock.calls.length).toBe(gets);
     });
 });
 
@@ -1342,6 +1454,7 @@ describe('the staff section', () => {
 
         render(propsWith({ kind: 'detail', id: 2 }));
         press(document.querySelector('.admin-staff-delete'));
+        press(document.querySelector('.admin-staff-delete-prompt__confirm'));
         const [, , removing] = lastVisit(inertia.delete);
         start(removing);
         expect(text('.admin-staff-delete')).toBe(staff.text('danger.deleting'));

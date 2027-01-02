@@ -15,6 +15,7 @@ use App\Application\Repository\BookingWriter;
 use App\Domain\Audit\AuditEntry;
 use App\Domain\Audit\AuditKey;
 use App\Domain\Booking\LockKeySet;
+use App\Domain\Booking\TransitionRefusal;
 
 /**
  * The nine steps of the guarded write, once, for every transition of the compare-and-set shape.
@@ -57,7 +58,9 @@ use App\Domain\Booking\LockKeySet;
  * writes it.
  *
  * Step 7 clears the blocking flag only where the status landed on is one the blocking predicate
- * never counts. Confirmed keeps it: a confirmed booking occupies its slot for good.
+ * never counts. Confirmed keeps it: a confirmed booking occupies its slot for good. A landing that
+ * occupies a slot the booking had let go, an outcome taken back, sets the flag again, and is
+ * refused first where another booking's item has taken the time since, asked under the mutex rows.
  *
  * Step 9 publishes after the repository's transaction has returned, which is after the commit
  * by construction, and never from inside the closure, because nothing in there may talk to a
@@ -146,10 +149,22 @@ final readonly class GuardedWrite
             }
 
             $landing = ($transition->landing)($locked, $now);
+            $takesBack = $locked->status->releasesTheSlot() && ! $landing->status->releasesTheSlot();
+
+            if ($takesBack) {
+                foreach ($locked->blocks() as $block) {
+                    if ($writer->overlapsBlockingItem($block)) {
+                        throw TransitionRefused::because($transition->uuid, TransitionRefusal::SlotTaken, $locked->status);
+                    }
+                }
+            }
+
             $writer->compareAndSet($locked->status, $landing->status, $landing->columns);
 
             if ($landing->status->releasesTheSlot()) {
                 $writer->unblockItems();
+            } elseif ($takesBack) {
+                $writer->blockItems();
             }
 
             $writer->writeAudit($this->trail($transition, $locked, $landing));

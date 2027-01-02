@@ -34,7 +34,8 @@
  * being red.
  */
 const FIXTURE_DATE_EXCEPTIONS = [
-    'tests/Browser/AdminStaffTest.php' => 'the demo seeder\'s own Christmas closure, 25/12/2026, read back from the closures list, which filters by no date; the row is the seeder\'s literal and no clock is asked',
+    'tests/Browser/AdminDeactivationTest.php' => 'the system clock on purpose: a real browser and server read it, and the one booking is handed a start on a coming Wednesday',
+    'tests/Browser/AdminHoursOverBookingsTest.php' => 'the system clock on purpose: a real browser and server read it, and the one booking is handed a start on the coming Wednesday',
     'tests/Concurrency/ExclusionConstraintTest.php' => 'rows written straight to the tables to meet the exclusion constraint; no use case runs and no clock is asked',
     'tests/Concurrency/ExpireHoldsTest.php' => 'its one date seeds the starts of rows the sweeper reclaims by hold_expires_at against the database\'s now(); the starts meet no clock',
     'tests/Concurrency/LockManagerTest.php' => 'lock keys named by staff and day; a key is text and no clock is asked',
@@ -42,7 +43,6 @@ const FIXTURE_DATE_EXCEPTIONS = [
     'tests/Feature/Admin/BookingsScreenTest.php' => 'rows written straight to the tables and listed by the range and the order the request names; no answer the file reads is the clock\'s',
     'tests/Feature/Admin/ServicesScreenTest.php' => 'one cancelled row on the fixture\'s date, there for the delete to find a booking history; a delete asks no clock',
     'tests/Feature/Admin/SharedPropsTest.php' => 'a grace end and a trial end stored on the tenant row, the grace end read back as a prop; no clock is asked',
-    'tests/Feature/Admin/StoredEntitlementsTest.php' => 'closure dates and a stored grace end met by the subscription gate, which reads the tenant row and no clock',
     'tests/Feature/Admin/SubscriptionGateTest.php' => 'a stored grace end and stored closing instants beside the state the gate reads, the day a closing window ends spelled from the instant; the gate reads the columns and no clock',
     'tests/Feature/ApiErrorEnvelopeTest.php' => 'a date handed to an exception the test throws itself, to read the envelope it renders as; no use case runs',
     'tests/Feature/ApiSurfaceTest.php' => 'a snapshot built by hand for the payload\'s shape; nothing is booked and no clock is asked',

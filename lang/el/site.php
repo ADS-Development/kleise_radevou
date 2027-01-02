@@ -14,7 +14,17 @@ return [
     'language' => 'Ελληνικά',
     // The accessible names of the header's nav and the footer's.
     'nav' => 'Κύριο μενού',
+    // The header's two actions, and the accessible name of the button that opens the menu on a phone.
+    'signin' => 'Σύνδεση',
+    'signup' => 'Εγγραφή',
+    'menu' => 'Μενού',
     'footer' => 'Ιστότοπος',
+    // The headings over the footer's groups of links.
+    'footer_groups' => [
+        'product' => 'Το πρόγραμμα',
+        'trades' => 'Για κάθε μαγαζί',
+        'legal' => 'Νομικά',
+    ],
     // Each page's link in the nav and the footer, by its route's name after site.; a page is
     // linked once its route exists, and a page served once per key under each of its keys.
     'pages' => [
@@ -22,6 +32,7 @@ return [
         'pricing' => 'Τιμές',
         'faq' => 'Ερωτήσεις',
         'contact' => 'Επικοινωνία',
+        'sign-in' => 'Σύνδεση',
         'terms' => 'Όροι χρήσης',
         'privacy' => 'Πολιτική απορρήτου',
         'cookies' => 'Ενημέρωση για τα cookies',
@@ -43,6 +54,9 @@ return [
     // number; with none configured the line is entity, and no number is ever put in its place.
     'entity' => ':entity, :address',
     'entity_vat' => ':entity, :address, ΑΦΜ: :vat',
+    // The copyright notice under the entity line in the footer of every page: the year from
+    // site.rights_since and the legal entity's name from site.entity.
+    'rights' => 'Copyright :year :entity, με επιφύλαξη παντός δικαιώματος.',
     // The legal pages' frame: the draft notice each carries at its top while the texts are
     // unreviewed (site.legal_reviewed), and the line naming its version's date.
     'legal' => [

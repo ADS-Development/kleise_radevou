@@ -119,7 +119,7 @@ describe('the bookings table', () => {
         expect(q('.admin-bookings')?.classList.contains('overflow-clip')).toBe(true);
         expect(q('.admin-bookings')?.className).not.toMatch(/overflow-hidden/);
 
-        for (const selector of ['.admin-bookings__services', '.admin-bookings__staff', 'thead th:nth-child(2)', 'thead th:nth-child(3)']) {
+        for (const selector of ['.admin-bookings__services', '.admin-bookings__staff', 'thead th:nth-child(3)', 'thead th:nth-child(4)']) {
             expect([...(q(selector)?.classList ?? [])].filter((name) => name.startsWith('max-desktop:'))).toEqual([]);
         }
 
@@ -136,25 +136,26 @@ describe('the bookings table', () => {
                 .filter((name) => name.startsWith(condition))
                 .map((name) => name.slice(condition.length))
                 .sort();
-        const parts = ['.admin-bookings table', '.admin-bookings thead', '.admin-bookings tbody', '.admin-bookings__row', '.admin-bookings__row > :first-child', '.admin-bookings__services', '.admin-bookings__staff', '.admin-bookings__when', '.admin-bookings__status', '.admin-bookings__total'];
+        const parts = ['.admin-bookings table', '.admin-bookings thead', '.admin-bookings tbody', '.admin-bookings__row', '.admin-bookings__row > :first-child', '.admin-bookings__row > :nth-child(2)', '.admin-bookings__services', '.admin-bookings__staff', '.admin-bookings__when', '.admin-bookings__status', '.admin-bookings__total'];
 
         for (const part of parts) {
             expect(under(part, 'max-wide:').length).toBeGreaterThan(0);
-            expect(under(part, '@max-3xl:')).toEqual(under(part, 'max-wide:'));
+            expect(under(part, '@max-[52rem]:')).toEqual(under(part, 'max-wide:'));
         }
 
         const conditions = [...view.host.querySelectorAll('.admin-bookings > header, .admin-bookings table, .admin-bookings table *')].flatMap((element) => [...element.classList]).filter((name) => name.startsWith('@max-')).map((name) => name.split(':')[0]);
         expect(conditions.length).toBeGreaterThan(0);
-        expect(new Set(conditions)).toEqual(new Set(['@max-3xl']));
+        expect(new Set(conditions)).toEqual(new Set(['@max-[52rem]']));
 
         expect(under('.admin-bookings table', 'max-wide:')).toContain('block');
         expect(under('.admin-bookings thead', 'max-wide:')).toContain('sr-only');
-        expect(under('.admin-bookings__row', 'max-wide:')).toEqual(expect.arrayContaining(['grid', 'grid-cols-[minmax(0,1fr)_auto]']));
-        expect(under('.admin-bookings__total', 'max-wide:')).toEqual(expect.arrayContaining(['col-start-2', 'row-start-1']));
-        expect(under('.admin-bookings__services', 'max-wide:')).toEqual(expect.arrayContaining(['col-span-2', 'wrap-anywhere']));
-        expect(under('.admin-bookings__staff', 'max-wide:')).toEqual(expect.arrayContaining(['col-span-2', 'wrap-anywhere', 'text-muted-foreground']));
+        expect(under('.admin-bookings__row', 'max-wide:')).toEqual(expect.arrayContaining(['grid', 'grid-cols-[auto_minmax(0,1fr)_auto]']));
+        expect(under('.admin-bookings__total', 'max-wide:')).toEqual(expect.arrayContaining(['col-start-3', 'row-start-1']));
+        expect(under('.admin-bookings__services', 'max-wide:')).toEqual(expect.arrayContaining(['col-start-2', 'col-span-2', 'wrap-anywhere']));
+        expect(under('.admin-bookings__staff', 'max-wide:')).toEqual(expect.arrayContaining(['col-start-2', 'col-span-2', 'wrap-anywhere', 'text-muted-foreground']));
         expect(under('.admin-bookings__status', 'max-wide:')).toContain('justify-self-end');
-        expect([...view.host.querySelectorAll('.admin-bookings__row > *')].map((cell) => cell.className.match(/admin-bookings__\w+/)?.[0] ?? 'name')).toEqual([
+        expect([...view.host.querySelectorAll('.admin-bookings__row > *')].map((cell) => cell.className.match(/admin-bookings__\w+/)?.[0] ?? (cell.classList.contains('admin-table__number') ? 'number' : 'name'))).toEqual([
+            'number',
             'name',
             'admin-bookings__services',
             'admin-bookings__staff',
@@ -173,16 +174,16 @@ describe('the bookings table', () => {
         const firstCell = [...(q('.admin-bookings thead th')?.classList ?? [])].find((name) => name.startsWith('first:pl-'));
         expect(firstCell).toBeDefined();
         expect(header).toContain(`px-${firstCell?.slice('first:pl-'.length)}`);
-        expect(header).toEqual(expect.arrayContaining(['max-wide:px-[18px]', '@max-3xl:px-[18px]']));
+        expect(header).toEqual(expect.arrayContaining(['max-wide:px-[18px]', '@max-[52rem]:px-[18px]']));
     });
 
     it('reads as a table with its column headers to a screen reader whatever the layout', () => {
         render([booking('a')]);
 
         expect(q('.admin-bookings table')?.getAttribute('role')).toBe('table');
-        expect([...view.host.querySelectorAll('thead th')].map((th) => [th.getAttribute('role'), th.getAttribute('scope')])).toEqual(Array.from({ length: 6 }, () => ['columnheader', 'col']));
+        expect([...view.host.querySelectorAll('thead th')].map((th) => [th.getAttribute('role'), th.getAttribute('scope')])).toEqual(Array.from({ length: 7 }, () => ['columnheader', 'col']));
         expect([...view.host.querySelectorAll('.admin-bookings__row')].map((row) => row.getAttribute('role'))).toEqual(['row']);
-        expect([...view.host.querySelectorAll('.admin-bookings__row > *')].map((cell) => cell.getAttribute('role'))).toEqual(Array.from({ length: 6 }, () => 'cell'));
+        expect([...view.host.querySelectorAll('.admin-bookings__row > *')].map((cell) => cell.getAttribute('role'))).toEqual(Array.from({ length: 7 }, () => 'cell'));
     });
 
     it('draws the customer as a link of the theme colour, deepened to read at body size and underlined under the pointer, and in the body colour with no underline where the table is told the names are plain, a button that selects either way', () => {
@@ -212,8 +213,8 @@ describe('the bookings table', () => {
 
             const name = q('.admin-row-select');
             expect(wraps(name)).toEqual(['whitespace-normal']);
-            expect([...(name?.classList ?? [])].filter((part) => /(^|:)wrap-/.test(part)).sort()).toEqual(['@max-3xl:wrap-anywhere', 'max-wide:wrap-anywhere', 'wrap-break-word']);
-            expect([...view.host.querySelectorAll('thead th')].map(wraps)).toEqual(Array.from({ length: 6 }, () => ['whitespace-normal']));
+            expect([...(name?.classList ?? [])].filter((part) => /(^|:)wrap-/.test(part)).sort()).toEqual(['@max-[52rem]:wrap-anywhere', 'max-wide:wrap-anywhere', 'wrap-break-word']);
+            expect([...view.host.querySelectorAll('thead th:not(.admin-table__number)')].map(wraps)).toEqual(Array.from({ length: 6 }, () => ['whitespace-normal']));
         }
     });
 
@@ -221,8 +222,17 @@ describe('the bookings table', () => {
         render([booking('a')], { staffShown: false });
 
         expect(q('.admin-bookings__staff')).toBeNull();
-        expect([...view.host.querySelectorAll('th')].map((th) => th.textContent)).toEqual((['table.customer', 'table.service', 'table.when', 'table.status', 'table.total'] as const).map((key) => words.text(key)));
+        expect([...view.host.querySelectorAll('th')].map((th) => th.textContent)).toEqual(['[kit.table.number]', ...(['table.customer', 'table.service', 'table.when', 'table.status', 'table.total'] as const).map((key) => words.text(key))]);
         expect(q('#bookings-head')?.textContent).toBe(words.text('table.title'));
+    });
+
+    it('numbers the rows through the whole list, the second page carrying on from the first', () => {
+        const numbers = () => [...view.host.querySelectorAll('tbody .admin-table__number')].map((cell) => cell.textContent);
+        render([booking('a'), booking('b')], { total: 27 });
+        expect(numbers()).toEqual(['1', '2']);
+
+        render([booking('a'), booking('b')], { total: 27, page: 2 });
+        expect(numbers()).toEqual(['26', '27']);
     });
 
     it('reads 25 of 61 on page one with Previous disabled, and 11 of 61 on the last with Next disabled, inside the card', () => {

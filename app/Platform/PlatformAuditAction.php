@@ -60,4 +60,25 @@ enum PlatformAuditAction: string
 
     /** An operator reopened a closed help ticket. */
     case HelpTicketReopened = 'help_ticket_reopened';
+
+    /**
+     * An operator switched a tenant's own-domain add-on on or off. Added to the CHECK by migration
+     * 000051.
+     */
+    case OwnDomainChanged = 'own_domain_changed';
+
+    /**
+     * An operator looked at a flagged business and let it be. Added to the CHECK by migration
+     * 000056, with the three after it.
+     */
+    case BusinessReviewed = 'business_reviewed';
+
+    /** An operator had the business registry asked again about a business. */
+    case BusinessRechecked = 'business_rechecked';
+
+    /** An operator added an activity to the ones the platform is for, its payload the code. */
+    case ActivityAdded = 'activity_added';
+
+    /** An operator took an activity off that list, its payload the code. */
+    case ActivityRemoved = 'activity_removed';
 }

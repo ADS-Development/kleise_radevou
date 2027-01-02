@@ -18,7 +18,7 @@ pest()->use(RefreshDatabase::class);
 
 /*
  * A customer's profile: the row customer_profiles keeps per address, written whole from the
- * page's Profile card by PUT /admin/customers/{email}/profile under manageBookings and outside
+ * page's Profile card by PUT /admin/customers/{customer}/profile under manageBookings and outside
  * the subscription gate, the tags a list of trimmed, distinct words, at most ten of at most
  * twenty-four characters, the birthday a past or present date or none, the preferred language one
  * of the two or none; read on the page as its profile prop and on every row of the list and the

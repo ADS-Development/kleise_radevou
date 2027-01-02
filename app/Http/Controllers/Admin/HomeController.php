@@ -13,12 +13,14 @@ use App\Http\CalendarPage;
 use App\Http\HomeActivity;
 use App\Http\HomePayload;
 use App\Http\HomeRangeFigures;
+use App\Http\OwnDomainOffer;
 use App\Http\Requests\HomeRequest;
 use App\Http\Setup\SetupWizard;
 use App\Infrastructure\Db\BookingRecords;
 use App\Infrastructure\Db\CalendarRoster;
 use App\Infrastructure\Db\RangeFigureRecords;
 use App\Infrastructure\Db\SettingsReader;
+use App\Tenancy\BusinessDetails;
 use App\Tenancy\CurrentTenant;
 use App\Tenancy\Permission;
 use Illuminate\Http\RedirectResponse;
@@ -49,6 +51,9 @@ use Inertia\Response;
  * answer that carries it: a partial reload asking for other props records nothing, and the whole
  * answer after it is the one that says so.
  *
+ * `domain_offer`: the own-domain add-on's price, where OwnDomainOffer makes the viewer the offer and
+ * setup is over, so the two banners never stand together; absent otherwise.
+ *
  * The three feeds: `next_up`, the next five live bookings from the same now by first start;
  * `awaiting`, the requests on a live hold, pendingCount's rows, the soonest to end first, up to
  * five; `activity`, the last five trail rows, each the whole sentence HomeActivity names and the
@@ -57,6 +62,9 @@ use Inertia\Response;
  * request's booking() names, by a partial reload with the URL preserved, through
  * CalendarPage::detail with no scope, the viewer's own staff row beside it; `members` is how many
  * staff rows the tenant has, the rows half of the rule that hides a staff choice with one value.
+ *
+ * `tax_id_missing`: whether the viewer is an owner whose business has given no tax number, one from
+ * before the signup asked for it, so the page says where to add it. Nothing is held back meanwhile.
  *
  * `to_mark`: the confirmed bookings whose last segment has ended by the same now, the ones nobody
  * has marked completed or a no-show yet, up to TO_MARK of them by the date their first start falls
@@ -92,6 +100,7 @@ final readonly class HomeController
         private CalendarPage $page,
         private CalendarRoster $roster,
         private RangeFigureRecords $rangeFigures,
+        private OwnDomainOffer $offer,
     ) {}
 
     public function __invoke(HomeRequest $request): Response|RedirectResponse
@@ -130,6 +139,7 @@ final readonly class HomeController
 
                 return array_map(fn (array $entry): array => HomeActivity::row($entry, $records[$entry['booking']['uuid'] ?? ''] ?? null), $entries);
             },
+            'tax_id_missing' => fn (): bool => $viewer->holds(Permission::ManageBilling) && BusinessDetails::of($tenant)?->taxId === null,
             'members' => fn (): int => $this->roster->members($tenant),
             'detail' => fn (): ?array => $this->page->detail($tenant, $request->booking(), $viewer, $this->roster->ownRow($tenant, $viewer->ownStaffUserId())['id'] ?? null, null),
         ];
@@ -146,6 +156,9 @@ final readonly class HomeController
         } elseif ($progress !== null) {
             AdminStrings::need(request(), ...$this->setup->sections($progress));
             $props['setup'] = fn (): array => $this->setup->payload($tenant, $progress, $request);
+        } elseif (($offer = $this->offer->to($tenant, $viewer)) !== null) {
+            AdminStrings::need(request(), OwnDomainController::SECTION);
+            $props['domain_offer'] = $offer;
         }
 
         return Inertia::render('Home', $props);

@@ -18,7 +18,7 @@ use Tests\TestCase;
 pest()->use(RefreshDatabase::class);
 
 /*
- * A customer's block on online booking: PUT /admin/customers/{email}/block blocks the address
+ * A customer's block on online booking: PUT /admin/customers/{customer}/block blocks the address
  * with an optional reason for the staff, stamping blocked_at from the Clock, and DELETE on the
  * same route unblocks it, clearing both; both under manageBookings and outside the subscription
  * gate, as the profile's save is. The page reads the block as its block prop, the instant and the

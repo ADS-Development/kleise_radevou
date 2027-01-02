@@ -195,7 +195,7 @@ it('writes a visitor\'s hold under the sample customer with no note, after valid
     $log = new SeamLog;
     Log::swap($log);
     $seeded = DB::table('tenant_demo.bookings')->count();
-    $body = visitorHold('demo', 'Women\'s haircut', 'Eleni Papadopoulou', '2026-11-04 09:00');
+    $body = visitorHold('demo', demoWords('services', 'Women\'s haircut', 'name'), 'Eleni Papadopoulou', '2026-11-04 09:00');
 
     $response = $this->postJson(tenantUrl('demo', '/api/v1/holds'), $body)->assertCreated();
     $held = seamHeld($response);
@@ -227,7 +227,7 @@ it('walks every public write route of the tenant surface on the demo with a visi
     $platform = new RecordingPlatformMessages;
     app()->instance(PlatformMessenger::class, $platform);
     $tenant = keepsTenant();
-    $held = visitorHeld($this, 'demo', visitorHold('demo', 'Women\'s haircut', 'Eleni Papadopoulou', '2026-11-04 09:00'));
+    $held = visitorHeld($this, 'demo', visitorHold('demo', demoWords('services', 'Women\'s haircut', 'name'), 'Eleni Papadopoulou', '2026-11-04 09:00'));
     $uuid = $held['uuid'];
 
     // The confirm: the free and pay-on-site path, carrying the token alone.
@@ -284,7 +284,7 @@ it('lives a booking\'s whole life on the demo sending nothing: a request, its ap
     $log = new SeamLog;
     Log::swap($log);
     $tenant = keepsTenant();
-    $held = visitorHeld($this, 'demo', visitorHold('demo', DemoSalon::APPROVAL_SERVICE, DemoSalon::APPROVAL_STYLIST, '2026-11-06 14:00'));
+    $held = visitorHeld($this, 'demo', visitorHold('demo', demoWords('services', DemoSalon::APPROVAL_SERVICE, 'name'), DemoSalon::APPROVAL_STYLIST, '2026-11-06 14:00'));
     $uuid = $held['uuid'];
     $ownerId = DB::table('users')->where('tenant_id', $tenant->id)->where('role', 'owner')->value('id');
     assert(is_int($ownerId));

@@ -393,14 +393,15 @@ it('refuses the move when the hold takes the target staff-day first, and leaves 
 });
 
 it('holds the staff-day of a member a business move gives the booking to, so two moves of different bookings onto that member and time queue and one of them is refused, never both landing', function () {
-    // A second member who performs the Cut and has no hours: the moves accept the warning, so
-    // the only thing between them is each other.
-    $ana = DB::table('tenant_acme.staff')->insertGetId(['name' => 'Ana', 'status' => 'active', 'sort' => 1]);
-    DB::table('tenant_acme.service_staff')->insert(['service_id' => $this->cut, 'staff_id' => $ana]);
     // On staff member 1, on a Thursday and on the Monday after: the two moves share no staff-day
     // they are leaving, so the one they can queue on is Ana's Friday, where both are going.
     $thursday = racingConfirmedAt($this->cut, '2026-10-01 09:00');
     $monday = racingConfirmedAt($this->cut, '2026-10-05 09:00');
+    // The business's first member, who performs the Cut and has no hours, added after both were
+    // booked on its own row: the moves accept the warning, so the only thing between them is
+    // each other.
+    $ana = DB::table('tenant_acme.staff')->insertGetId(['name' => 'Ana', 'status' => 'active', 'sort' => 1]);
+    DB::table('tenant_acme.service_staff')->insert(['service_id' => $this->cut, 'staff_id' => $ana]);
 
     $run = ConcurrentRun::of([
         'first' => racingBusinessMoveWorker($thursday, '2026-10-02 09:00', $ana),

@@ -28,9 +28,12 @@ const BLOCKING = 'block.blocking' satisfies CustomersKey;
 
 const UNBLOCKING = 'block.unblocking' satisfies CustomersKey;
 
-type Props = { url: string; block: Block; clock: TenantClock };
+/** What the confirm adds where appointments are ahead, a choice by how many. */
+const BLOCK_UPCOMING = 'block.upcoming' satisfies CustomersKey;
 
-export function CustomerBlockCard({ url, block, clock }: Props) {
+type Props = { url: string; block: Block; upcoming: number; clock: TenantClock };
+
+export function CustomerBlockCard({ url, block, upcoming, clock }: Props) {
     const words = useCustomers();
     const write = useOneWrite({ block: words.text(BLOCKING), unblock: words.text(UNBLOCKING) });
     const [reason, setReason] = useState('');
@@ -78,6 +81,7 @@ export function CustomerBlockCard({ url, block, clock }: Props) {
                         onDismiss={() => setAsking(false)}
                     >
                         <p className="admin-block-prompt__body">{words.text('block.confirm_body')}</p>
+                        {upcoming > 0 && <p className="admin-block-prompt__upcoming">{words.choice(BLOCK_UPCOMING, upcoming)}</p>}
                     </Confirm>
                 </>
             ) : (

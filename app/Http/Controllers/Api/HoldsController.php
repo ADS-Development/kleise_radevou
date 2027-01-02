@@ -57,8 +57,9 @@ use Symfony\Component\HttpFoundation\Response;
  * An address the business blocked from booking online on the customer's page is refused before
  * the use case runs: a 403 whose code is blocked and whose detail is one sentence saying only
  * that booking online is not available, with nothing of the block, its reason or the profile in
- * the answer, and nothing written. The address is the one the customer typed, matched as citext
- * compares it, before the demo swaps it. The admin's wizard is another route and books the
+ * the answer, and nothing written. The address is the one the customer typed, matched as
+ * SameCustomer reads a mailbox, before the demo swaps it. A phone a blocked customer booked with,
+ * under another address, makes the booking a request the business approves. The admin's wizard is another route and books the
  * address all the same.
  *
  * Public by design: no key and no token. Rate limited on its own, ten a minute per IP per tenant,
@@ -72,18 +73,22 @@ final class HoldsController extends Controller
     public function __invoke(NewHoldRequest $request, CurrentTenant $current, HoldBookingFactory $holds, BookingReader $bookings, PaymentFactory $payments, TenantUrls $urls, Demo $demo, Languages $languages, CustomerProfiles $profiles): JsonResponse
     {
         $tenant = $current->get();
-        $source = HoldSource::of($request, $urls->origin(Slug::of($tenant->slug)));
+        $here = $urls->forVisitor($request);
+        $source = HoldSource::of($request, $here->origin(Slug::of($tenant->slug)));
         // The booking's language is the hold request's, its lang where the resolver reads it,
         // else the tenant default, and nothing updates it afterwards.
         $asked = $request->toHoldRequest($source, $languages->ofRequest($request, $tenant));
 
         // An address the business blocked from booking online is refused before anything is
         // planned or written, with the one sentence and nothing of the block.
-        if ($profiles->blocked($tenant, $asked->customer->email)) {
+        if ($asked->customer->email !== null && $profiles->blocked($tenant, $asked->customer->email)) {
             return (new ErrorEnvelope(self::BLOCKED, Response::HTTP_FORBIDDEN, ApiLines::line(ErrorEnvelope::BLOCKED_DETAIL)))->toResponse();
         }
 
-        $held = $holds->for($tenant, Pool::Online)->hold($demo->sampled($tenant, $asked), Actor::customer());
+        $wanted = $demo->sampled($tenant, $asked);
+        // A blocked customer's phone under another address may be someone of the same house, so it
+        // is not refused: the business decides it, and the answer is any request's.
+        $held = $holds->for($tenant, Pool::Online)->hold($profiles->blockedPhone($tenant, $asked->customer->phone) ? $wanted->withApproval() : $wanted, Actor::customer());
         $booking = $bookings->snapshot($tenant, $held->uuid)
             ?? throw new LogicException(sprintf('The hold on tenant "%s" committed and its booking cannot be read back.', $tenant->slug));
 
@@ -95,7 +100,7 @@ final class HoldsController extends Controller
         // for the done step to tell the customer they pay at the venue.
         $hop = $payments->hop($tenant);
         $checkoutUrl = $hop->offers($held->uuid)
-            ? $urls->payLink(Slug::of($tenant->slug), $held->uuid, $held->manageToken, $languages->namedBy($request))
+            ? $here->payLink(Slug::of($tenant->slug), $held->uuid, $held->manageToken, $languages->namedBy($request))
             : null;
         $paysAtVenue = $checkoutUrl === null && $hop->paysAtVenue($held->uuid);
 

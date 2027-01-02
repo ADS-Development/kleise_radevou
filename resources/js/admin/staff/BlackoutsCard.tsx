@@ -156,7 +156,7 @@ export function BlackoutsCard({ title, blackouts, clock, weekStart, granularity,
             {blackouts.length === 0 ? (
                 <p className={cn('admin-blackouts__none text-sm text-muted-foreground', SIDES)}>{words.text('closures.none')}</p>
             ) : (
-                <Table className="admin-blackouts__list">
+                <Table numberedFrom={1} className="admin-blackouts__list">
                     <TableHead>
                         <TableRow>
                             <Th>{words.text('closures.date')}</Th>

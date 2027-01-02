@@ -196,7 +196,7 @@ function reportsWalkNarrowed(string $day, string $bookings, array $staff): strin
     return sprintf(
         <<<'JS'
             (() => {
-                const value = (tr, index) => tr?.cells[index]?.querySelector('.admin-table__value')?.textContent;
+                const value = (tr, index) => tr?.querySelectorAll('td:not(.admin-table__number), th:not(.admin-table__number)')[index]?.querySelector('.admin-table__value')?.textContent;
                 const row = [...document.querySelectorAll('.admin-reports-over-time tbody tr')].find((tr) => value(tr, 0) === '%1$s');
                 const staff = %3$s;
                 const members = [...document.querySelectorAll('.admin-reports-staff tbody tr')];
@@ -364,7 +364,7 @@ function reportsWalkScreenOf(AwaitableWebpage|Webpage $page, int $width, int $wi
 it('gives Bookings and Revenue each a line of its own on a phone and stands the other four tiles two to a line, a six-figure revenue on one line and nothing scrolling sideways, in English and in Greek', function (SiteLanguage $language) {
     reportsWalkDesignWeek($language);
 
-    $page = Admin::signInOnPhone($this, 'luna', Admin::owner('luna'));
+    $page = Admin::signInOnPhone($this, 'luna', Admin::owner('luna'))->assertVisible(Admin::HOME);
     $page->navigate(Admin::url('luna', '/reports'))
         ->assertVisible('.admin-reports-screen')
         ->assertScript(PhoneScripts::PAGE_LANGUAGE, $language->value)

@@ -11,6 +11,7 @@ use App\Domain\Enum\HoldClass;
 use App\Domain\Enum\PaymentMode;
 use App\Infrastructure\Db\TextArray;
 use App\Tenancy\MapState;
+use App\Tenancy\PageDesign;
 use App\Tenancy\StaffColour;
 use App\Tenancy\TenantMigrator;
 use App\Tenancy\Theme;
@@ -76,9 +77,9 @@ beforeEach(function () {
     provisionTenant('acme');
 });
 
-it('creates the seventeen tenant tables and the migrations table, and nothing else', function () {
+it('creates the nineteen tenant tables and the migrations table, and nothing else', function () {
     expect(schemaTables('tenant_acme'))
-        ->toBe(['audit_log', 'blackouts', 'booking_items', 'booking_meta', 'bookings', 'customer_links', 'customer_notes', 'customer_profiles', 'customer_sessions', 'migrations', 'payment_connections', 'service_staff', 'services', 'settings', 'shift_overrides', 'shift_patterns', 'staff', 'staff_days']);
+        ->toBe(['audit_log', 'blackouts', 'booking_items', 'booking_meta', 'bookings', 'customer_imports', 'customer_links', 'customer_notes', 'customer_profiles', 'customer_sessions', 'customers', 'migrations', 'payment_connections', 'service_staff', 'services', 'settings', 'shift_overrides', 'shift_patterns', 'staff', 'staff_days']);
 });
 
 it('types settings.{column} as {type}', function (string $column, string $type) {
@@ -171,6 +172,7 @@ it('types bookings.{column} as {type}', function (string $column, string $type) 
     ['customer_name', 'text'],
     ['customer_email', 'citext'],
     ['customer_phone', 'text'],
+    ['customer_id', 'bigint'],
     ['total_minor', 'bigint not null'],
     ['currency', 'character(3) not null'],
     ['payment_mode', 'text not null'],
@@ -381,12 +383,12 @@ it('lists in bookings_channel_check exactly the cases of BookingChannel, in orde
         ->and(DB::table('tenant_acme.bookings')->whereNull('channel')->count())->toBe(1);
 });
 
-it('holds the three customer columns to all null, an erased customer, or a name and an address set, through bookings_customer_check of migration 000028', function () {
+it('holds the customer columns to all null, an erased customer, or a name and a customer set, through bookings_customer_check of migration 000043', function () {
     $erased = DB::table('tenant_acme.bookings')->insertGetId([...bookingRow(), 'customer_name' => null, 'customer_email' => null]);
     $phoned = DB::table('tenant_acme.bookings')->insertGetId([...bookingRow(), 'customer_phone' => '+30 210 000 0000']);
 
     expect(constraintDefinition('tenant_acme', 'bookings', 'bookings_customer_check'))->toBe(
-        'CHECK ((((customer_name IS NULL) AND (customer_email IS NULL) AND (customer_phone IS NULL)) OR ((customer_name IS NOT NULL) AND (customer_email IS NOT NULL))))',
+        'CHECK ((((customer_name IS NULL) AND (customer_email IS NULL) AND (customer_phone IS NULL) AND (customer_id IS NULL)) OR ((customer_name IS NOT NULL) AND (customer_id IS NOT NULL))))',
     )
         ->and(DB::table('tenant_acme.bookings')->whereIn('id', [$erased, $phoned])->orderBy('id')->get(['customer_name', 'customer_email', 'customer_phone'])->map(fn (stdClass $row): array => (array) $row)->all())->toBe([
             ['customer_name' => null, 'customer_email' => null, 'customer_phone' => null],
@@ -399,19 +401,19 @@ it('refuses a booking holding {what} through bookings_customer_check', function 
         ->toThrow(QueryException::class, 'bookings_customer_check')
         ->and(DB::table('tenant_acme.bookings')->count())->toBe(0);
 })->with([
-    'a name without an address' => [['customer_email' => null]],
     'an address without a name' => [['customer_name' => null]],
     'a phone without a name or an address' => [['customer_name' => null, 'customer_email' => null, 'customer_phone' => '+30 210 000 0000']],
     'a phone and an address without a name' => [['customer_name' => null, 'customer_phone' => '+30 210 000 0000']],
 ]);
 
-it('refuses to null a booked customer\'s name alone, or the address alone, on a row that stands', function (string $column) {
-    $id = DB::table('tenant_acme.bookings')->insertGetId(bookingRow());
+it('refuses to null a booked customer\'s name alone on a row that stands, and lets the address or the phone go alone', function () {
+    $id = DB::table('tenant_acme.bookings')->insertGetId([...bookingRow(), 'customer_phone' => '+30 210 000 0000']);
 
-    expect(fn () => DB::transaction(fn () => DB::table('tenant_acme.bookings')->where('id', $id)->update([$column => null])))
+    expect(fn () => DB::transaction(fn () => DB::table('tenant_acme.bookings')->where('id', $id)->update(['customer_name' => null])))
         ->toThrow(QueryException::class, 'bookings_customer_check')
-        ->and(DB::table('tenant_acme.bookings')->where('id', $id)->value($column))->toBeString();
-})->with(['customer_name', 'customer_email']);
+        ->and(DB::table('tenant_acme.bookings')->where('id', $id)->update(['customer_email' => null, 'customer_phone' => null]))->toBe(1)
+        ->and(DB::table('tenant_acme.bookings')->where('id', $id)->value('customer_id'))->toBeInt();
+});
 
 it('refuses a booking whose {column} is {value}', function (string $column, string $value) {
     expect(fn () => DB::table('tenant_acme.bookings')->insert([...bookingRow(), $column => $value]))
@@ -1351,7 +1353,7 @@ it('is a no-op to provision twice: the second run migrates nothing and the trail
 
     expect($again)->toBe([])
         ->and(schemaTables('tenant_acme'))
-        ->toBe(['audit_log', 'blackouts', 'booking_items', 'booking_meta', 'bookings', 'customer_links', 'customer_notes', 'customer_profiles', 'customer_sessions', 'migrations', 'payment_connections', 'service_staff', 'services', 'settings', 'shift_overrides', 'shift_patterns', 'staff', 'staff_days'])
+        ->toBe(['audit_log', 'blackouts', 'booking_items', 'booking_meta', 'bookings', 'customer_imports', 'customer_links', 'customer_notes', 'customer_profiles', 'customer_sessions', 'customers', 'migrations', 'payment_connections', 'service_staff', 'services', 'settings', 'shift_overrides', 'shift_patterns', 'staff', 'staff_days'])
         ->and(DB::table('tenant_acme.audit_log')->count())->toBe(1);
 });
 
@@ -1524,16 +1526,17 @@ it('holds settings.theme to the seven words', function () {
 });
 
 /*
- * A customer's profile and notes: customer_profiles, one row per address, keyed by the address in
+ * A customer's profile and notes: customer_profiles, one row per customer, the address beside it in
  * lower case, with its tags, birthday, preferred language and online-booking block;
- * customer_notes, the staff's notes on an address, each with its author as the trail names an
+ * customer_notes, the staff's notes on a customer, each with its author as the trail names an
  * actor and the name they wrote it under.
  */
 
 it('types {table}.{column} as {type} (tenant migration 000035)', function (string $table, string $column, string $type) {
     expect(schemaColumn('tenant_acme', $table, $column))->toBe($type);
 })->with([
-    ['customer_profiles', 'email', 'citext not null'],
+    ['customer_profiles', 'customer_id', 'bigint not null'],
+    ['customer_profiles', 'email', 'citext'],
     ['customer_profiles', 'tags', 'text[] not null'],
     ['customer_profiles', 'birthday', 'date'],
     ['customer_profiles', 'language', 'text'],
@@ -1542,7 +1545,8 @@ it('types {table}.{column} as {type} (tenant migration 000035)', function (strin
     ['customer_profiles', 'created_at', 'timestamp with time zone not null'],
     ['customer_profiles', 'updated_at', 'timestamp with time zone not null'],
     ['customer_notes', 'id', 'bigint not null'],
-    ['customer_notes', 'email', 'citext not null'],
+    ['customer_notes', 'customer_id', 'bigint not null'],
+    ['customer_notes', 'email', 'citext'],
     ['customer_notes', 'body', 'text not null'],
     ['customer_notes', 'author_actor', 'text not null'],
     ['customer_notes', 'author_name', 'text not null'],
@@ -1570,7 +1574,7 @@ function noteRow(string $body = 'Prefers Elena.', string $actor = 'user:1'): arr
     return ['email' => 'casey@example.com', 'body' => $body, 'author_actor' => $actor, 'author_name' => 'Alex Owner', 'created_at' => '2026-11-02 06:00:00+00:00'];
 }
 
-it('keys a profile by the address, one row per address in any case, and admits ten tags of up to twenty-four characters, words with a space inside, and none', function () {
+it('keys a profile by the customer, one row for an address in any case, and admits ten tags of up to twenty-four characters, words with a space inside, and none', function () {
     DB::table('tenant_acme.customer_profiles')->insert(profileRow(tags: array_map(fn (int $n): string => str_pad('tag '.$n, 24, 'x'), range(1, 10))));
     DB::table('tenant_acme.customer_profiles')->insert(profileRow('other@example.com', []));
 
@@ -1637,4 +1641,37 @@ it('drops both tables on the way down', function () {
     TenantMigration::takeBack('tenant_acme', TenantMigration::CUSTOMER_PROFILES);
 
     expect(schemaTables('tenant_acme'))->not->toContain('customer_profiles')->not->toContain('customer_notes');
+});
+
+it('lands 000050 on a schema built before it through tenant:migrate, every shop on the classic layout with nothing chosen, and holds both columns to their checks', function () {
+    TenantMigration::takeBack('tenant_acme', TenantMigration::FOURTH_DESIGN);
+    TenantMigration::takeBack('tenant_acme', TenantMigration::PAGE_DESIGN);
+
+    expect(schemaColumn('tenant_acme', 'settings', 'page_design'))->toBeNull()
+        ->and(schemaColumn('tenant_acme', 'settings', 'page'))->toBeNull();
+
+    $code = Artisan::call('tenant:migrate', ['--slug' => 'acme']);
+    $refused = fn (string $column, string $value): Closure => fn () => DB::transaction(fn (): int => DB::table('tenant_acme.settings')->update([$column => $value]));
+
+    expect($code)->toBe(0)
+        ->and(trim(Artisan::output()))->toBe('tenant_acme: ran '.TenantMigration::PAGE_DESIGN.', '.TenantMigration::FOURTH_DESIGN)
+        ->and(DB::table('tenant_acme.settings')->first(['page_design', 'page']))->toEqual((object) ['page_design' => 'classic', 'page' => '{}'])
+        ->and(checkedValues('settings', 'settings_page_design_check'))->toEqualCanonicalizing(PageDesign::words())
+        ->and($refused('page_design', 'neon'))->toThrow(QueryException::class, '23514')
+        ->and($refused('page', '[]'))->toThrow(QueryException::class, '23514');
+});
+
+it('lands 000051 on a schema built before it, every layout kept and the fourth taken, and taken back puts a page on the fourth one on classic', function () {
+    TenantMigration::takeBack('tenant_acme', TenantMigration::FOURTH_DESIGN);
+    DB::table('tenant_acme.settings')->update(['page_design' => 'side']);
+
+    expect(checkedValues('settings', 'settings_page_design_check'))->toBe(['classic', 'photo', 'side'])
+        ->and(Artisan::call('tenant:migrate', ['--slug' => 'acme']))->toBe(0)
+        ->and(DB::table('tenant_acme.settings')->value('page_design'))->toBe('side')
+        ->and(checkedValues('settings', 'settings_page_design_check'))->toBe(PageDesign::words());
+
+    DB::table('tenant_acme.settings')->update(['page_design' => 'booking']);
+    TenantMigration::takeBack('tenant_acme', TenantMigration::FOURTH_DESIGN);
+
+    expect(DB::table('tenant_acme.settings')->value('page_design'))->toBe('classic');
 });

@@ -25,11 +25,14 @@ import type { MoveChoice } from './MoveConfirm';
 export type MoveMember = { id: number; name: string };
 
 /** A segment of the booking as the read answers it: its service, the member it is with now, and who it may be given to. */
-export type MoveSegment = { segment: number; service_id: number; service_name: string; staff_id: number; staff_name: string; members: MoveMember[] };
+export type MoveSegment = { segment: number; service_id: number; service_name: string; staff_id: number; staff_name: string; members: MoveMember[]; gone?: true };
 
 export type Candidate = { start: string; crossings: Crossing[] };
 
-export type MoveDay = { kind: 'idle' } | { kind: 'loading' } | { kind: 'error'; sentence: string } | { kind: 'ready'; segments: MoveSegment[]; starts: Candidate[] };
+/** A day as the read answers it; next is the first start that fits after a day with none, where the server found one. */
+type DayRead = { segments: MoveSegment[]; starts: Candidate[]; next?: string };
+
+export type MoveDay = { kind: 'idle' } | { kind: 'loading' } | { kind: 'error'; sentence: string } | ({ kind: 'ready' } & DayRead);
 
 /** The member a segment changes to, by its position in the chain: the segments that change alone. */
 export type StaffMap = Readonly<Record<number, number>>;
@@ -83,11 +86,12 @@ function segmentOf(value: unknown): MoveSegment | null {
         staff_id: segment.staff_id,
         staff_name: typeof segment.staff_name === 'string' ? segment.staff_name : '',
         members: segment.members.filter(isMember),
+        ...(segment.gone === true ? { gone: true as const } : {}),
     };
 }
 
 /** The day's answer as the form reads it, or null where the answer is not that shape. */
-function dayOf(answer: unknown): { segments: MoveSegment[]; starts: Candidate[] } | null {
+function dayOf(answer: unknown): DayRead | null {
     const day = typeof answer === 'object' && answer !== null ? (answer as Record<string, unknown>) : {};
 
     if (!Array.isArray(day.segments) || !Array.isArray(day.starts)) {
@@ -99,7 +103,7 @@ function dayOf(answer: unknown): { segments: MoveSegment[]; starts: Candidate[] 
         .filter((start): start is Record<string, unknown> => typeof start === 'object' && start !== null && typeof (start as Record<string, unknown>).start === 'string')
         .map((start) => ({ start: String(start.start), crossings: crossingsOf(start.crossings) }));
 
-    return { segments, starts };
+    return { segments, starts, ...(typeof day.next === 'string' ? { next: day.next } : {}) };
 }
 
 /**

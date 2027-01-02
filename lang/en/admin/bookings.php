@@ -7,7 +7,8 @@
  * the user's. Its Greek twin is lang/el/admin/bookings.php.
  *
  * page is the title and heading, the line of a list that did not load, of a close that could not
- * return to the list, and of a filter that matches nothing.
+ * return to the list, of a filter that matches nothing
+ * with the button that clears it, and of a business with no booking yet.
  *
  * table is the list's card: its title, the count of the rows shown (:count) out of every match
  * (:total), and the column heads.
@@ -57,6 +58,8 @@ return [
         'list_error' => 'The bookings could not be loaded. Check your connection and change a filter to try again.',
         'close_error' => 'The dialog could not return to the list. Check your connection and press Close again.',
         'empty' => 'No bookings match these filters.',
+        'none' => 'There are no bookings yet.',
+        'show_all' => 'Show all bookings',
     ],
     'table' => [
         'title' => 'Bookings',
@@ -80,7 +83,7 @@ return [
         'service' => 'Service',
         'search' => 'Search',
         'search_name' => 'Name',
-        'search_name_email' => 'Name or email',
+        'search_name_email' => 'Name, phone or email',
         'any_status' => 'Any status',
         'all_staff' => 'All staff',
         'all_services' => 'All services',
@@ -89,7 +92,7 @@ return [
     ],
     'customer_erased' => 'Customer erased',
     'acting' => [
-        'error' => 'The action could not be completed. Check your connection, then close the dialog and open the booking again to see where it stands.',
+        'error' => 'We do not know if the change was made. Check your connection, then close the dialog and open the booking again to see.',
         'forbidden' => 'You may not do that to this booking. Close the dialog and open it again to see what you can do now.',
     ],
     'actions' => [
@@ -98,6 +101,7 @@ return [
         'cancel' => 'Cancel booking',
         'complete' => 'Completed',
         'no_show' => 'No-show',
+        'reopen' => 'Undo',
     ],
     'busy' => [
         'approve' => 'Approving',
@@ -105,16 +109,17 @@ return [
         'cancel' => 'Cancelling',
         'complete' => 'Marking completed',
         'no_show' => 'Marking no-show',
+        'reopen' => 'Undoing',
     ],
     'reject' => [
         'title' => 'Reject this request',
-        'pending' => 'The rejection has been sent. This closes once the server answers.',
+        'pending' => 'The rejection has been sent. This closes once it is done.',
         'reason' => 'Reason (optional)',
         'reason_help' => 'Kept with the booking for your team. The customer is not shown it.',
     ],
     'cancel' => [
         'title' => 'Cancel this booking',
-        'pending' => 'The cancellation has been sent. This closes once the server answers.',
+        'pending' => 'The cancellation has been sent. This closes once it is done.',
         'warning' => 'Cancelling cannot be undone. The time is given back to the diary.',
     ],
     // The Move form inside the dialog and the confirmation over it.
@@ -135,14 +140,18 @@ return [
         'group_marked' => 'Outside working hours or on a closure',
         'loading' => 'Finding the free times.',
         'none' => 'No free times on this day. Choose another day or staff member.',
+        'none_today' => 'No free times on this day.',
+        'next' => 'Next free time: :when',
+        'beyond' => 'Show times outside working hours',
         'unreadable' => 'The free times could not be read. Change the date to try again.',
         'save' => 'Save',
         'save_why' => 'Choose a time to save.',
         'back' => 'Back',
-        'not_moved' => 'The booking was not moved. Check your connection, then try again.',
+        'not_moved' => 'We do not know if the booking was moved. Check your connection, then open the booking again to see its time.',
         'confirm' => [
             'title' => 'Move this booking',
             'from_to' => 'From :from to :to.',
+            'same_time' => 'The time stays the same: :start.',
             'member' => ':service: :from to :to.',
             'member_unnamed' => ':service: :from to another staff member.',
             'hours' => ':service with :staff is outside working hours.',
@@ -153,7 +162,7 @@ return [
             'tell_help' => 'Sends them the new time. Unticked, they are sent nothing about this move.',
             'move' => 'Move booking',
             'busy' => 'Moving',
-            'pending' => 'The move has been sent. This closes once the server answers.',
+            'pending' => 'The move has been sent. This closes once it is done.',
             'closed_title' => 'This time is closed',
             'booking' => 'Booking: :customer, :services.',
             'sure' => 'Are you sure you want to move the booking?',
@@ -209,6 +218,7 @@ return [
             'channel' => 'Channel',
             'note' => 'Note',
         ],
+        'blocked_phone' => 'Same phone as a customer you blocked. It may be the same person or someone close to them.',
         'items' => [
             'title' => 'What was booked',
             'service' => 'Service',
@@ -231,9 +241,11 @@ return [
             'rejected' => 'Rejected',
             'completed' => 'Completed',
             'no_show' => 'Marked no-show',
+            'reopened' => 'Outcome undone',
             'rescheduled' => 'Rescheduled',
             'customer_erased' => 'Customer erased',
             'customer_exported' => 'Customer data exported',
+            'message_lost' => 'An email to the customer could not be sent. Please tell them another way.',
         ],
         'facts' => [
             'status_from' => 'From',
@@ -247,6 +259,7 @@ return [
             'overridden' => 'Warning accepted',
             'customer_told' => 'Customer told',
             'paid' => 'Amount paid',
+            'message_key' => 'Email',
         ],
         // The values of a move by the business, each its own line: a service by its place in the
         // booking, counted from one, given from one member to another, one whole line for each
@@ -272,9 +285,22 @@ return [
             'approval' => 'Approval',
             'payment' => 'Payment',
         ],
+        // A lost message by its key, as the Emails screen names it: the ones written to the customer
+        // about a booking.
+        'messages' => [
+            'acknowledged' => 'Request received',
+            'confirmed' => 'Booking confirmed',
+            'approved' => 'Request approved',
+            'rejected' => 'Request declined',
+            'cancelled' => 'Booking cancelled',
+            'moved' => 'Booking moved to a new time',
+            'reminder' => 'Appointment reminder',
+            'request_expired' => 'Request timed out',
+            'thank_you' => 'Thank you for your visit',
+        ],
     ],
     'validation' => [
-        'reason_text' => 'A rejection\'s reason is a note in words.',
+        'reason_text' => 'Write the reason in words.',
     ],
     'flashes' => [
         'approved' => 'Booking approved.',
@@ -282,6 +308,7 @@ return [
         'cancelled' => 'Booking cancelled.',
         'completed' => 'Booking marked completed.',
         'no_show' => 'Booking marked as a no-show.',
+        'reopened' => 'Booking confirmed again. Mark it once more when you are ready.',
         'moved' => 'Booking moved.',
     ],
 ];

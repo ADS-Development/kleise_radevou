@@ -16,14 +16,12 @@ use Tests\Browser\Support\Look;
  * The console's body wears the scope too, so the menus and dialogs it opens in the body take the
  * brand's primary, whatever admin theme the body might also wear.
  *
- * The type splits along the same line: the site and the signup are set in the brand's system
- * stack and name neither of the admin's faces, while the admin and the console, its door and its
- * shell inside the brand's scope included, are set in the admin's text face with its headings in
- * the display face.
+ * The type is one: the site, the signup, the admin and the console, its door and its shell inside
+ * the brand's scope included, are set in the text face with their headings in the display face.
  */
 
-// The brand's primary as a computed colour; brand.css spells it #1d5b8f.
-const BRAND_PRIMARY_RGB = 'rgb(29, 91, 143)';
+// The brand's primary as a computed colour; brand.css spells it #2250f0.
+const BRAND_PRIMARY_RGB = 'rgb(34, 80, 240)';
 
 // A custom property's computed value on the first element a selector names.
 const BRAND_PROPERTY = "getComputedStyle(document.querySelector('%s')).getPropertyValue('%s').trim()";
@@ -37,37 +35,33 @@ const BRAND_PRIMARY_PAINTED = "(() => { const probe = document.createElement('sp
 // writes quoted at the head of the computed list.
 const BRAND_FACE_FIRST = "getComputedStyle(document.querySelector('%s')).fontFamily.startsWith('\"%s\"')";
 
-// Whether the computed list of the first element a selector names names either of the admin's faces.
-const BRAND_ADMIN_FACE_NAMED = "/Inter|Geologica/.test(getComputedStyle(document.querySelector('%s')).fontFamily)";
-
-it('sets the site in the brand: the wordmark in the header naming the public name, the system type and the primary on the 404\'s button', function () {
+it('sets the site in the brand: the wordmark in the header naming the public name, the product\'s type and the primary on the 404\'s button', function () {
     $urls = app(TenantUrls::class);
 
-    $this->visit($urls->central('/'))
+    $this->visit($urls->central('/en'))
         ->assertSeeIn('header .site-name .brand-wordmark__name', siteName())
         ->assertPresent('header .brand-wordmark__mark svg.brand-mark')
         ->assertScript("document.querySelector('link[rel=\"icon\"]').getAttribute('href')", '/favicon.svg')
-        ->assertScript("getComputedStyle(document.body).fontFamily.startsWith('system-ui')", true)
-        ->assertScript(sprintf(BRAND_ADMIN_FACE_NAMED, 'body'), false)
+        ->assertScript(sprintf(BRAND_FACE_FIRST, 'body', 'Inter Variable'), true)
+        ->assertScript(sprintf(BRAND_FACE_FIRST, 'main h1', 'Geologica Variable'), true)
         ->assertNoJavaScriptErrors();
 
-    $this->visit($urls->central('/nowhere'))
+    $this->visit($urls->central('/en/nowhere'))
         ->assertScript("getComputedStyle(document.querySelector('main .site-button')).backgroundColor", BRAND_PRIMARY_RGB)
         ->assertScript("getComputedStyle(document.querySelector('main .site-button')).color", 'rgb(255, 255, 255)');
 });
 
-it('frames the signup in the site\'s header and footer, its own controls the admin\'s primitives in the brand\'s primary, all of it in the system type', function () {
-    $this->visit(app(TenantUrls::class)->central('/signup'))
+it('frames the signup in the site\'s header and footer, its own controls the admin\'s primitives in the brand\'s primary, all of it in the product\'s type', function () {
+    $this->visit(app(TenantUrls::class)->central('/en/signup'))
         ->waitForText('Start your booking page')
         ->assertSeeIn('body > header .brand-wordmark__name', siteName())
         ->assertSeeIn('body > footer', siteName())
         ->assertPresent('body > .site-frame-page > #app .brand-scope .admin-signup')
         ->assertTitle('Sign up - '.siteName())
         ->assertScript("getComputedStyle(document.querySelector('.admin-signup-submit')).backgroundColor", BRAND_PRIMARY_RGB)
-        ->assertScript("getComputedStyle(document.body).fontFamily.startsWith('system-ui')", true)
-        ->assertScript(sprintf(BRAND_ADMIN_FACE_NAMED, 'body'), false)
-        ->assertScript(sprintf(BRAND_ADMIN_FACE_NAMED, '.admin-signup'), false)
-        ->assertScript(sprintf(BRAND_ADMIN_FACE_NAMED, '.admin-signup h1'), false)
+        ->assertScript(sprintf(BRAND_FACE_FIRST, 'body', 'Inter Variable'), true)
+        ->assertScript(sprintf(BRAND_FACE_FIRST, '.admin-signup', 'Inter Variable'), true)
+        ->assertScript(sprintf(BRAND_FACE_FIRST, '.admin-signup h1', 'Geologica Variable'), true)
         ->assertNoJavaScriptErrors();
 });
 
@@ -86,7 +80,7 @@ it('wears the brand on the console\'s door and shell, the wordmark naming the pu
         ->waitForText('No tenants yet')
         ->assertSeeIn('.admin-sidebar .admin-console-wordmark .brand-wordmark__name', siteName())
         ->assertPresent('.admin-shell.brand-scope')
-        ->assertScript(sprintf(BRAND_PROPERTY, '.admin-shell', '--primary'), '#1d5b8f')
+        ->assertScript(sprintf(BRAND_PROPERTY, '.admin-shell', '--primary'), '#2250f0')
         ->assertScript(sprintf(BRAND_FACE_FIRST, 'body', 'Inter Variable'), true)
         ->assertScript(sprintf(BRAND_FACE_FIRST, '.admin-shell', 'Inter Variable'), true)
         ->assertScript(sprintf(BRAND_FACE_FIRST, '.admin-shell h1', 'Geologica Variable'), true)

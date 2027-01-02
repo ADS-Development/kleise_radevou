@@ -50,6 +50,10 @@ use DateTimeImmutable;
  * still finds the decision pending; a request settled since is told its move and nothing about its
  * standing. What moved stays the record's word: a request moved, whatever it has become.
  *
+ * **A booking handed to a colleague at its own time has not moved on the clock.** Only the business
+ * does that, and the subject and the opening then say that the member changed and the time did not,
+ * in place of two instants that are one; the booking under them names the member it has now.
+ *
  * A checkout hold never reaches this template. A checkout hold gets no mail on any event, and the
  * listener is where the hold class can still be read.
  *
@@ -69,6 +73,7 @@ final readonly class Move
      * @param  DateTimeImmutable  $stampedAt  when this is being sent, which is what the calendar file stamps itself with
      * @param  int  $revision  which version of this booking's calendar entry the file is, from the booking and above zero; unused for a request or a booking awaiting its payment, which carry no file
      * @param  bool  $wasAwaitingPayment  whether the booking was approved and waiting to be paid when it moved, the record's word
+     * @param  bool  $staffChanged  whether a service of it went to another member, the record's word
      */
     public static function of(
         BookingSnapshot $booking,
@@ -81,10 +86,13 @@ final readonly class Move
         int $revision,
         bool $wasAwaitingPayment = false,
         ?string $myBookings = null,
+        bool $staffChanged = false,
     ): Message {
         $language = Languages::ofBooking($booking->language);
         $business = ['business' => $tenantName];
-        [$subject, $opening] = self::form($wasARequest, $byTheCustomer);
+        [$subject, $opening] = $staffChanged && $movedFrom->getTimestamp() === $booking->startsAt()->getTimestamp()
+            ? self::handedOver($wasARequest)
+            : self::form($wasARequest, $byTheCustomer);
 
         // One paragraph may be absent, so the body is the paragraphs that exist and not a
         // template with a hole in it.
@@ -103,7 +111,7 @@ final readonly class Move
 
         return new Message(
             MessageKey::Moved,
-            new Recipient($booking->person()->email),
+            new Recipient($booking->address()),
             CustomerMailLines::line($subject, $language, $business),
             $body.MyBookingsLine::closing($myBookings, $language),
             $booking->uuid,
@@ -127,6 +135,18 @@ final readonly class Move
             $byTheCustomer => ['customer-mail.moved.booking.subject', 'customer-mail.moved.booking.by_customer'],
             default => ['customer-mail.moved.booking.subject', 'customer-mail.moved.booking.by_business'],
         };
+    }
+
+    /**
+     * The same two for a booking whose member changed and whose start did not.
+     *
+     * @return array{string, string}
+     */
+    private static function handedOver(bool $wasARequest): array
+    {
+        return $wasARequest
+            ? ['customer-mail.moved.request.staff_subject', 'customer-mail.moved.request.staff_changed']
+            : ['customer-mail.moved.booking.staff_subject', 'customer-mail.moved.booking.staff_changed'];
     }
 
     /**

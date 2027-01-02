@@ -97,17 +97,18 @@ final readonly class HoldPlanner
         [$assigned, $granularity] = $this->place($chain, $start);
         $items = self::itemsOf($services, $chain, $assigned, $start, $granularity, array_map(fn (BookableService $service): Money => $service->price, $services));
         $approving = array_values(array_filter($services, fn (BookableService $service): bool => $service->requiresApproval));
-        $requiresApproval = $approving !== [];
+        $requiresApproval = $request->forApproval || $approving !== [];
 
         return new HoldPlan(
             customer: $request->customer,
             items: $items,
             status: $requiresApproval ? BookingStatus::AwaitingApproval : BookingStatus::Pending,
             holdClass: $requiresApproval ? HoldClass::Approval : HoldClass::Checkout,
-            ttlMinutes: $this->ttlOf($approving),
+            ttlMinutes: $this->ttlOf($approving, $requiresApproval),
             paymentMode: self::paymentModeOf($services),
             requiresApproval: $requiresApproval,
-            onApprovalTimeout: ApprovalTimeout::acrossChain(array_map(fn (BookableService $service): ApprovalTimeout => $service->onApprovalTimeout, $approving)),
+            // A request the business was asked to look at is never granted by the clock.
+            onApprovalTimeout: $request->forApproval ? ApprovalTimeout::Expire : ApprovalTimeout::acrossChain(array_map(fn (BookableService $service): ApprovalTimeout => $service->onApprovalTimeout, $approving)),
             intake: $request->intake,
         );
     }
@@ -494,15 +495,16 @@ final readonly class HoldPlanner
      * The checkout TTL of the settings row, or for a chain requiring approval the smallest
      * approval window among the segments that require it, each the service's own hours or the
      * settings row's default: the most demanding window is the one the customer is promised.
+     * A request that waits for approval with no such segment has the settings row's default.
      *
      * @param  list<BookableService>  $approving
      */
-    private function ttlOf(array $approving): int
+    private function ttlOf(array $approving, bool $requiresApproval): int
     {
         $ttls = $this->settings->holdTtls();
 
         if ($approving === []) {
-            return $ttls->checkoutMinutes;
+            return $requiresApproval ? $ttls->approvalMinutes(null) : $ttls->checkoutMinutes;
         }
 
         return min(array_map(fn (BookableService $service): int => $ttls->approvalMinutes($service->approvalHoldHours), $approving));

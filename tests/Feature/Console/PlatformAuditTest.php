@@ -102,7 +102,7 @@ it('records a sign-in at the door as sign_in, naming the operator by id and no t
     $operator = addOperator();
     $writes = platformAuditWrites();
 
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')
         ->assertRedirect(consoleUrl('/'));
 
     expect(platformAuditRows())->toBe([['action' => 'sign_in', 'operator_id' => $operator->id, 'tenant_id' => null, 'payload' => '{}']])
@@ -122,7 +122,7 @@ it('leaves a session no request can use where the sign_in row cannot be written:
     // in; a savepoint taken before the request is rolled back to after it, as the next request's
     // own connection would start clean.
     DB::statement('savepoint before_the_sign_in');
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])->assertStatus(500);
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')->assertStatus(500);
     DB::statement('rollback to savepoint before_the_sign_in');
 
     expect(session()->has(ConsoleSession::SIGNED_IN_AT))->toBeFalse()
@@ -158,7 +158,7 @@ it('records a sign-out as sign_out, naming the operator by id and no tenant, bef
 it('records the two of a session in order, the sign-in and then the sign-out', function () {
     $operator = addOperator();
 
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])->assertRedirect(consoleUrl('/'));
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')->assertRedirect(consoleUrl('/'));
     $this->post(consoleUrl('/logout'))->assertRedirect(consoleUrl('/login'));
 
     expect(array_column(platformAuditRows(), 'action'))->toBe(['sign_in', 'sign_out'])
@@ -187,7 +187,7 @@ it('records nothing past the door\'s limit, the right pair included', function (
         $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'not the password'])->assertRedirect();
     }
 
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])->assertStatus(429);
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')->assertStatus(429);
 
     expect(platformAuditRows())->toBe([]);
 });
@@ -201,7 +201,7 @@ it('records nothing for a sign-out nobody signed in posts, there being no operat
 it('records no sign-out for a session the idle timeout ends, which the operator did not do', function () {
     $operator = addOperator();
 
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])->assertRedirect(consoleUrl('/'));
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')->assertRedirect(consoleUrl('/'));
     app()->instance(Clock::class, FixedClock::at('2026-10-14 09:31'));
     $this->get(consoleUrl('/'))->assertRedirect(consoleUrl('/login'));
 
@@ -213,7 +213,7 @@ it('records no sign-out for a session the idle timeout ends, which the operator 
 it('passes the net over the rows a session writes', function () {
     addOperator();
 
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])->assertRedirect(consoleUrl('/'));
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')->assertRedirect(consoleUrl('/'));
     $this->post(consoleUrl('/logout'))->assertRedirect(consoleUrl('/login'));
 
     expect(platformAuditRows())->toHaveCount(2)

@@ -12,6 +12,7 @@ use App\Application\Event\BookingNoShow;
 use App\Application\Event\BookingPaidLate;
 use App\Application\Event\BookingRejected;
 use App\Application\Event\BookingReleased;
+use App\Application\Event\BookingReopened;
 use App\Application\Event\BookingRescheduled;
 use App\Application\Event\TransitionEvent;
 use App\Application\MyBookings\BookingsLinkRequested;
@@ -30,8 +31,10 @@ use App\Infrastructure\ExpireHoldsFactory;
 use App\Infrastructure\SystemClock;
 use App\Jobs\MessageNotSent;
 use App\Jobs\SendAcknowledgement;
+use App\Jobs\SendAgain;
 use App\Jobs\SendBookingsLink;
 use App\Jobs\SendConfirmation;
+use App\Jobs\SendPlatformAgain;
 use App\Notifications\AcknowledgeApprovalHold;
 use App\Notifications\AnnounceAutoApproval;
 use App\Notifications\AnnounceCancellation;
@@ -211,6 +214,7 @@ function notifyArrange(string $arrangement): string
         'a checkout hold' => LunaFixture::hold(['Haircut'], NOTIFY_START),
         'a request' => LunaFixture::hold(['Bridal trial'], NOTIFY_START),
         'a confirmed booking' => LunaFixture::booking('confirmed'),
+        'a no-show' => LunaFixture::booking('no_show', blocks: false),
         'a payment hold' => LunaFixture::booking('awaiting_payment', holdClass: 'payment', expiry: 'future'),
         // An approved online booking waiting for its payment, which the paid transition confirms
         // and the pay hop settles on site where nothing can take the money.
@@ -314,6 +318,9 @@ function notifyAct(string $act, string $uuid): string
             break;
         case 'mark completed as the owner':
             $transitions->markOutcome($tenant)->mark($uuid, BookingOutcome::Completed, $owner);
+            break;
+        case 'undo the outcome as the owner':
+            $transitions->undoOutcome($tenant)->undo($uuid, $owner);
             break;
         case 'mark no_show as the owner':
             $transitions->markOutcome($tenant)->mark($uuid, BookingOutcome::NoShow, $owner);
@@ -477,6 +484,7 @@ function notifyMatrix(): array
         // subscribes to a no-show.
         'BookingCompleted, no hold' => [BookingCompleted::class, 'a confirmed booking', 'mark completed as the owner', 'completed', ['completed'], ['customer:thank_you'], []],
         'BookingNoShow, no hold' => [BookingNoShow::class, 'a confirmed booking', 'mark no_show as the owner', 'no_show', ['no_show'], [], []],
+        'BookingReopened, no hold' => [BookingReopened::class, 'a no-show', 'undo the outcome as the owner', 'confirmed', ['reopened'], [], []],
         // A payment that landed for a booking it did not confirm moves nothing and is announced by
         // the payment webhook after it marks the event, through the per-tenant publisher; the
         // owners alone hear that it bought nothing. luna's one user is its owner, so the business's
@@ -653,6 +661,7 @@ function notifyListenerMap(): array
         BookingRescheduled::class => [MoveToTheCustomer::class, AnnounceMove::class, RemindTheCustomer::class],
         BookingCompleted::class => [ThankTheCustomer::class],
         BookingNoShow::class => [],
+        BookingReopened::class => [],
         BookingPaidLate::class => [AnnounceLatePayment::class],
     ];
 }
@@ -1278,7 +1287,7 @@ it('hands, in every listener, the send to one queued job through QueuedMessages,
     ]);
 });
 
-it('queues every job, encrypts exactly the three that carry a plaintext token, the two manage tokens and the bookings link\'s, and fails every one through MessageNotSent so that no frame below the job reaches failed_jobs', function () {
+it('queues every job, encrypts exactly the five that carry a plaintext token, the two manage tokens, the bookings link\'s and the two written messages that are sent again, and fails every one through MessageNotSent so that no frame below the job reaches failed_jobs', function () {
     $encrypted = [];
 
     foreach (notifyJobs() as $job) {
@@ -1286,13 +1295,19 @@ it('queues every job, encrypts exactly the three that carry a plaintext token, t
             fn (ReflectionParameter $parameter): string => $parameter->getName(),
             (new ReflectionClass($job))->getConstructor()?->getParameters() ?? [],
         );
-        $carriesTheToken = array_intersect(['manageToken', 'linkToken'], $parameters) !== [];
+        $carriesTheToken = array_intersect(['manageToken', 'linkToken', 'message'], $parameters) !== [];
 
         expect(in_array(ShouldQueue::class, class_implements($job) ?: [], true))->toBeTrue()
             // What every job carries: the tenant it was queued for and the booking it is about,
             // except SendBookingsLink, which is about the link it mails and no booking, and carries
-            // the link's id in the booking's place.
-            ->and(array_slice($parameters, 0, 2))->toBe($job === SendBookingsLink::class ? ['tenantId', 'linkId'] : ['tenantId', 'uuid'])
+            // the link's id in the booking's place, and the two that try a refused message again,
+            // which carry the message as it was written, its booking and its links inside it.
+            ->and(array_slice($parameters, 0, 2))->toBe(match ($job) {
+                SendBookingsLink::class => ['tenantId', 'linkId'],
+                SendAgain::class => ['tenantId', 'message'],
+                SendPlatformAgain::class => ['message'],
+                default => ['tenantId', 'uuid'],
+            })
             // Encrypted where, and only where, a credential rides in the payload; the jobs
             // that mint their links inside themselves are queued in the clear.
             ->and(in_array(ShouldBeEncrypted::class, class_implements($job) ?: [], true))->toBe($carriesTheToken)
@@ -1304,8 +1319,8 @@ it('queues every job, encrypts exactly the three that carry a plaintext token, t
         }
     }
 
-    expect(notifyJobs())->toHaveCount(17)
-        ->and($encrypted)->toBe([SendAcknowledgement::class, SendBookingsLink::class, SendConfirmation::class]);
+    expect(notifyJobs())->toHaveCount(19)
+        ->and($encrypted)->toBe([SendAcknowledgement::class, SendAgain::class, SendBookingsLink::class, SendConfirmation::class, SendPlatformAgain::class]);
 });
 
 /**

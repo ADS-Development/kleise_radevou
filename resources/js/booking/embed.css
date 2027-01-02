@@ -100,6 +100,12 @@
     margin: 0;
 }
 
+/* What happened, on its own line above what to do next. */
+.kr-booking__notice-title {
+    display: block;
+    font-weight: 700;
+}
+
 /* An error or a success is a soft panel tinted in its own colour, which is also its text. */
 .kr-booking__notice--error,
 .kr-booking__notice--success {
@@ -1058,6 +1064,21 @@
 .kr-booking__count {
     color: #52606d;
     font-size: 0.75rem;
+}
+
+/* The address offered under a mistyped one: a line that reads as a link and presses as a button. */
+.kr-booking__suggestion {
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.875rem;
+    text-align: start;
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+    cursor: pointer;
 }
 
 /*

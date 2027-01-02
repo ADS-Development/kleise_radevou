@@ -28,6 +28,7 @@ use App\Tenancy\Tenant;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
+use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Str;
 use LogicException;
@@ -50,6 +51,9 @@ use LogicException;
  * reset falls on (the fortnightly stylist's off week and the day off keep none), and every open day
  * keeps free starts. The customers are sample names on a reserved domain, three of them with a
  * profile of tags.
+ *
+ * What a visitor reads of the services, the stylists and the salon is in the tenant's language, from
+ * demo.php; the names here are the seed's own keys, and the people's names as they stand.
  *
  * The rows are written straight, in the shape the transitions write them, since a past visit
  * cannot be made through the hold path on today's clock: the booking row with its items, the
@@ -116,29 +120,21 @@ final readonly class DemoSalon
     private const string NO_SHOW_LAG = 'PT20M';
 
     /**
-     * The stylists in sort order: a title, a bio, and the week as ISO weekday to [start, end].
+     * The stylists in sort order: the week as ISO weekday to [start, end].
      *
-     * @var array<string, array{title: string, bio: string, hours: array<int, array{string, string}>}>
+     * @var array<string, array{hours: array<int, array{string, string}>}>
      */
     public const array STYLISTS = [
         'Eleni Papadopoulou' => [
-            'title' => 'Owner and senior stylist',
-            'bio' => 'Opened the studio in 2009 after fifteen years in salons across Athens. Precision cuts and colour.',
             'hours' => [2 => ['09:00', '17:00'], 3 => ['09:00', '15:00'], 4 => ['09:00', '17:00'], 5 => ['09:00', '19:00'], 6 => ['09:00', '15:00']],
         ],
         'Giorgos Antoniou' => [
-            'title' => 'Barber',
-            'bio' => 'Classic and modern cuts for men, beard shaping and hot-towel shaves.',
             'hours' => [1 => ['10:00', '18:00'], 2 => ['10:00', '18:00'], 4 => ['12:00', '20:00'], 5 => ['12:00', '20:00'], 6 => ['09:00', '15:00']],
         ],
         'Maria Konstantinou' => [
-            'title' => 'Colourist',
-            'bio' => 'Balayage, highlights and colour corrections; trained in Thessaloniki and Milan.',
             'hours' => [1 => ['09:00', '15:00'], 2 => ['13:00', '21:00'], 3 => ['09:00', '15:00'], 4 => ['13:00', '21:00'], 5 => ['13:00', '21:00']],
         ],
         'Katerina Nikolaou' => [
-            'title' => 'Stylist',
-            'bio' => 'Cuts and blow-dries for every hair type, and the fastest hands in the studio.',
             'hours' => [1 => ['09:00', '17:00'], 3 => ['09:00', '17:00'], 4 => ['09:00', '17:00'], 5 => ['09:00', '17:00'], 6 => ['09:00', '15:00']],
         ],
     ];
@@ -169,15 +165,15 @@ final readonly class DemoSalon
      * duration sits on the quarter hour, the tenant's start interval, and is paid on site: the
      * demo connects no payment provider.
      *
-     * @var array<string, array{category: string, description: string, duration_min: int, price_minor: int, requires_approval: bool, staff: list<string>}>
+     * @var array<string, array{duration_min: int, price_minor: int, requires_approval: bool, staff: list<string>}>
      */
     public const array SERVICES = [
-        'Women\'s haircut' => ['category' => 'Cuts', 'description' => 'Consultation, wash, cut and blow-dry finish.', 'duration_min' => 45, 'price_minor' => 2500, 'requires_approval' => false, 'staff' => ['Eleni Papadopoulou', 'Katerina Nikolaou']],
-        'Men\'s haircut' => ['category' => 'Cuts', 'description' => 'Scissor or clipper cut, washed and styled.', 'duration_min' => 30, 'price_minor' => 1500, 'requires_approval' => false, 'staff' => ['Giorgos Antoniou', 'Katerina Nikolaou']],
-        'Blow-dry' => ['category' => 'Styling', 'description' => 'Wash and blow-dry, straight or with waves.', 'duration_min' => 30, 'price_minor' => 1500, 'requires_approval' => false, 'staff' => ['Eleni Papadopoulou', 'Katerina Nikolaou']],
-        'Root colour' => ['category' => 'Colour', 'description' => 'Regrowth colour on the roots, with a gloss to finish.', 'duration_min' => 90, 'price_minor' => 4500, 'requires_approval' => false, 'staff' => ['Eleni Papadopoulou', 'Maria Konstantinou']],
-        'Highlights' => ['category' => 'Colour', 'description' => 'Foil highlights or balayage, toned and blow-dried.', 'duration_min' => 120, 'price_minor' => 7000, 'requires_approval' => false, 'staff' => ['Maria Konstantinou']],
-        'Bridal hair' => ['category' => 'Styling', 'description' => 'A trial run of the wedding-day style. We confirm each request by hand.', 'duration_min' => 90, 'price_minor' => 6000, 'requires_approval' => true, 'staff' => ['Eleni Papadopoulou']],
+        'Women\'s haircut' => ['duration_min' => 45, 'price_minor' => 2500, 'requires_approval' => false, 'staff' => ['Eleni Papadopoulou', 'Katerina Nikolaou']],
+        'Men\'s haircut' => ['duration_min' => 30, 'price_minor' => 1500, 'requires_approval' => false, 'staff' => ['Giorgos Antoniou', 'Katerina Nikolaou']],
+        'Blow-dry' => ['duration_min' => 30, 'price_minor' => 1500, 'requires_approval' => false, 'staff' => ['Eleni Papadopoulou', 'Katerina Nikolaou']],
+        'Root colour' => ['duration_min' => 90, 'price_minor' => 4500, 'requires_approval' => false, 'staff' => ['Eleni Papadopoulou', 'Maria Konstantinou']],
+        'Highlights' => ['duration_min' => 120, 'price_minor' => 7000, 'requires_approval' => false, 'staff' => ['Maria Konstantinou']],
+        'Bridal hair' => ['duration_min' => 90, 'price_minor' => 6000, 'requires_approval' => true, 'staff' => ['Eleni Papadopoulou']],
     ];
 
     /**
@@ -291,7 +287,19 @@ final readonly class DemoSalon
         ],
     ];
 
-    public function __construct(private Clock $clock) {}
+    public function __construct(private Clock $clock, private Translator $translator) {}
+
+    /**
+     * What the salon's page says of itself, a service or a stylist, in the tenant's language, from
+     * lang/{en,el}/demo.php: the seed names each in English and the file holds its words.
+     */
+    private function said(Tenant $tenant, string $group, string $name, string $slot): string
+    {
+        $key = sprintf('demo.%s.%s.%s', $group, Str::slug($name, '_'), $slot);
+        $line = $this->translator->get($key, [], $tenant->locale->value);
+
+        return is_string($line) && $line !== $key ? $line : throw new LogicException(sprintf('The demo has no words for %s.', $key));
+    }
 
     /**
      * Fills the schema just built for the tenant, on the connection of the transaction that
@@ -311,7 +319,7 @@ final readonly class DemoSalon
             throw new LogicException(sprintf('The demo tenant "%s" has no owner to mark its visits; the build writes one before the seed runs.', $tenant->slug));
         }
 
-        $this->settings($db, $schema);
+        $this->settings($tenant, $db, $schema);
         $startOfWeek = $db->table($schema.'.settings')->where('id', 1)->value('start_of_week');
 
         if (! is_int($startOfWeek)) {
@@ -320,8 +328,8 @@ final readonly class DemoSalon
 
         $weekStart = CalendarDay::weekStart($today->format('Y-m-d'), $startOfWeek);
         $shifts = self::shifts($weekStart, $startOfWeek, WeeklyPattern::fromTheStart($db, $schema.'.'));
-        $staffIds = $this->stylists($db, $schema, $shifts);
-        $services = $this->services($db, $schema, $staffIds);
+        $staffIds = $this->stylists($tenant, $db, $schema, $shifts);
+        $services = $this->services($tenant, $db, $schema, $staffIds);
         $bookings = $this->week($db, $schema, $today, $now, $ownerId, $staffIds, $services, $shifts, $startOfWeek);
         $this->mutexRows($db, $schema, $today, $now);
         $this->profiles($db, $schema, $now, $ownerId);
@@ -329,16 +337,16 @@ final readonly class DemoSalon
         return ['stylists' => count($staffIds), 'services' => count($services), 'bookings' => $bookings];
     }
 
-    private function settings(Connection $db, string $schema): void
+    private function settings(Tenant $tenant, Connection $db, string $schema): void
     {
         $db->table($schema.'.settings')->where('id', 1)->update([
             'emails_off' => TextArray::encode(array_map(fn (MessageKey $key): string => $key->value, MessageKey::cases())),
-            'about' => 'A small salon in Pangrati, open since 2009: cuts, colour and styling by appointment, with a coffee while you wait.',
-            'address_line1' => '12 Archimidous Street',
-            'city' => 'Athens',
+            'about' => $this->said($tenant, 'salon', self::NAME, 'about'),
+            'address_line1' => $this->said($tenant, 'salon', self::NAME, 'address'),
+            'city' => $this->said($tenant, 'salon', self::NAME, 'city'),
             'postal_code' => '11636',
             'country' => 'GR',
-            'important_info' => 'This is a sample salon: every booking made here is reset each night.',
+            'important_info' => $this->said($tenant, 'salon', self::NAME, 'info'),
             'updated_at' => $db->raw('now()'),
         ]);
     }
@@ -412,7 +420,7 @@ final readonly class DemoSalon
      * @param  array<string, array{pattern: ShiftPattern, overrides: array<string, ShiftOverride>}>  $shifts
      * @return array<string, int> each stylist's staff id by name, in sort order
      */
-    private function stylists(Connection $db, string $schema, array $shifts): array
+    private function stylists(Tenant $tenant, Connection $db, string $schema, array $shifts): array
     {
         $ids = [];
         $sort = 0;
@@ -422,8 +430,8 @@ final readonly class DemoSalon
                 'name' => $name,
                 'status' => 'active',
                 'sort' => ++$sort,
-                'title' => $stylist['title'],
-                'bio' => $stylist['bio'],
+                'title' => $this->said($tenant, 'stylists', $name, 'title'),
+                'bio' => $this->said($tenant, 'stylists', $name, 'bio'),
             ]);
 
             $windows = array_map(
@@ -449,16 +457,16 @@ final readonly class DemoSalon
      * @param  array<string, int>  $staffIds
      * @return array<string, array{id: int, duration_min: int, price_minor: int, requires_approval: bool}> by name
      */
-    private function services(Connection $db, string $schema, array $staffIds): array
+    private function services(Tenant $tenant, Connection $db, string $schema, array $staffIds): array
     {
         $services = [];
         $sort = 0;
 
         foreach (self::SERVICES as $name => $service) {
             $id = $db->table($schema.'.services')->insertGetId([
-                'name' => $name,
-                'description' => $service['description'],
-                'category' => $service['category'],
+                'name' => $this->said($tenant, 'services', $name, 'name'),
+                'description' => $this->said($tenant, 'services', $name, 'description'),
+                'category' => $this->said($tenant, 'services', $name, 'category'),
                 'duration_min' => $service['duration_min'],
                 'price_minor' => $service['price_minor'],
                 'currency' => self::CURRENCY,

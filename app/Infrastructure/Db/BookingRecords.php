@@ -20,7 +20,6 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;
-use LogicException;
 use stdClass;
 
 /**
@@ -29,11 +28,10 @@ use stdClass;
  * order, latest start first. A booking's start is its earliest item's.
  *
  * Staff and service match a booking when any of its items does, so a chain whose second segment
- * alone is the filtered service is listed. An address matches as citext compares it, which is
- * how a customer's page lists that customer's bookings in this same order. Search is a
- * case-insensitive substring of the customer columns the filter names, its wildcards escaped;
- * the filter names only the ones the viewer is shown, so a search never confirms a withheld
- * value.
+ * alone is the filtered service is listed. A customer matches by their id, which is how a
+ * customer's page lists that customer's bookings in this same order. Search is CustomerSearch over
+ * the customer columns the filter names, which are only the ones the viewer is shown, so a search
+ * never confirms a withheld value.
  *
  * Two statements per page beyond the count: the page's bookings, then every item of those
  * bookings, so a page costs the same however long its chains are.
@@ -57,6 +55,7 @@ final readonly class BookingRecords
     private const array SEARCHABLE = [
         'customer_name' => 'booking.customer_name',
         'customer_email' => 'booking.customer_email::text',
+        'customer_phone' => 'booking.customer_phone',
     ];
 
     public function __construct(private DatabaseManager $db) {}
@@ -116,6 +115,34 @@ final readonly class BookingRecords
             ->all();
 
         return $this->records($tenant, array_values($rows));
+    }
+
+    /**
+     * The staff rows holding a booking of the window that counts: an item whose staff-occupied
+     * range overlaps it, as window() measures one, on a booking that keeps its time (AHEAD) or
+     * kept it, completed or missed. A booking cancelled, rejected or expired, and a checkout not
+     * yet finished, hold nobody's row. Whoever is asked for plays no part: this is what tells
+     * the Calendar whom it may not leave out.
+     *
+     * @return list<int>
+     */
+    public function holders(Tenant $tenant, CalendarWindow $window): array
+    {
+        ['from' => $from, 'until' => $until] = $window->range($tenant->zone());
+        $shape = RowShape::of('booking_items', $tenant);
+
+        return array_values(array_map(
+            fn (object $row): int => $shape->int($row->staff_id),
+            $this->db->connection()->table($tenant->schema_name.'.booking_items', 'item')
+                ->join($tenant->schema_name.'.bookings as booking', 'booking.id', '=', 'item.booking_id')
+                ->whereIn('booking.status', array_map(fn (BookingStatus $status): string => $status->value, [...self::AHEAD, BookingStatus::Completed, BookingStatus::NoShow]))
+                ->whereRaw('item.block_start_utc < ?::timestamptz', [SqlText::instant($until)])
+                ->whereRaw('greatest(item.block_end_utc, item.processing_ends_utc) > ?::timestamptz', [SqlText::instant($from)])
+                ->distinct()
+                ->orderBy('item.staff_id')
+                ->get(['item.staff_id'])
+                ->all(),
+        ));
     }
 
     public function one(Tenant $tenant, string $uuid): ?BookingRecord
@@ -351,8 +378,8 @@ final readonly class BookingRecords
             $query->where('booking.status', $filter->status->value);
         }
 
-        if ($filter->email !== null) {
-            $query->whereRaw('booking.customer_email = ?::citext', [$filter->email]);
+        if ($filter->customer !== null) {
+            $query->where('booking.customer_id', $filter->customer);
         }
 
         foreach (['staff_id' => $filter->staff, 'service_id' => $filter->service] as $column => $id) {
@@ -364,14 +391,8 @@ final readonly class BookingRecords
         }
 
         if ($filter->search !== null) {
-            $like = '%'.addcslashes($filter->search, '\\%_').'%';
-            $query->where(function (Builder $any) use ($filter, $like): void {
-                $any->whereRaw('false');
-
-                foreach ($filter->searchIn as $column) {
-                    $any->orWhereRaw((self::SEARCHABLE[$column] ?? throw new LogicException(sprintf('The bookings search cannot read "%s".', $column))).' ilike ?', [$like]);
-                }
-            });
+            [$condition, $bindings] = CustomerSearch::condition($filter->search, self::SEARCHABLE, $filter->searchIn);
+            $query->whereRaw($condition, $bindings);
         }
 
         return $query;

@@ -1,6 +1,7 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { type ReactNode, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { BookingsProvider, bookingsWordsOf } from '@/bookings/words';
+import { Button, buttonLook } from '@/components/ui/button';
 import { CHECK_BOX } from '@/components/ui/check-field';
 import { Field, type FieldControl, HelpLine } from '@/components/ui/field';
 import { TextInput, Textarea } from '@/components/ui/input';
@@ -18,7 +19,7 @@ import { GalleryPhotos } from '@/settings/GalleryPhotos';
 import { COVER_ERROR, COVER_HELP, COVER_PREVIEW, COVER_URL, COVER_WORDS, LOGO_ERROR, LOGO_HELP, LOGO_PREVIEW, LOGO_URL, LOGO_WORDS, slotWords } from '@/settings/images';
 import { ImageSlot } from '@/settings/ImageSlot';
 import { LinksCard } from '@/settings/LinksCard';
-import { audienceTag, type BusinessMap, firstProblem, hoursBranch, isOn, type Limits, type Links, LOCKED_SENTENCE, type Logo, problemsOf, type RosterMember, saveable, seedForm, type SettingsForm, type StoredImage, startIntervalOptions, switched, upperCurrency, type Urls, type Values, wholePatchOf } from '@/settings/model';
+import { audienceTag, type BusinessMap, firstProblem, hoursBranch, isOn, type Limits, type Links, LOCKED_SENTENCE, type Logo, problemsOf, profileRecord, type RosterMember, saveable, seedForm, type SettingsForm, type StoredImage, startIntervalOptions, switched, upperCurrency, type Urls, type Values, wholePatchOf } from '@/settings/model';
 import { OpeningHours } from '@/settings/OpeningHours';
 import { PaymentsSection } from '@/settings/PaymentsSection';
 import { ProfileFields } from '@/settings/ProfileFields';
@@ -27,7 +28,9 @@ import { ThemePicker } from '@/settings/ThemePicker';
 import { PAYMENT_WAIT, type PaymentAction, type Payments } from '@/settings/payments';
 import { BillingProvider, billingWordsOf, EmailsProvider, emailsWordsOf, PaymentsProvider, type PaymentsWords, paymentsWordsOf, type SettingsKey, SettingsProvider, type SettingsWords, settingsWordsOf, useEmails, useSettings } from '@/settings/words';
 import type { WeeklyWindow } from '@/shifts/model';
-import type { BillingStrings, EmailsStrings, LanguageChoice, PaymentsStrings, SettingsStrings, SharedProps } from '@/types';
+import { ChangeDialog, useClosureAdd } from '@/staff/BookingsInside';
+import { useToasts } from '@/toast/toasts';
+import type { BillingStrings, BookingsStrings, EmailsStrings, LanguageChoice, PaymentsStrings, SettingsStrings, SharedProps } from '@/types';
 
 /*
  * The Settings screen: the sections in one fixed order, all on the one page and none hidden behind
@@ -46,7 +49,7 @@ import type { BillingStrings, EmailsStrings, LanguageChoice, PaymentsStrings, Se
  * it, the sentence under the label; it is written by hand on the box's look because its label
  * carries the audience and its sentence is pointed at by id. After the form, and outside it
  * since nothing in it is saved, Danger zone, the seventh section on every plan: Export everything and Close this
- * account, DangerZone, for a viewer holding manageSettings, the close's day and way back from the
+ * account, DangerZone, for the owner, and while the account is closing for every viewer, the close's day and way back from the
  * page's close prop, its words the billing section's.
  *
  * Nothing is optimistic. Save sends the whole patch every time and is disabled unless every rule
@@ -88,7 +91,7 @@ type Props = SharedProps & {
     countries: Record<string, string>;
     /** The default language's choices, each its code and its own name in its own language. */
     languages: LanguageChoice[];
-    strings: SharedProps['strings'] & { settings?: SettingsStrings; payments?: PaymentsStrings; billing?: BillingStrings; emails?: EmailsStrings };
+    strings: SharedProps['strings'] & { settings?: SettingsStrings; payments?: PaymentsStrings; billing?: BillingStrings; emails?: EmailsStrings; bookings?: BookingsStrings };
 };
 
 type Action = 'settings' | 'hours' | 'upload' | 'remove' | 'cover-upload' | 'cover-remove' | 'photo-add' | 'photo-remove' | PaymentAction;
@@ -165,6 +168,7 @@ function sectionLinks(words: SettingsWords, hours: boolean, danger: string | nul
 export default function Settings() {
     const { props } = usePage<Props>();
     const shell = useShell();
+    const toasts = useToasts();
     const words = settingsWordsOf(props.strings, shell.language);
     const payments = paymentsWordsOf(props.strings, shell.language);
     const clock = clockOf(props);
@@ -177,8 +181,11 @@ export default function Settings() {
     const branch = hoursBranch(props.entitlements, props.roster);
     const billing = billingWordsOf(props.strings, shell.language);
     const manages = props.permissions.includes('manageSettings');
+    const owns = props.permissions.includes('manageBilling');
+    // The owner's, and while the account is closing everybody's who reads the page, for its sentence.
+    const danger = owns || (manages && props.close.notice !== null);
 
-    const save = (form: SettingsForm) => {
+    const save = (form: SettingsForm, opened: SettingsForm) => {
         if (!saveable(form, props.settings.granularity)) {
             return;
         }
@@ -187,17 +194,25 @@ export default function Settings() {
             'settings',
             plainly(words.text(SAVE_ERROR)),
             () => setSeed((count) => count + 1),
-            (options) => router.put(PATH, wholePatchOf(form), options),
+            (options) => router.put(PATH, { ...wholePatchOf(form), was: profileRecord((field) => opened[field]) }, options),
         );
     };
 
-    const saveHours = (rules: WeeklyWindow[]) =>
+    // Opening hours that would leave bookings outside them are refused with the list, and the
+    // dialog over the page asks what becomes of them and saves again with the answer.
+    const asking = useClosureAdd((failure) => toasts.push('error', failure.sentence ?? words.text(HOURS_ERROR)), 'hours');
+
+    const saveHours = (rules: WeeklyWindow[]) => {
+        const body = { rules };
+        const landed = () => setHoursSeed((count) => count + 1);
+
         visit(
             'hours',
-            plainly(words.text(HOURS_ERROR)),
-            () => setHoursSeed((count) => count + 1),
-            (options) => router.put(HOURS, { rules }, options),
+            (failure, carried) => (asking.take(failure, carried, { method: 'put', path: HOURS, body, onAdded: landed }) ? null : (failure.sentence ?? words.text(HOURS_ERROR))),
+            landed,
+            (options) => router.put(HOURS, body, options),
         );
+    };
 
     const upload = (file: File) =>
         visit(
@@ -253,10 +268,11 @@ export default function Settings() {
                 <div className={`admin-settings-page flex flex-col gap-4 ${UNDER_THE_ROW}`}>
                     <Head title={words.text('page.title')} />
                     <PageHeader title={words.text('page.title')} />
-                    <SectionTabs label={words.text('sections.label')} sections={sectionLinks(words, branch !== 'absent', manages ? billing.text('danger.title') : null)} />
+                    <SectionTabs label={words.text('sections.label')} sections={sectionLinks(words, branch !== 'absent', danger ? billing.text('danger.title') : null)} />
                     <Editor
                         seed={seed}
                         initial={seedForm(props.values)}
+                        owns={owns}
                         settings={props.settings}
                         urls={props.urls}
                         links={props.links}
@@ -284,17 +300,20 @@ export default function Settings() {
                         payments={
                             <Section id="payments" title={words.text('sections.payments')}>
                                 <PaymentsProvider words={payments}>
-                                    <PaymentsSection payments={props.payments} clock={clock} inFlight={inFlight} wait={pending} visit={visit} />
+                                    <PaymentsSection owner={owns} payments={props.payments} clock={clock} inFlight={inFlight} wait={pending} visit={visit} />
                                 </PaymentsProvider>
                             </Section>
                         }
                     />
-                    {manages && (
+                    {danger && (
                         <BillingProvider words={billing}>
-                            <DangerZone close={props.close} zone={props.tenant.timezone} closable={(props.support ?? null) === null} />
+                            <DangerZone close={props.close} zone={props.tenant.timezone} owner={owns} />
                         </BillingProvider>
                     )}
                 </div>
+                <BookingsProvider words={bookingsWordsOf(props.strings, shell.language)}>
+                    <ChangeDialog asking={asking} change="hours" staffShown={false} clock={clock} weekStart={props.settings.week_start} />
+                </BookingsProvider>
             </EmailsProvider>
         </SettingsProvider>
     );
@@ -317,6 +336,8 @@ type EditorProps = {
     /** Bumped by the page's own landed save and by nothing else; a new seed re-seeds the fields. */
     seed: number;
     initial: SettingsForm;
+    /** Whether the viewer is an owner, who alone reads the way to Business details. */
+    owns: boolean;
     /** The shared settings: the message catalog Emails lists, and the granularity the start intervals are filtered to. */
     settings: SharedProps['settings'];
     urls: Urls;
@@ -328,7 +349,8 @@ type EditorProps = {
     languages: LanguageChoice[];
     saving: boolean;
     wait: string | null;
-    onSave: (form: SettingsForm) => void;
+    /** The form, and the values it was opened with, which the server tells the moved fields by. */
+    onSave: (form: SettingsForm, opened: SettingsForm) => void;
     logo: (control: FieldControl) => ReactNode;
     /** The map's line under the address fields, read from the props. */
     map: BusinessMap;
@@ -348,15 +370,17 @@ type EditorProps = {
  * fails, which holds Enter in a field too, so no submit is refused and nothing here moves focus;
  * the handler refuses such a save as well and sends nothing.
  */
-function Editor({ seed, initial, settings, urls, links, limits, countries, languages, saving, wait, onSave, logo, map, cover, gallery, hours, payments }: EditorProps) {
+function Editor({ seed, initial, owns, settings, urls, links, limits, countries, languages, saving, wait, onSave, logo, map, cover, gallery, hours, payments }: EditorProps) {
     const words = useSettings();
     const emails = useEmails();
     const [form, setForm] = useState<SettingsForm>(initial);
+    const [opened, setOpened] = useState<SettingsForm>(initial);
     const [seeded, setSeeded] = useState(seed);
     const snippet = useCopy(words.text(COPY_FAILED), true);
 
     if (seeded !== seed) {
         setSeeded(seed);
+        setOpened(initial);
         setForm(initial);
     }
 
@@ -374,7 +398,7 @@ function Editor({ seed, initial, settings, urls, links, limits, countries, langu
             className="admin-settings flex flex-col gap-4"
             onSubmit={(event) => {
                 event.preventDefault();
-                onSave(form);
+                onSave(form, opened);
             }}
         >
             <Section id="general" title={words.text('sections.general')}>
@@ -384,9 +408,29 @@ function Editor({ seed, initial, settings, urls, links, limits, countries, langu
                 <Field id="settings-language" label={words.text('general.language')} help={words.text('general.language_help')} error={null}>
                     {(control) => <Select {...control} options={languages.map((language) => ({ value: language.value, label: language.name }))} value={form.language} onChange={set('language')} />}
                 </Field>
+                {owns && (
+                    <div className="admin-settings-business flex flex-col items-start gap-1.5 @xl:col-span-2">
+                        <Link href="/admin/settings/business" className={buttonLook()} aria-describedby="settings-business-help">
+                            {words.text('general.business')}
+                        </Link>
+                        <HelpLine id="settings-business-help">{words.text('general.business_help')}</HelpLine>
+                    </div>
+                )}
             </Section>
 
             <Section id="booking-page" title={words.text('sections.booking_page')}>
+                <div className="admin-settings-look flex flex-col items-start gap-1.5 @xl:col-span-2">
+                    <Link href="/admin/settings/page" className={buttonLook()} aria-describedby="settings-look-help">
+                        {words.text('booking_page.look')}
+                    </Link>
+                    <HelpLine id="settings-look-help">{words.text('booking_page.look_help')}</HelpLine>
+                </div>
+                <div className="admin-settings-domain flex flex-col items-start gap-1.5 @xl:col-span-2">
+                    <Link href="/admin/settings/domain" className={buttonLook()} aria-describedby="settings-domain-help">
+                        {words.text('booking_page.domain')}
+                    </Link>
+                    <HelpLine id="settings-domain-help">{words.text('booking_page.domain_help')}</HelpLine>
+                </div>
                 <ThemePicker value={form.theme} onChange={set('theme')} />
                 <Field id="settings-logo" label={words.text('booking_page.logo')} help={words.choice(LOGO_HELP, limits.logo.megabytes, { n: limits.logo.spelled })} className="@xl:col-span-2">
                     {logo}

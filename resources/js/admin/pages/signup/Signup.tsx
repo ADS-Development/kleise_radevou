@@ -15,7 +15,7 @@ import type { TurnstileWidget } from './Turnstile';
  * currency at EUR, both editable. While the server hands the page Turnstile's widget, the POST
  * carries the widget's token in a field of its own, and every refused answer empties it and
  * mounts the widget anew; without the widget the POST carries no such field. The form posts where
- * the server says, the POST's path in the page's language, under /el for the Greek form. The
+ * the server says, the POST's path in the page's language, under /en for the English form. The
  * terms box starts unticked, and the two legal pages it links are the server's, in the page's
  * language.
  *
@@ -23,11 +23,11 @@ import type { TurnstileWidget } from './Turnstile';
  * in one form card, so the tinted fields sit on the card's surface over the site's white page.
  */
 
-type Props = { categories: SignupCategory[]; timezones: string[]; centralHost: string; action: string; legal: SignupLegal; refusal: string | null; turnstile: TurnstileWidget | null };
+type Props = { categories: SignupCategory[]; timezones: string[]; centralHost: string; action: string; legal: SignupLegal; taxCheck: boolean; refusal: string | null; turnstile: TurnstileWidget | null };
 
-export default function Signup({ categories, timezones, centralHost, action, legal, refusal, turnstile }: Props) {
+export default function Signup({ categories, timezones, centralHost, action, legal, taxCheck, refusal, turnstile }: Props) {
     const { strings } = usePage<CentralProps>().props;
-    const form = useForm<SignupData>({ slug: '', name: '', category: '', timezone: 'Europe/Athens', currency: 'EUR', owner_name: '', owner_email: '', password: '', terms: '', turnstile_token: '' });
+    const form = useForm<SignupData>({ slug: '', name: '', tax_id: '', category: '', timezone: 'Europe/Athens', currency: 'EUR', owner_name: '', owner_email: '', password: '', terms: '', marketing: '', turnstile_token: '' });
     const [attempt, setAttempt] = useState(0);
 
     form.transform(({ turnstile_token, ...fields }) => (turnstile === null ? fields : { ...fields, turnstile_token }));
@@ -36,7 +36,7 @@ export default function Signup({ categories, timezones, centralHost, action, leg
         <main className="admin-signup mx-auto flex max-w-md flex-col gap-6 px-6 py-12">
             <Head title={strings.form.title} />
             <Card variant="form" className="flex flex-col gap-6">
-                <h1 className="text-dialog-title">{strings.form.heading}</h1>
+                <h1 className="font-display text-dialog-title">{strings.form.heading}</h1>
                 <SignupForm
                     data={form.data}
                     strings={strings}
@@ -44,6 +44,7 @@ export default function Signup({ categories, timezones, centralHost, action, leg
                     timezones={timezones}
                     centralHost={centralHost}
                     legal={legal}
+                    taxCheck={taxCheck}
                     refusal={refusal}
                     turnstile={turnstile}
                     attempt={attempt}

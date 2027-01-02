@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http;
 
+use App\Application\Clock;
 use App\Infrastructure\Db\SqlText;
 use App\Platform\Operator;
+use App\Platform\Totp;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Container\Attributes\Config;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 
 /**
  * Who is signed in to the platform's console: AdminSession's twin on the console's host. The
@@ -52,8 +55,20 @@ final readonly class ConsoleSession
     /** The fingerprint of the operator's password as it stood at the sign-in. */
     public const string PASSWORD = 'console.password';
 
+    public const string SECOND_STEP = '/login/code';
+
+    /** The sign-in whose password was taken and whose code was not: its operator, when, and the password's fingerprint. */
+    private const string AWAITING = 'console.awaiting_code';
+
+    /** The secret offered to an operator setting an app up, encrypted. */
+    private const string OFFERED = 'console.offered_secret';
+
+    /** How long the password's half of a sign-in waits for the code, in seconds. */
+    private const int AWAITING_SECONDS = 600;
+
     public function __construct(
         private AuthFactory $auth,
+        private Clock $clock,
         #[Config('app.key')] private string $key,
     ) {}
 
@@ -78,6 +93,58 @@ final readonly class ConsoleSession
         }
 
         return redirect(AdminSession::at($request, self::LOGIN));
+    }
+
+    /**
+     * Keeps that the operator's password was just taken, in a session regenerated for it, until
+     * the code is. Nobody is signed in by it.
+     */
+    public function await(Request $request, Operator $operator): void
+    {
+        $request->session()->regenerate();
+        $request->session()->forget(self::OFFERED);
+        $request->session()->put(self::AWAITING, ['operator' => $operator->id, 'at' => $this->clock->now()->getTimestamp(), 'password' => $this->fingerprint($operator)]);
+    }
+
+    /**
+     * The operator whose password this session gave within the last ten minutes and whose code it
+     * has not; null for anyone else, and for one whose password has changed since.
+     */
+    public function awaiting(Request $request): ?Operator
+    {
+        $held = $request->session()->get(self::AWAITING);
+
+        if (! is_array($held) || ! is_int($held['operator'] ?? null) || ! is_int($held['at'] ?? null) || ! is_string($held['password'] ?? null)) {
+            return null;
+        }
+
+        $age = $this->clock->now()->getTimestamp() - $held['at'];
+        $operator = $age < self::AWAITING_SECONDS ? Operator::query()->find($held['operator']) : null;
+
+        return $operator !== null && hash_equals($this->fingerprint($operator), $held['password']) ? $operator : null;
+    }
+
+    public function forgetAwaiting(Request $request): void
+    {
+        $request->session()->forget([self::AWAITING, self::OFFERED]);
+    }
+
+    /**
+     * The secret this session offers an operator setting an app up, one for as long as the code is
+     * awaited, so a mistyped code does not change the QR code under the phone.
+     */
+    public function offeredSecret(Request $request): string
+    {
+        $held = $request->session()->get(self::OFFERED);
+
+        if (is_string($held)) {
+            return Crypt::decryptString($held);
+        }
+
+        $secret = Totp::secret();
+        $request->session()->put(self::OFFERED, Crypt::encryptString($secret));
+
+        return $secret;
     }
 
     /**

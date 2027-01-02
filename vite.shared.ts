@@ -1,4 +1,4 @@
-import { readdirSync, rmSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 /*
@@ -10,6 +10,17 @@ import { join } from 'node:path';
 export const BUILD_DIR = 'public/build';
 
 export const ADMIN_BUILD_DIR = `${BUILD_DIR}/admin`;
+
+/**
+ * The notice at the top of every script either build serves: the first line of LICENSE, which
+ * names the owner and the year, and a word for the packages inside, which keep their authors'
+ * licences. Both builds write those licences beside their output as THIRD_PARTY_LICENSES.
+ */
+export function copyrightBanner(license = readFileSync('LICENSE', 'utf8')): string {
+    return `/*! ${license.split('\n', 1)[0]} Not licensed for copying or for training AI models. Bundled packages keep their own licences. */`;
+}
+
+export const THIRD_PARTY_LICENSES = 'third-party-licenses.md';
 
 /** What the assertion and the escape read of a build's output; Rolldown's OutputBundle is one. */
 export type Output = Record<string, { type: 'chunk'; fileName: string; code: string } | { type: 'asset'; fileName: string; source: string | Uint8Array }>;
@@ -39,11 +50,12 @@ export function assertAscii(bundle: Output): void {
 }
 
 /**
- * The non-ASCII characters the calendar grid's library spells as \uXXXX in its source, which the
- * minifier writes out literally: the no-break space, the left-to-right mark and the en dash.
- * The admin build rewrites these three back to escapes and refuses every other, by name.
+ * The non-ASCII characters the admin's libraries spell as \uXXXX in their source, which the
+ * minifier writes out literally: the calendar grid's no-break space, left-to-right mark and en
+ * dash, and the query string parser's replacement character. The admin build rewrites these four
+ * back to escapes and refuses every other, by name.
  */
-export const KNOWN_NON_ASCII: readonly string[] = ['\u00a0', '\u200e', '\u2013'];
+export const KNOWN_NON_ASCII: readonly string[] = ['\u00a0', '\u200e', '\u2013', '\ufffd'];
 
 /**
  * The characters the embed build escapes: the Greek and Coptic block, where every letter of
@@ -68,7 +80,7 @@ export function escapeNonAscii(text: string): string {
  * Rewrites the known non-ASCII characters of every chunk as escapes, so what a source spelled as
  * an escape lands in the output as one, and refuses by name a chunk carrying any other, since a
  * character nobody expected is looked at rather than escaped unread. The known characters are a
- * list, the grid library's three for the admin build, or a test, isGreek for the embed's. An
+ * list, its libraries' four for the admin build, or a test, isGreek for the embed's. An
  * asset is left alone for assertAscii to refuse, because a stylesheet or an image is not escaped
  * the same way.
  */

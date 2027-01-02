@@ -65,7 +65,7 @@ return [
     // The one body every refused link gets, its title also its heading.
     'refused' => [
         'title' => 'This link does not work',
-        'changed' => 'It may have been changed on its way here, or it may have been meant for somebody else.',
+        'changed' => 'It may not have been copied in full, or it may have been meant for somebody else.',
         'again' => 'Ask whoever runs the diary to send it again.',
     ],
 

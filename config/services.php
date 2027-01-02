@@ -45,6 +45,19 @@ return [
     ],
 
     /*
+     * The business registry, AADE's service of basic business details: the special codes the
+     * platform's own business made for it, and its own tax number where the service asks for it.
+     * While either code is unset the registry is off: a signup's tax number is checked for its
+     * digits alone and no business is flagged for what the registry would say. The codes are read
+     * at the call and never logged, answered or queued.
+     */
+    'aade' => [
+        'username' => env('AADE_REGISTRY_USERNAME'),
+        'password' => env('AADE_REGISTRY_PASSWORD'),
+        'called_by' => env('AADE_REGISTRY_CALLED_BY'),
+    ],
+
+    /*
      * Google Maps for the business page's map: the address geocoded and the map image fetched
      * server-side by a queued job after a settings save that changed the address, the image
      * stored and served from the tenant's own origin. While the key is unset there is no map and
@@ -57,7 +70,9 @@ return [
 
     /*
      * Google Analytics: GA4 is the site's one tag, on the central host alone and behind consent,
-     * never on a tenant host, the embed, the admin or the console. While the measurement id is
+     * never on the embed, the admin or the console. This id is never on a tenant host either: a
+     * business page carries the business's own id where its owner saved one, behind the same
+     * consent, and takes only the script's address from here. While the measurement id is
      * unset there is no banner, no loader and no cookie-settings control, and nothing is asked.
      * The script's address is the consent script's to load once a visitor accepts, Google's
      * gtag/js unless the environment names another; the browser suite points it at the central

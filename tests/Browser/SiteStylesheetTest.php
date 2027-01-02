@@ -41,13 +41,13 @@ it('links the site\'s stylesheet from the admin build, the home styled and in fu
     expect($sheets)->toHaveCount(1)
         ->and($sheets[0] ?? null)->toBeString()->toStartWith('/build/admin/assets/site-')->toEndWith('.css')
         ->and($page->script('document.documentElement.lang'))->toBe($language)
-        ->and($page->script("getComputedStyle(document.querySelector('main')).maxWidth"))->toBe('1024px')
+        ->and($page->script("getComputedStyle(document.querySelector('main .site-hero .site-tile')).borderRadius"))->toBe('32px')
         ->and($page->script('Array.from(document.scripts).map((script) => script.src)'))->toBe([$urls->embedScript(siteDemoSlug())])
         ->and($page->script('[...new Set('.SITE_SHEET_SCRIPT_REQUESTS.'.map((entry) => new URL(entry.name).origin))]'))->toBe([$demo])
         ->and($page->script(SITE_SHEET_SCRIPT_REQUESTS.'.map((entry) => new URL(entry.name).pathname)'))->toContain('/embed.js', '/api/v1/config');
 })->with([
-    'English' => ['/', 'en'],
-    'Greek' => ['/el', 'el'],
+    'English' => ['/en', 'en'],
+    'Greek' => ['/', 'el'],
 ]);
 
 it('links the site\'s stylesheet from the admin build on a page but the home, the features page, which loads no script', function (string $path, string $language) {
@@ -66,6 +66,6 @@ it('links the site\'s stylesheet from the admin build on a page but the home, th
         ->and($page->script('document.scripts.length'))->toBe(0)
         ->and($page->script("performance.getEntriesByType('resource').filter((entry) => entry.initiatorType === 'script' || entry.name.endsWith('.js')).length"))->toBe(0);
 })->with([
-    'English, the features page' => ['/features', 'en'],
-    'Greek, the features page' => ['/el/features', 'el'],
+    'English, the features page' => ['/en/features', 'en'],
+    'Greek, the features page' => ['/features', 'el'],
 ]);

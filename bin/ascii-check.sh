@@ -10,7 +10,8 @@
 # --exclude-dir matches a directory's base name anywhere in the tree and never a path, so .git,
 # vendor and node_modules leave by name and lang/el leaves by its path from the root, which a
 # directory named el anywhere else cannot share. A file holding a NUL byte is binary rather than
-# text, and -I leaves it out. The grep is the system's, never a wrapper a shell defines.
+# text, and -I leaves it out. The licences of the bundled packages, which the builds write beside
+# their output, carry their authors' names as they spell them. The grep is the system's, never a wrapper a shell defines.
 
 set -u
 
@@ -26,7 +27,7 @@ fi
 
 status=0
 
-matches=$(LC_ALL=C command grep -rnIP -D skip '[^\x00-\x7F]' --exclude-dir=.git --exclude-dir=vendor --exclude-dir=node_modules .)
+matches=$(LC_ALL=C command grep -rnIP -D skip '[^\x00-\x7F]' --exclude-dir=.git --exclude-dir=vendor --exclude-dir=node_modules --exclude=third-party-licenses.md .)
 [ $? -le 1 ] || exit 2
 
 outside=$(printf '%s' "$matches" | LC_ALL=C command grep -v '^\./lang/el/')

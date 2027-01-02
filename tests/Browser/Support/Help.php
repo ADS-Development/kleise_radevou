@@ -217,10 +217,12 @@ final class Help
      */
     public static function consoleSignIn($page)
     {
-        return $page->navigate(Console::url('/login'))
+        Console::readyForACode();
+
+        return Console::typeCode($page->navigate(Console::url('/login'))
             ->fill('email', 'pat@inbox.example')
             ->fill('password', 'operator password')
-            ->click('.admin-console-login-submit')
+            ->click('.admin-console-login-submit'))
             ->assertSee('2 of 2');
     }
 
@@ -368,9 +370,11 @@ final class Help
     public static function answerNames(SiteLanguage $language): array
     {
         $file = trans('admin/help_answers', [], $language->value);
+        // The topic of the free account, which the panel leaves out while the plans are sold, as here.
+        $file = is_array($file) ? array_diff_key($file, ['cost' => null]) : [];
         $names = [];
 
-        foreach (is_array($file) ? $file : [] as $topic => $content) {
+        foreach ($file as $topic => $content) {
             foreach (is_array($content) && is_array($content['answers'] ?? null) ? array_keys($content['answers']) : [] as $answer) {
                 $names[] = $topic.'-'.$answer;
             }
@@ -388,9 +392,11 @@ final class Help
     private static function answers(SiteLanguage $language): array
     {
         $file = trans('admin/help_answers', [], $language->value);
+        // The topic of the free account, which the panel leaves out while the plans are sold, as here.
+        $file = is_array($file) ? array_diff_key($file, ['cost' => null]) : [];
         $answers = [];
 
-        foreach (is_array($file) ? $file : [] as $topic) {
+        foreach ($file as $topic) {
             foreach (is_array($topic) && is_array($topic['answers'] ?? null) ? $topic['answers'] : [] as $answer) {
                 if (is_array($answer) && is_string($answer['question'] ?? null) && is_array($answer['answer'] ?? null)) {
                     $answers[] = [$answer['question'], implode("\n", [$answer['question'], ...array_filter($answer['answer'], is_string(...))])];

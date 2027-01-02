@@ -6,6 +6,7 @@ namespace App\Application;
 
 use App\Application\Dto\HoldItem;
 use App\Application\Repository\AvailabilityRepository;
+use App\Application\Repository\BookingWriter;
 use App\Domain\Availability\CalendarDay;
 use App\Domain\Availability\SlotSpan;
 use App\Domain\Availability\StaffDayMaskSet;
@@ -140,6 +141,23 @@ final readonly class PlacedChain
     public function total(): Money
     {
         return Money::sum($this->items[0]->price->currency, array_map(fn (HoldItem $item): Money => $item->price, $this->items));
+    }
+
+    /**
+     * Every item's member still active under the lock: one deactivated since the chain was
+     * planned takes no booking, which the masks do not say, since a member's hours outlive them.
+     *
+     * @throws ChainUnavailable naming the first segment whose member is gone
+     */
+    public function assertStaffed(BookingWriter $writer): void
+    {
+        $active = $writer->activeStaff($this->staffIds());
+
+        foreach ($this->items as $segment => $item) {
+            if (! in_array($item->staffId, $active, true)) {
+                throw ChainUnavailable::staffGone($segment, $item->staffId);
+            }
+        }
     }
 
     /**

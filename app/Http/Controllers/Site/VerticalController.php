@@ -13,7 +13,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 /**
- * The six vertical pages, at /for/{vertical} and /el/for/{vertical}: one template over the
+ * The six vertical pages, at /for/{vertical} and /en/for/{vertical}: one template over the
  * slots under the vertical's key in verticals.php, in the page's language, which the route's
  * locale has set, the public name filled in. The route admits the six keys alone, so any other
  * value never reaches here and is the site's 404. The closing line's signup action links the

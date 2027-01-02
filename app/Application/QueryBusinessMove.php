@@ -44,6 +44,9 @@ use DateTimeImmutable;
  */
 final readonly class QueryBusinessMove
 {
+    /** How many days past a day with no free start the next free one is looked for. */
+    public const int DAYS_AHEAD = 14;
+
     public function __construct(
         private SoldChain $sold,
         private HoldPlanner $planner,
@@ -89,6 +92,49 @@ final readonly class QueryBusinessMove
         }
 
         return $candidates;
+    }
+
+    /**
+     * The start to offer where a day has none that fits: on the first of the days after it that
+     * has one, the start nearest the booking's own time of day, so the customer's appointment
+     * changes as little as it can. Null where the next two weeks have none.
+     *
+     * @param  string  $day  a tenant-local date, YYYY-MM-DD, itself not looked at
+     * @param  array<int, int>  $staff  a member by segment position
+     *
+     * @throws BookingUnknown when no booking of this tenant carries the identifier
+     * @throws ChainUnavailable when the catalog can no longer place the chain, naming the segment
+     * @throws StaffNotEligible when a segment is given to a member who does not perform its service
+     * @throws NoSuchSegment when a member is given to a segment the chain does not have
+     */
+    public function nextFree(string $uuid, string $day, array $staff): ?DateTimeImmutable
+    {
+        $sold = $this->sold->of($uuid) ?? throw BookingUnknown::named($uuid);
+        $kept = $this->minuteOfDay($sold[0]->start);
+
+        for ($ahead = 1; $ahead <= self::DAYS_AHEAD; $ahead++) {
+            $nearest = null;
+
+            foreach ($this->candidates($uuid, CalendarDay::plusDays($day, $ahead), $staff) as $candidate) {
+                if ($candidate->crossings === [] && ($nearest === null || abs($this->minuteOfDay($candidate->start) - $kept) < abs($this->minuteOfDay($nearest) - $kept))) {
+                    $nearest = $candidate->start;
+                }
+            }
+
+            if ($nearest !== null) {
+                return $nearest;
+            }
+        }
+
+        return null;
+    }
+
+    /** The minutes past midnight of an instant on the tenant's own clock. */
+    private function minuteOfDay(DateTimeImmutable $at): int
+    {
+        $wall = $at->setTimezone($this->tenant->zone());
+
+        return (int) $wall->format('G') * 60 + (int) $wall->format('i');
     }
 
     /**

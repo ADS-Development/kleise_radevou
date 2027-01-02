@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * PUT /admin/customers/{email}/profile: the Profile card of a customer's page, its tags,
+ * PUT /admin/customers/{customer}/profile: the Profile card of a customer's page, its tags,
  * birthday and preferred language written whole in one request, the row made where none is and
  * the block left as it stands. Under manageBookings, the permission both customer pages sit
  * under, and outside the subscription gate: what the business keeps about its customer is no
@@ -34,17 +34,15 @@ final readonly class CustomerProfileController
         private CustomerProfiles $profiles,
     ) {}
 
-    public function __invoke(CustomerProfileRequest $request, string $email): RedirectResponse
+    public function __invoke(CustomerProfileRequest $request, string $customer): RedirectResponse
     {
         $tenant = $this->current->get();
 
-        if ($this->customers->one($tenant, $email) === null) {
-            throw new NotFoundHttpException;
-        }
+        $id = ($this->customers->named($tenant, $customer) ?? throw new NotFoundHttpException)->id;
 
-        $this->profiles->save($tenant, $email, $request->tags(), $request->birthday(), $request->language());
+        $this->profiles->save($tenant, $id, $request->tags(), $request->birthday(), $request->language());
         $request->session()->flash('flash', ['kind' => 'success', 'message' => StaffRequest::line(self::SAVED)]);
 
-        return redirect()->back(fallback: AdminSession::at($request, CustomerPayload::url($email)));
+        return redirect()->back(fallback: AdminSession::at($request, CustomerPayload::url($id)));
     }
 }

@@ -12,7 +12,7 @@ return [
     'title' => 'Features - :name',
     'description' => 'What :name gives your business: your own booking page and booking on your website, a calendar for you and your staff, emails and reminders, online payments, and an admin that works on your phone.',
     'heading' => 'What your business gets',
-    'lead' => 'Every feature on this page is open during the free trial, from its first day, staff members included.',
+    'lead' => 'Everything you see here is free, for the whole team.',
     'groups' => [
         'page' => [
             'heading' => 'Your booking page and your website',
@@ -22,12 +22,39 @@ return [
                 'Customers book without making an account, and can book more than one service in the same visit.',
             ],
         ],
+        'look' => [
+            'heading' => 'The look you want',
+            'body' => [
+                'Choose one of four layouts and your own colours. Every part of the page switches on or off: prices, offer, team, photos, reviews, questions, opening hours, contact form.',
+                'Add the details Google reads, your social accounts and the map, if you want them.',
+            ],
+        ],
         'calendar' => [
-            'heading' => 'The calendar and your staff',
+            'heading' => 'Your calendar',
             'body' => [
                 'See your bookings by day or by week, and each month at a glance. Add a booking yourself when a customer calls.',
                 'With a team, each staff member has their own working hours, the services they offer and their own calendar.',
                 'A service can ask for your approval first: the time is held for the customer while you decide.',
+            ],
+        ],
+        'customers' => [
+            'heading' => 'Your customers',
+            'body' => [
+                'Every customer has a record, with their history and your notes. Find them by name or by the last digits of their phone number.',
+                'Already have a customer list? Upload it from an Excel or CSV file. You check it before it goes in, and an import can be undone for 7 days.',
+            ],
+        ],
+        'team' => [
+            'heading' => 'Shifts, days off and roles',
+            'body' => [
+                'Set each person\'s hours, breaks and days away. Customers see only the times they really work.',
+                'Give each person their own sign-in, as a manager or as a team member. A team member sees only their own calendar.',
+            ],
+        ],
+        'reports' => [
+            'heading' => 'Reports',
+            'body' => [
+                'See bookings, takings, cancellations and no-shows for any period, for the whole shop or for each person.',
             ],
         ],
         'emails' => [

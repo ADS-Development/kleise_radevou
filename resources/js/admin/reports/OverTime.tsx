@@ -125,7 +125,7 @@ export function OverTime({ overTime, clock, words }: { overTime: Report['over_ti
                 />
             </div>
             <div className="border-t">
-                <Table>
+                <Table numberedFrom={1}>
                     <TableHead>
                         <TableRow>
                             <Th>{words.text('over_time.from')}</Th>

@@ -8,8 +8,8 @@ import { cn } from '@/lib/utils';
 
 /*
  * The door's form, as it renders: an email and a password, the server's sentence when it
- * refused, and a button that is busy while the answer is on its way. No remember-me control and
- * no password reset. Each label points at its input by id, the field shell's rule.
+ * refused, and a button that is busy while the answer is on its way. No remember-me control;
+ * the admin's page links the forgotten password under the form. Each label points at its input by id, the field shell's rule.
  *
  * Every refusal here is a 4xx, a worded answer, so none of it is an alert. A refused pair or an
  * empty field comes back as the form's errors and is that field's error through the field shell,

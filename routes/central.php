@@ -1,5 +1,6 @@
 <?php
 
+use App\Health\PartsNotSeen;
 use App\Http\Controllers\BillingWebhookController;
 use App\Http\Controllers\Central\SignupController;
 use App\Http\Controllers\Central\SignupPendingController;
@@ -9,10 +10,13 @@ use App\Http\Controllers\PlatformWebhookController;
 use App\Http\Controllers\Site\ContactController;
 use App\Http\Controllers\Site\FaqController;
 use App\Http\Controllers\Site\FeaturesController;
+use App\Http\Controllers\Site\FormerAddressController;
 use App\Http\Controllers\Site\HomeController;
 use App\Http\Controllers\Site\LegalController;
+use App\Http\Controllers\Site\NewsStopController;
 use App\Http\Controllers\Site\NotFoundController;
 use App\Http\Controllers\Site\PricingController;
+use App\Http\Controllers\Site\SignInController;
 use App\Http\Controllers\Site\SitemapController;
 use App\Http\Controllers\Site\VerticalController;
 use App\Http\Middleware\HandleCentralInertiaRequests;
@@ -21,9 +25,11 @@ use App\Http\Middleware\RequiresBillingSignature;
 use App\Http\Middleware\RequiresPaymentSignature;
 use App\Http\Middleware\RequiresPlatformSignature;
 use App\Site\SignupLinks;
+use App\Site\SiteLanguage;
 use App\Site\SitePages;
 use App\Site\SiteRoutes;
 use App\Site\Vertical;
+use App\Tenancy\MarketingList;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\JsonResponse;
@@ -39,11 +45,15 @@ use Illuminate\Support\Facades\Route;
  * central host alone it says whether the deployment is up; a tenant host answers 404 for it, as
  * for any path it has no route for. It does what the framework's own registration does: it
  * dispatches the diagnosing event so a listener can check what it likes, and answers down when
- * one throws.
+ * one throws. The listener is Heartbeats: the database answers, and the scheduler and the queue's
+ * worker were seen at work in the last minutes. A part not seen is named in the answer and not in
+ * the log, since whoever watches the address asks every minute for as long as it stays down.
  */
 Route::get('/up', function (Dispatcher $events): JsonResponse {
     try {
         $events->dispatch(new DiagnosingHealth);
+    } catch (PartsNotSeen $e) {
+        return new JsonResponse(['status' => 'down', 'failing' => $e->parts], 500);
     } catch (Throwable $e) {
         if (app()->hasDebugModeEnabled()) {
             throw $e;
@@ -96,7 +106,7 @@ Route::post('/webhooks/{provider}', PlatformWebhookController::class)
     ->name('webhooks.platform');
 
 /*
- * The marketing site: server-rendered pages in English at the root and in Greek under /el, each
+ * The marketing site: server-rendered pages in Greek at the root and in English under /en, each
  * page registered by SiteRoutes as two routes, the English one named for the page and the Greek
  * one el., each declaring public on the route and setting its locale, and running without the
  * session. The registry reads the pages back from the router, so a page added here is in the nav,
@@ -107,6 +117,13 @@ SiteRoutes::page('/', HomeController::class, 'site.home', 'home');
 SiteRoutes::page('/features', FeaturesController::class, 'site.features', 'features');
 SiteRoutes::page('/pricing', PricingController::class, 'site.pricing', 'pricing');
 SiteRoutes::page('/faq', FaqController::class, 'site.faq', 'faq');
+
+/*
+ * Sign in: every shop signs in on its own address, so the page asks for that address and sends
+ * the person there. The form is a GET to the page itself, its one field in the query, so it needs
+ * no session and no cross-site token.
+ */
+SiteRoutes::page('/sign-in', SignInController::class, SitePages::SIGNIN, 'sign-in');
 
 /*
  * The six vertical pages: one template, one page served once per key, the parameter constrained
@@ -143,8 +160,8 @@ SiteRoutes::form('/contact', [ContactController::class, 'show'], [ContactControl
  * signup's strings. There is no JSON endpoint here; the pending page polls by partial reload, and
  * the verification link is a plain GET from the owner's mail.
  *
- * Each route is registered in both languages through SiteRoutes, English and its Greek twin under
- * /el named el., each declaring its own access, never the group: all are public, anyone signing
+ * Each route is registered in both languages through SiteRoutes, English under /en and its
+ * Greek twin at the root named el., each declaring its own access, never the group: all are public, anyone signing
  * up. Each carries its locale, the language the row keeps and every sentence is read in. The two
  * POSTs, the form and the pending page's resend, share a limit of their own across both
  * languages, as many a minute per address as the sign-in POST, and answer past it with the form
@@ -191,10 +208,33 @@ foreach ([...$pages, ...$posts, ...$links] as $route) {
 }
 
 /*
+ * The page that stops the platform's news by email: the link every such mail carries, signed for
+ * one owner, and the button it holds, which posts to the same signed address. Public and without
+ * the session, the signature the whole of its access, which the controller checks. No page of the
+ * registry, so nothing links it. A signature holds for its own address alone, so the language
+ * switch leads home.
+ */
+foreach ([...SiteRoutes::twin('GET', '/news/stop/{user}', [NewsStopController::class, 'show'], MarketingList::ROUTE), ...SiteRoutes::twin('POST', '/news/stop/{user}', [NewsStopController::class, 'stop'], MarketingList::ROUTE.'.send')] as $stop) {
+    $stop->where('user', '[1-9][0-9]{0,17}')->withoutMiddleware(SiteRoutes::SESSION);
+    $stop->setAction([...$stop->action, SiteRoutes::HEAD => 'news', SiteRoutes::SWITCH => SitePages::HOME]);
+}
+
+/*
  * The sitemap: one route, no Greek twin, public and without the session as the pages are, built
  * from the same registry.
  */
 Route::get('/sitemap.xml', SitemapController::class)->middleware(PublicRoute::NAME)->withoutMiddleware(SiteRoutes::SESSION)->name('site.sitemap');
+
+/*
+ * The Greek pages' former addresses, from when English stood at the root: each goes to its page for
+ * good, its query kept, so a link in an old mail or a search result still opens. Public and without
+ * the session, since a verification link's token is among them.
+ */
+Route::get('/'.SiteLanguage::FORMER_GREEK_PREFIX.'/{path?}', FormerAddressController::class)
+    ->where('path', '.*')
+    ->middleware(PublicRoute::NAME)
+    ->withoutMiddleware(SiteRoutes::SESSION)
+    ->name('former-address');
 
 /*
  * Last: any other GET path on this host is the site's 404 in the path's language, but the

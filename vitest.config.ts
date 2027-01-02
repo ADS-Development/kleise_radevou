@@ -17,7 +17,7 @@ export default defineConfig({
     test: {
         environment: 'jsdom',
         maxWorkers: 4,
-        include: ['resources/js/**/*.test.{ts,tsx}', 'vite.shared.test.ts'],
+        include: ['resources/js/**/*.test.{ts,tsx}', 'vite.shared.test.ts', 'cloudflare/*.test.js'],
         setupFiles: ['resources/js/vitest.setup.ts'],
     },
 });

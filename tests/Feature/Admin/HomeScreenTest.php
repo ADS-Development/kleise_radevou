@@ -437,6 +437,7 @@ it('spells every action and actor case as one whole sentence of admin/home.php, 
         ['expired', 'system', ['hold_class' => 'checkout'], 'activity.expired.checkout', null],
         ['expired', 'job:sweeper', ['hold_class' => 'payment'], 'activity.expired.payment', null],
         ['expired', 'system', [], 'activity.expired.other', null],
+        ['message_lost', 'job:send-again', ['message_key' => 'confirmed'], 'activity.message_lost.system', null],
         ['customer_erased', 'user:'.$owner->id, [], 'activity.customer_erased', 'Nikos Owner'],
         ['customer_exported', 'support:'.$operator->id, [], 'activity.customer_exported', 'Pat Operator'],
         ['completed', 'customer', [], 'activity.unknown', null],
@@ -529,11 +530,11 @@ it('reads every sentence a Recent activity row can be spelled by in Greek throug
         $read++;
     }
 
-    // The table's own count: 94 sentences, the activity group's 98 leaves less its title, its
+    // The table's own count: 104 sentences, the activity group's 108 leaves less its title, its
     // empty line, its link and its row's layout, each read once.
     expect($read)->toBe(count(HomeActivity::sentences()))
         ->and($read)->toBe(count(Arr::dot((array) __('admin/home.activity', [], 'el'))) - 4)
-        ->and($read)->toBe(94);
+        ->and($read)->toBe(104);
 });
 
 it('shows a user at el each shape of actor\'s row and an erased customer\'s in Greek, the row\'s key filled through the translator, the page carrying the Greek home section', function () {

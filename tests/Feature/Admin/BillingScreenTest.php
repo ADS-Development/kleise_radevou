@@ -481,7 +481,7 @@ it('renders a trial as a success notice with its end on the shared prop, nothing
             ->where('billing.change', null)
             ->where('billing.unavailable', null)
             ->where('billing.portal', false)
-            ->where('billing.resubscribe', ['label' => billingLine(BillingController::CHOOSE_PLAN, [], $language), 'pending' => null, 'plan' => null, 'choice' => billingChoice()]));
+            ->where('billing.resubscribe', ['label' => billingLine(BillingController::CHOOSE_PLAN, [], $language), 'pending' => null, 'notes' => billingNotes($language, firstCharge: true), 'plan' => null, 'choice' => billingChoice()]));
 
     $this->actingAs(billingReader($language))->from(tenantUrl('luna', '/admin/billing'))->post(tenantUrl('luna', '/admin/billing/plan'), ['plan' => 'floor'])
         ->assertSessionHas('flash', ['kind' => 'error', 'message' => billingRefusal(PlanChangeRefused::noSubscription(), $language)]);
@@ -537,7 +537,7 @@ it('renders a trial the hourly lapse ended as the trial-ended notice with the pa
             ->where('entitlements', [])
             ->where('billing.plan', null)
             ->where('billing.unavailable', billingRefusal(PlanChangeRefused::noSubscription(), $language))
-            ->where('billing.resubscribe', ['label' => billingLine(BillingController::SUBSCRIBE, [], $language), 'pending' => null, 'plan' => null, 'choice' => billingChoice()])
+            ->where('billing.resubscribe', ['label' => billingLine(BillingController::SUBSCRIBE, [], $language), 'pending' => null, 'notes' => billingNotes($language), 'plan' => null, 'choice' => billingChoice()])
             ->where('nav', fn (mixed $nav): bool => billingRailHas($nav, navLabel('billing', $language))));
 })->with('billing readers');
 
@@ -574,7 +574,7 @@ it('reads Continue to checkout with the on-its-way sentence while a trial\'s che
     billingPage($this, $language)
         ->assertInertia(fn (Assert $page) => $page
             ->where('billing.notice.kind', $state === 'trial' ? 'success' : 'warning')
-            ->where('billing.resubscribe', ['label' => billingLine(BillingController::CONTINUE_CHECKOUT, [], $language), 'pending' => billingLine(BillingController::ON_ITS_WAY, [], $language), 'plan' => null, 'choice' => billingChoice()]));
+            ->where('billing.resubscribe', ['label' => billingLine(BillingController::CONTINUE_CHECKOUT, [], $language), 'pending' => billingLine(BillingController::ON_ITS_WAY, [], $language), 'notes' => billingNotes($language, firstCharge: $state === 'trial'), 'plan' => null, 'choice' => billingChoice()]));
 
     DB::table('subscriptions')->update(['checkout_opened_at' => DB::raw("checkout_opened_at - interval '24 hours'")]);
 
@@ -596,13 +596,13 @@ it('offers the plan choice in place of Subscribe again where the plan the row la
 
     $screen()->assertInertia(fn (Assert $page) => $page
         ->where('billing.notice.sentence', billingLine(BillingController::CANCELED, [], $language))
-        ->where('billing.resubscribe', ['label' => billingLine(BillingController::SUBSCRIBE_AGAIN, [], $language), 'pending' => null, 'plan' => null, 'choice' => billingChoice($floorBlocked === null ? null : billingRefusal($floorBlocked, $language))]));
+        ->where('billing.resubscribe', ['label' => billingLine(BillingController::SUBSCRIBE_AGAIN, [], $language), 'pending' => null, 'notes' => billingNotes($language), 'plan' => null, 'choice' => billingChoice($floorBlocked === null ? null : billingRefusal($floorBlocked, $language))]));
 
     $this->actingAs(billingReader($language))->post(billingCheckout(), ['plan' => 'staff'], ['X-Inertia' => 'true'])
         ->assertStatus(409);
 
     $screen()->assertInertia(fn (Assert $page) => $page
-        ->where('billing.resubscribe', ['label' => billingLine(BillingController::CONTINUE_CHECKOUT, [], $language), 'pending' => billingLine(BillingController::ON_ITS_WAY, [], $language), 'plan' => null, 'choice' => billingChoice($floorBlocked === null ? null : billingRefusal($floorBlocked, $language))]));
+        ->where('billing.resubscribe', ['label' => billingLine(BillingController::CONTINUE_CHECKOUT, [], $language), 'pending' => billingLine(BillingController::ON_ITS_WAY, [], $language), 'notes' => billingNotes($language), 'plan' => null, 'choice' => billingChoice($floorBlocked === null ? null : billingRefusal($floorBlocked, $language))]));
     expect(billingCheckouts()[0]['plan'] ?? null)->toBe('staff');
 })->with([
     'a price no catalogue plan carries, one member' => ['staff', 'price_retired', 0, null],
@@ -630,7 +630,7 @@ it('keeps Subscribe again posting the row\'s plan where it is listed and the ros
 
     billingPage($this, $language)
         ->assertInertia(fn (Assert $page) => $page
-            ->where('billing.resubscribe', ['label' => billingLine(BillingController::SUBSCRIBE_AGAIN, [], $language), 'pending' => null, 'plan' => $plan, 'choice' => null]));
+            ->where('billing.resubscribe', ['label' => billingLine(BillingController::SUBSCRIBE_AGAIN, [], $language), 'pending' => null, 'notes' => billingNotes($language), 'plan' => $plan, 'choice' => null]));
 })->with([
     'the floor, one member' => ['floor', 0],
     'staff, two members' => ['staff', 1],
@@ -992,6 +992,20 @@ it('counts the three billing writes as one budget per address and tenant, anothe
  * returning here, the session recorded on the subscriptions row.
  */
 
+/**
+ * The lines above the checkout's control: the first charge at the trial's end, where one waits for
+ * it, then what the payment page asks for the invoice.
+ *
+ * @return list<string>
+ */
+function billingNotes(SiteLanguage $language, bool $firstCharge = false): array
+{
+    return [
+        ...($firstCharge ? [billingLine(BillingController::FIRST_CHARGE, [], $language)] : []),
+        billingLine(BillingController::INVOICE_DETAILS, [], $language),
+    ];
+}
+
 function billingCheckout(): string
 {
     return tenantUrl('luna', '/admin/billing/checkout');
@@ -1018,7 +1032,7 @@ it('starts a checkout in canceled for the row\'s customer on the plan the body n
         ->assertStatus(409)
         ->assertHeader('X-Inertia-Location', $url);
 
-    expect(billingCheckouts())->toBe([['plan' => $key, 'price' => $price, 'customer' => 'cus_luna', 'email' => 'owner@luna.example', 'success' => $screen, 'cancel' => $screen]])
+    expect(billingCheckouts())->toBe([['plan' => $key, 'price' => $price, 'customer' => 'cus_luna', 'email' => 'owner@luna.example', 'success' => $screen, 'cancel' => $screen, 'first_charge' => null]])
         ->and(checkoutRecord())->toMatchArray(['checkout_session_id' => 'cs_fake_1', 'checkout_url' => $url])
         ->and(checkoutRecord()['checkout_opened_at'])->toBe('2026-10-05 09:00:00.000000')
         ->and(subscriptionColumns()['provider_subscription_id'])->toBe('sub_luna');
@@ -1027,6 +1041,21 @@ it('starts a checkout in canceled for the row\'s customer on the plan the body n
     'the floor, last on staff' => ['staff', 'price_staff_test', 'floor', 'price_floor_test'],
     'the staff plan, last on the floor' => ['floor', 'price_floor_test', 'staff', 'price_staff_test'],
     'the staff plan, last on a price the catalogue does not list' => ['staff', 'price_gone', 'staff', 'price_staff_test'],
+]);
+
+it('charges at once, and says nothing of free days, where the trial ends within the hour', function (string $ends, ?string $charge) {
+    billingSet(['subscription_state' => 'trial', 'entitlements' => '{staff}', 'trial_ends_at' => $ends]);
+    $notes = billingNotes(SiteLanguage::English, firstCharge: $charge !== null);
+
+    $this->actingAs(billingReader(SiteLanguage::English))->get(tenantUrl('luna', '/admin/billing'))
+        ->assertInertia(fn (Assert $page) => $page->where('billing.resubscribe.notes', $notes));
+    $this->actingAs(billingOwner())->post(billingCheckout(), ['plan' => 'staff'], ['X-Inertia' => 'true'])->assertStatus(409);
+
+    expect(billingCheckouts()[0]['first_charge'] ?? null)->toBe($charge);
+})->with([
+    'an hour to the second' => ['2026-10-05 10:00:00+00', null],
+    'a second more than an hour' => ['2026-10-05 10:00:01+00', '2026-10-05 10:00:01'],
+    'an end already passed, the lapse still to come' => ['2026-10-05 08:59:00+00', null],
 ]);
 
 it('starts a trial\'s checkout with no subscriptions row by creating the customer, and records a new row with the customer, the session, the URL and the instant', function (string $state, string $key, string $price) {
@@ -1038,7 +1067,7 @@ it('starts a trial\'s checkout with no subscriptions row by creating the custome
         ->assertStatus(409)
         ->assertHeader('X-Inertia-Location', $url);
 
-    expect(billingCheckouts())->toBe([['plan' => $key, 'price' => $price, 'customer' => null, 'email' => 'owner@luna.example', 'success' => $screen, 'cancel' => $screen]])
+    expect(billingCheckouts())->toBe([['plan' => $key, 'price' => $price, 'customer' => null, 'email' => 'owner@luna.example', 'success' => $screen, 'cancel' => $screen, 'first_charge' => $state === 'trial' ? '2026-10-08 09:00:00' : null]])
         ->and(subscriptionColumns())->toMatchArray(['provider_customer_id' => 'cus_fake_1', 'provider_subscription_id' => null])
         ->and(checkoutRecord())->toBe(['checkout_session_id' => 'cs_fake_1', 'checkout_url' => $url, 'checkout_opened_at' => '2026-10-05 09:00:00.000000'])
         ->and(billingColumns()['subscription_state'])->toBe($state);
@@ -1233,19 +1262,19 @@ it('offers Subscribe again beside the ended sentence in canceled, and Continue t
 
     $screen()->assertInertia(fn (Assert $page) => $page
         ->where('billing.notice.sentence', billingLine(BillingController::CANCELED, [], $language))
-        ->where('billing.resubscribe', ['label' => billingLine(BillingController::SUBSCRIBE_AGAIN, [], $language), 'pending' => null, 'plan' => 'staff', 'choice' => null])
+        ->where('billing.resubscribe', ['label' => billingLine(BillingController::SUBSCRIBE_AGAIN, [], $language), 'pending' => null, 'notes' => billingNotes($language), 'plan' => 'staff', 'choice' => null])
         ->where('billing.portal', true));
 
     $this->actingAs(billingReader($language))->post(billingCheckout(), ['plan' => 'staff'], ['X-Inertia' => 'true']);
 
     $screen()->assertInertia(fn (Assert $page) => $page
         ->where('billing.notice.sentence', billingLine(BillingController::CANCELED, [], $language))
-        ->where('billing.resubscribe', ['label' => billingLine(BillingController::CONTINUE_CHECKOUT, [], $language), 'pending' => billingLine(BillingController::ON_ITS_WAY, [], $language), 'plan' => 'staff', 'choice' => null]));
+        ->where('billing.resubscribe', ['label' => billingLine(BillingController::CONTINUE_CHECKOUT, [], $language), 'pending' => billingLine(BillingController::ON_ITS_WAY, [], $language), 'notes' => billingNotes($language), 'plan' => 'staff', 'choice' => null]));
 
     DB::table('subscriptions')->update(['checkout_opened_at' => DB::raw("checkout_opened_at - interval '24 hours'")]);
 
     $screen()->assertInertia(fn (Assert $page) => $page
-        ->where('billing.resubscribe', ['label' => billingLine(BillingController::SUBSCRIBE_AGAIN, [], $language), 'pending' => null, 'plan' => 'staff', 'choice' => null]));
+        ->where('billing.resubscribe', ['label' => billingLine(BillingController::SUBSCRIBE_AGAIN, [], $language), 'pending' => null, 'notes' => billingNotes($language), 'plan' => 'staff', 'choice' => null]));
 })->with('billing readers');
 
 it('reads active with Staff in the rail once the checkout\'s completion lands the new subscription, the control gone', function () {
@@ -1366,7 +1395,7 @@ it('holds in billing.php every key the Billing screen\'s, the refusals\', the cl
     }
 
     expect($missing)->toBe([])
-        ->and($walked)->toBe(52)
+        ->and($walked)->toBe(54)
         ->and(BillingController::SECTION)->toBe('billing');
 });
 

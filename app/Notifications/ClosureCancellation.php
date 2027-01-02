@@ -54,7 +54,7 @@ final readonly class ClosureCancellation
 
         return new Message(
             $key,
-            new Recipient($booking->person()->email),
+            new Recipient($booking->address()),
             CustomerMailLines::line($form.'.subject', $language, $business),
             implode("\n\n", $paragraphs).MyBookingsLine::closing($myBookings, $language),
             $booking->uuid,

@@ -32,7 +32,8 @@ use Throwable;
  *
  * **It never throws.** By the time anything reaches here the transition has committed: there is
  * nothing to roll back, nobody to answer with an error, and a broken transport must not turn a
- * booking that was taken into a booking that failed. Every failure is one logged error.
+ * booking that was taken into a booking that failed. Every failure is one logged error, and a
+ * message the transport refused is handed to the queue to be tried again, LaterTries.
  *
  * **The render is one of them**. The message arrives unwritten, as its key, its booking and the
  * closure that writes it; the switch is asked first, so a key the tenant switched off is never
@@ -55,6 +56,7 @@ final readonly class MailedMessages implements Messenger
         private Mailer $mailer,
         private LoggerInterface $log,
         private SettingsReader $settings,
+        private LaterTries $later,
         private Tenant $tenant,
         private string $platformAddress,
         private ?string $platformName,
@@ -88,24 +90,34 @@ final readonly class MailedMessages implements Messenger
         }
 
         try {
-            $replyTo = $this->replyTo($message);
-
-            $this->mailer->raw($message->body, function (MailMessage $mail) use ($message, $replyTo): void {
-                $mail->from($this->platformAddress, $this->platformName)
-                    ->to($message->to->address)
-                    ->subject($message->subject);
-
-                if ($replyTo !== null) {
-                    $mail->replyTo($replyTo);
-                }
-
-                foreach ($message->attachments as $file) {
-                    $mail->attachData($file->contents, $file->name, ['mime' => $file->contentType]);
-                }
-            });
+            $this->deliver($message);
         } catch (Throwable $failure) {
             $this->failed('A message could not be sent', $key, $bookingUuid, $failure);
+            $this->later->message($this->tenant, $message);
         }
+    }
+
+    /**
+     * Hands a written message to the transport, and throws where the transport refuses it. The
+     * send above catches that; a later try, SendAgain, lets its queue count it.
+     */
+    public function deliver(Message $message): void
+    {
+        $replyTo = $this->replyTo($message);
+
+        $this->mailer->raw($message->body, function (MailMessage $mail) use ($message, $replyTo): void {
+            $mail->from($this->platformAddress, $this->platformName)
+                ->to($message->to->address)
+                ->subject($message->subject);
+
+            if ($replyTo !== null) {
+                $mail->replyTo($replyTo);
+            }
+
+            foreach ($message->attachments as $file) {
+                $mail->attachData($file->contents, $file->name, ['mime' => $file->contentType]);
+            }
+        });
     }
 
     /**

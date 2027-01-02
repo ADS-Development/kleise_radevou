@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The help panel's answers, one file a language: the ten topics in the order the panel lists
+ * The help panel's answers, one file a language: the eleven topics in the order the panel lists
  * them, each with a title and its two answers in order, each answer a question and its
  * paragraphs. The Greek file holds the same topics and answers in the same order with as many
  * paragraphs each, so the panel reads the same in both languages, and no title, question or
@@ -73,10 +73,10 @@ function helpAnswersShape(array $topics): array
     ], $topics);
 }
 
-it('holds the ten topics in the panel\'s order, two answers each', function (string $language) {
+it('holds the eleven topics in the panel\'s order, two answers each', function (string $language) {
     $topics = helpAnswersOf($language);
 
-    expect(array_column($topics, 'key'))->toBe(['getting_started', 'bookings', 'calendar', 'closures_and_hours', 'staff_and_shifts', 'services', 'booking_page', 'payments', 'billing', 'team']);
+    expect(array_column($topics, 'key'))->toBe(['getting_started', 'bookings', 'calendar', 'closures_and_hours', 'staff_and_shifts', 'services', 'booking_page', 'payments', 'billing', 'cost', 'team']);
 
     foreach ($topics as $topic) {
         expect($topic['answers'])->toHaveCount(2);

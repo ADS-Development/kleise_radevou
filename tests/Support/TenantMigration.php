@@ -55,6 +55,18 @@ final class TenantMigration
     /** Migration 000041, the trail's index by created_at alone, for the latest rows of the whole trail. */
     public const string TRAIL_BY_TIME = '0001_01_01_000041_add_created_at_index_to_audit_log';
 
+    /** Migration 000043, a customer as a row of their own, the address and the phone optional. */
+    public const string CUSTOMERS = '0001_01_01_000043_create_customers';
+
+    /** Migration 000045, the addresses a joined customer is also known by. */
+    public const string OTHER_EMAILS = '0001_01_01_000045_add_other_emails_to_customers';
+
+    /** Migration 000050, the business page's layout and the texts and switches only it carries. */
+    public const string PAGE_DESIGN = '0001_01_01_000050_add_page_design_to_settings';
+
+    /** Migration 000051, the page's fourth layout among the words its column takes. */
+    public const string FOURTH_DESIGN = '0001_01_01_000051_add_booking_to_page_designs';
+
     public static function takeBack(string $schema, string $name): void
     {
         $migration = require TenantMigrator::path().'/'.$name.'.php';

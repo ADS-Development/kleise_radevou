@@ -36,4 +36,10 @@ enum PlatformAuditKey: string
      * a word of its messages.
      */
     case Ticket = 'ticket';
+
+    /** Whether a tenant holds the own-domain add-on after a change. */
+    case OwnDomain = 'own_domain';
+
+    /** The digits of the relevant activity added or removed. */
+    case Activity = 'activity';
 }

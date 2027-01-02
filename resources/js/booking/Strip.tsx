@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Catalog } from './catalog';
-import { backTargetOf, stripOf, type FlowState, type Step, type StripName } from './flow';
+import { backTargetOf, stripOf, type FlowState, type Step, type StripName } from './flow-state';
 import { BackIcon, OnwardIcon } from './icons';
 import { useWords, type LineKey } from './words';
 

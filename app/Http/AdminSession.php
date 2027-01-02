@@ -7,6 +7,8 @@ namespace App\Http;
 use App\Models\User;
 use App\Platform\SupportSessions;
 use App\Tenancy\CurrentTenant;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -44,9 +46,16 @@ final readonly class AdminSession
     /** The request attribute the support read is kept under for the rest of the request. */
     private const string SUPPORT_READ = 'admin.support_principal';
 
+    /** The request attribute, by user, whether their sign-in is open is kept under. */
+    private const string MEMBER_READ = 'admin.member_open';
+
+    /** What the sign-in page says after a write that arrived signed out. */
+    public const string NOT_SAVED = 'admin/shell.flashes.not_saved';
+
     public function __construct(
         private CurrentTenant $current,
         private SupportSessions $support,
+        private MemberAccess $access,
     ) {}
 
     /**
@@ -67,7 +76,29 @@ final readonly class AdminSession
 
         $user = $request->user('web');
 
-        return $user instanceof User && $user->tenant_id === $this->current->get()->id ? Principal::user($user) : null;
+        return $user instanceof User && $this->admits($request, $user) ? Principal::user($user) : null;
+    }
+
+    /**
+     * Whether the web guard's user is one of this tenant whose sign-in is open, MemberAccess. The
+     * answer is kept on the request for its user, as the support read is, for one read of the
+     * member's row a request.
+     */
+    private function admits(Request $request, User $user): bool
+    {
+        $tenant = $this->current->get();
+
+        if ($user->tenant_id !== $tenant->id) {
+            return false;
+        }
+
+        $key = self::MEMBER_READ.'.'.$user->id;
+
+        if (! $request->attributes->has($key)) {
+            $request->attributes->set($key, $this->access->open($tenant, $user->role, $user->id));
+        }
+
+        return $request->attributes->get($key) === true;
     }
 
     /**
@@ -134,10 +165,22 @@ final readonly class AdminSession
 
     /**
      * The answer to a visitor who is not signed in here: the sign-in page, remembering where
-     * they were going.
+     * they were going. A write that arrives signed out was pressed on a page whose session ended
+     * meanwhile. Sent by the admin's own client, it is answered 401 as the error envelope, which
+     * leaves the page as it stands with everything typed on it, and the client says to sign in on
+     * another tab and press again. Sent by anything else, the sign-in page says that nothing was
+     * saved rather than leave the person to guess.
      */
-    public function toSignIn(Request $request): RedirectResponse
+    public function toSignIn(Request $request): RedirectResponse|JsonResponse
     {
+        if (! $request->isMethodSafe() && $request->hasHeader('X-Inertia')) {
+            return ErrorEnvelope::for(new AuthenticationException)->toResponse();
+        }
+
+        if (! $request->isMethodSafe() && $request->hasSession()) {
+            $request->session()->flash('flash', ['kind' => 'error', 'message' => __(self::NOT_SAVED)]);
+        }
+
         return redirect()->guest(self::at($request, self::LOGIN));
     }
 

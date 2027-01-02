@@ -1,5 +1,8 @@
 <?php
 
+use App\Console\Commands\BeatCommand;
+use App\Console\Commands\CheckBusinessesCommand;
+use App\Console\Commands\CheckDomainsCommand;
 use App\Console\Commands\LapseGraceCommand;
 use App\Console\Commands\NotifyTrialsCommand;
 use App\Console\Commands\ResetDemoCommand;
@@ -7,12 +10,19 @@ use App\Console\Commands\RetentionSweepCommand;
 use App\Console\Commands\SweepHoldsCommand;
 use App\Console\Commands\SweepSignupsCommand;
 use Illuminate\Foundation\Inspiring;
+use Illuminate\Queue\Console\PruneFailedJobsCommand;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+/*
+ * The health check's sign of life. Every minute, so a stopped scheduler or a stopped worker shows
+ * on /up within minutes of stopping. Two schedulers overlapping write the same minute twice.
+ */
+Schedule::command(BeatCommand::class)->everyMinute();
 
 /*
  * The expired-hold sweeper. Every minute, one queued job per tenant with a schema.
@@ -52,6 +62,13 @@ Schedule::command(SweepSignupsCommand::class)->hourly();
 Schedule::command(NotifyTrialsCommand::class)->hourly();
 
 /*
+ * The businesses' own domains. Every five minutes: a new one goes live soon after its DNS record is
+ * seen, and one that stops answering hands its visitors back to the subdomain within a quarter of
+ * an hour. Without overlapping, since each check opens a domain from outside.
+ */
+Schedule::command(CheckDomainsCommand::class)->everyFiveMinutes()->withoutOverlapping(30);
+
+/*
  * The demo tenant's rebuild. Nightly at 04:00 on the demo's own clock, Athens, the quietest
  * hour of its day: the demo is dropped and built again from nothing, a week of sample
  * bookings relative to the new day, and a request reaching it meanwhile answers as for a
@@ -68,3 +85,16 @@ Schedule::command(ResetDemoCommand::class)->dailyAt('04:00')->timezone('Europe/A
  * stand down rather than run beside it; the mutex is the scheduler's, as the reset's is.
  */
 Schedule::command(RetentionSweepCommand::class)->dailyAt('04:30')->timezone('Europe/Athens')->withoutOverlapping();
+
+/*
+ * The business registry's check of the businesses it has not answered about. Once a day: a signup
+ * queues its own, and this finds the ones met while the registry was down or had no codes yet.
+ */
+Schedule::command(CheckBusinessesCommand::class)->dailyAt('05:00')->timezone('Europe/Athens');
+
+/*
+ * The failed jobs, kept a fortnight: long enough to send a lost message once more with queue:retry,
+ * short enough that a customer's address does not stay in a row nobody reads. Nothing but a person
+ * ever emptied that table before.
+ */
+Schedule::command(PruneFailedJobsCommand::class, ['--hours=336'])->dailyAt('04:45')->timezone('Europe/Athens');

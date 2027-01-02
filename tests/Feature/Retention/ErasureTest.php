@@ -117,7 +117,7 @@ function erasureOf(array $rows, int $booking): array
     return array_values(array_filter($rows, fn (array $row): bool => ($row['booking_id'] ?? $row['id'] ?? null) === $booking));
 }
 
-it('nulls the three customer columns and both token columns, deletes the booking\'s note, and leaves the row standing with every other column, its items and its trail as they were', function () {
+it('nulls the three customer columns, the customer\'s id and both token columns, deletes the booking\'s note, and leaves the row standing with every other column, its items and its trail as they were', function () {
     $before = erasureRows($this->luna);
 
     expect(app(Erasure::class)->bookings($this->luna, [$this->erased]))->toBe(1);
@@ -125,7 +125,7 @@ it('nulls the three customer columns and both token columns, deletes the booking
     $after = erasureRows($this->luna);
     [$row] = erasureOf($after['bookings'], $this->erased) + [[]];
     [$was] = erasureOf($before['bookings'], $this->erased) + [[]];
-    $erasedColumns = array_flip(['customer_name', 'customer_email', 'customer_phone', 'manage_token_hash', 'manage_token_sealed']);
+    $erasedColumns = array_flip(['customer_name', 'customer_email', 'customer_phone', 'manage_token_hash', 'manage_token_sealed', 'customer_id']);
 
     expect($was)->not->toBe([])
         ->and(array_intersect_key($row, $erasedColumns))->toBe(array_map(fn (): mixed => null, $erasedColumns))

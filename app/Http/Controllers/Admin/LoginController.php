@@ -8,11 +8,14 @@ use App\Billing\EntitlementResolver;
 use App\Http\AdminNav;
 use App\Http\AdminSession;
 use App\Http\AdminStrings;
+use App\Http\MemberAccess;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetTenantLocale;
 use App\Http\Requests\LoginRequest;
+use App\Models\User;
 use App\Site\Demo;
 use App\Tenancy\CurrentTenant;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -35,13 +38,17 @@ use Symfony\Component\HttpFoundation\Response;
  * old input, so no sessions row of the demo holds it. Any other tenant's refusal flashes the
  * email back as the framework does, so the form comes back filled.
  *
- * No remember-me control and no password reset of its own: a password is set through the link the
- * console mails a user, SetPasswordController, which lands back here.
+ * No remember-me control. A forgotten password is asked for on a page of its own,
+ * ForgotPasswordController, and set through the link it mails, SetPasswordController, which lands
+ * back here.
  */
 final readonly class LoginController
 {
     /** The one refusal of a pair, a key of lang/{en,el}/admin/shell.php read in the request's language. */
     public const string REFUSED = 'admin/shell.refusals.sign_in';
+
+    /** The refusal of a right pair whose team member is inactive, a key of the same. */
+    public const string INACTIVE = 'admin/shell.refusals.inactive';
 
     /** The sign-in limit's refusal, a key of the same. */
     public const string TOO_MANY = 'admin/shell.refusals.too_many';
@@ -54,6 +61,7 @@ final readonly class LoginController
         private CurrentTenant $current,
         private EntitlementResolver $entitlements,
         private Demo $demo,
+        private MemberAccess $access,
     ) {}
 
     public function show(Request $request): InertiaResponse|RedirectResponse
@@ -71,8 +79,18 @@ final readonly class LoginController
     {
         $tenant = $this->current->get();
 
-        if (! Auth::guard('web')->attempt(['tenant_id' => $tenant->id, 'email' => $request->email(), 'password' => $request->password()])) {
-            $refusal = ['email' => __(self::REFUSED)];
+        $inactive = false;
+        $open = function (User $user) use ($tenant, &$inactive): bool {
+            $inactive = ! $this->access->open($tenant, $user->role, $user->id);
+
+            return ! $inactive;
+        };
+
+        $guard = Auth::guard('web');
+        assert($guard instanceof SessionGuard);
+
+        if (! $guard->attemptWhen(['tenant_id' => $tenant->id, 'email' => $request->email(), 'password' => $request->password()], $open)) {
+            $refusal = ['email' => __($inactive ? self::INACTIVE : self::REFUSED)];
 
             if ($this->demo->is($tenant)) {
                 return redirect()->back()->withErrors($refusal);
@@ -102,11 +120,22 @@ final readonly class LoginController
      */
     public static function tooMany(Request $request, array $headers): Response
     {
-        return app(SetTenantLocale::class)->beforeResolution($request, function () use ($request, $headers): Response {
+        return self::limited($request, $headers, 'auth/Login', self::TOO_MANY);
+    }
+
+    /**
+     * A page outside the shell past its own limit, as the sentence above says: the page named, at
+     * 429, its refusal the line the key names.
+     *
+     * @param  array<string, string>  $headers
+     */
+    public static function limited(Request $request, array $headers, string $page, string $refusal): Response
+    {
+        return app(SetTenantLocale::class)->beforeResolution($request, function () use ($request, $headers, $page, $refusal): Response {
             Inertia::setRootView(HandleInertiaRequests::ROOT_VIEW);
 
-            $response = Inertia::render('auth/Login', [
-                'refusal' => __(self::TOO_MANY),
+            $response = Inertia::render($page, [
+                'refusal' => __($refusal),
                 'language' => app()->getLocale(),
                 'strings' => app(AdminStrings::class)->shell(),
             ])->toResponse($request)->setStatusCode(429);

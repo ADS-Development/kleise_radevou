@@ -41,13 +41,76 @@ return [
         'website' => 'Website',
         'instagram' => 'Instagram',
         'facebook' => 'Facebook',
+        'tiktok' => 'TikTok',
+        'youtube' => 'YouTube',
+        'linkedin' => 'LinkedIn',
+        'maps' => 'Find us on Google Maps',
         'reviews' => 'Read our reviews',
         'photo' => 'Photo :n of :count',
         'map' => 'Map of our location, opening directions',
+        // The share button, what it says once the link is copied, and what stands before the link
+        // where the browser cannot copy it; and the button on a row of the price list.
+        'share' => 'Share',
+        'share_copied' => 'Link copied.',
+        'share_by_hand' => 'Copy the link:',
+        'book_service' => 'Book',
+        // What the owner may add to the page: the menu's name and its short links, the call button, the price list, an offer's last day, :day spelled in full, the
+        // customers' words, the questions, the terms with their page's title, the description a
+        // search engine shows where the owner wrote none, and the contact form with its refusals.
+        'menu' => 'Sections of this page',
+        'menu_prices' => 'Services',
+        'menu_team' => 'Team',
+        'menu_praise' => 'Reviews',
+        'menu_faq' => 'Questions',
+        'menu_contact' => 'Contact',
+        'call' => 'Call us',
+        'prices' => 'Services and prices',
+        'offer_until' => 'Valid until :day.',
+        'praise' => 'What our customers say',
+        'faq' => 'Questions and answers',
+        'terms' => 'Terms of use',
+        'terms_title' => 'Terms of use - :business',
+        'description' => 'Book an appointment online: :business.',
+        // The consent banner and the cookie notice of a page that measures its visits with the
+        // business's own Google Analytics, and the footer's way back to the choice.
+        'cookies' => [
+            'title' => 'Cookies',
+            'page_title' => 'Cookies - :business',
+            'label' => 'Cookie choice',
+            'sentence' => ':business would like to use Google Analytics cookies to count visits to this page. None are set unless you accept.',
+            'notice' => 'Read about the cookies',
+            'accept' => 'Accept',
+            'reject' => 'Reject',
+            'settings' => 'Cookie settings',
+            'text' => "This page uses two kinds of cookies.\n\nNecessary ones. They keep the booking and the forms working and remember your answer about cookies. They need no consent.\n\nGoogle Analytics, only if you accept. Its cookies are _ga and one that starts with _ga_. They last up to two years and show :business how many people open this page and what they read. Google processes this data. We do not send Google Analytics the name, phone or email you type in a booking.\n\nYou can change your mind at any time from Cookie settings at the bottom of the booking page. Your answer is kept for 180 days.",
+        ],
+        'form' => [
+            'title' => 'Send us a message',
+            'name' => 'Your name',
+            'contact' => 'Phone or email',
+            'message' => 'Your message',
+            'trap' => 'Leave this field empty',
+            'send' => 'Send',
+            'sent' => 'Your message has been sent. We will reply to the phone or email you gave.',
+            'too_many' => 'Your message was not sent, because too many came from your connection. Try again in an hour, or call us.',
+            'errors' => [
+                'name' => 'Enter your name.',
+                'contact' => 'Enter a phone number or email so we can reply.',
+                'message' => 'Write your message.',
+                'long' => 'Use up to :max characters.',
+            ],
+        ],
     ],
 
     // The mount element's only child on the hosted page, for a browser that runs no script.
     'noscript' => 'Online booking requires JavaScript. Please contact us directly to book.',
+
+    // What stands in the booking's place when its script did not arrive, and the link that loads the
+    // page again.
+    'lost' => [
+        'text' => 'The booking did not load. Check your internet and try again.',
+        'again' => 'Try again',
+    ],
 
     // The page a My bookings link opens: its title naming the business, the sentence above its
     // one button, read as a choice by the session's length in days, :count that length spelled in
@@ -68,7 +131,7 @@ return [
             'signed_out' => 'You have signed out.',
         ],
         'refusals' => [
-            'too_many' => 'Too many requests for this address. Please wait a minute and try again.',
+            'too_many' => 'Too many tries at once. Please wait a minute and try again.',
         ],
     ],
 
@@ -89,7 +152,7 @@ return [
         'nothing_more' => 'Nothing more is needed from you here.',
         'closed' => [
             'title' => 'This booking can no longer be paid online',
-            'held' => 'Too little time is left on its hold to open a payment page, and the hold cannot be made longer. Nothing has been charged.',
+            'held' => 'Too little time was left to make the payment. Nothing has been charged.',
             'given_back' => 'The time is given back when the hold ends. Contact the business directly if you still want it.',
         ],
         'ended' => [
@@ -99,7 +162,7 @@ return [
         ],
         'refused' => [
             'title' => 'This link does not work',
-            'sentence' => 'It may have been changed on its way here, or the booking it was for has ended.',
+            'sentence' => 'It may not have been copied in full, or the booking it was for has ended.',
         ],
         'unopened' => [
             'title' => 'The payment page could not be opened',

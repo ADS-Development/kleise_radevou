@@ -453,6 +453,8 @@ it('lights Tenants on the rail on a tenant\'s detail', function () {
 
     detailScreen($this, addOperator(), 'luna')->assertInertia(fn (Assert $page) => $page->where('nav', [
         ['key' => 'tenants', 'label' => 'Tenants', 'url' => '/', 'group' => 'Platform', 'pending' => null, 'current' => true],
+        ['key' => 'payments', 'label' => 'Payments', 'url' => '/payments', 'group' => 'Platform', 'pending' => null, 'current' => false],
+        ['key' => 'businesses', 'label' => 'Businesses', 'url' => '/businesses', 'group' => 'Platform', 'pending' => null, 'current' => false],
         ['key' => 'messages', 'label' => 'Messages', 'url' => '/messages', 'group' => 'Platform', 'pending' => null, 'current' => false],
         ['key' => 'tickets', 'label' => 'Tickets', 'url' => '/tickets', 'group' => 'Platform', 'pending' => null, 'current' => false],
         ['key' => 'audit', 'label' => 'Audit', 'url' => '/audit', 'group' => 'Platform', 'pending' => null, 'current' => false],
@@ -464,7 +466,7 @@ it('answers the console\'s 404 inside its shell for {case}, the rail lighting no
 
     detailScreen($this, addOperator(), $slug)
         ->assertNotFound()
-        ->assertInertia(fn (Assert $page) => $page->component('console/NotFound')->where('operator', 'Pat Operator')->has('nav', 4)
+        ->assertInertia(fn (Assert $page) => $page->component('console/NotFound')->where('operator', 'Pat Operator')->has('nav', 6)
             ->where('nav', fn (Collection $nav): bool => $nav->where('current', true)->isEmpty()));
 })->with([
     'a slug no row holds' => ['nobody'],

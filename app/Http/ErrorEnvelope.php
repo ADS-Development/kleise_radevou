@@ -40,8 +40,8 @@ use Throwable;
  * A validation failure is 400 with the real per-field sentence as its detail, not the
  * framework's 422 with a field map. A 404 never says whether the thing is unknown, inactive or
  * hidden. A 429 is worded so the booking app can show it on the form the customer is looking
- * at. A 500 carries one fixed sentence and nothing from the exception, whatever the debug
- * setting, because a stack trace on a public API is a disclosure and not a diagnostic.
+ * at. A 500 carries one fixed sentence, the support code it is logged under and nothing from the
+ * exception, whatever the debug setting, because a stack trace on a public API is a disclosure and not a diagnostic.
  *
  * The sentences are keys of lang/{en,el}/api.php: each constant below keeps its name and holds
  * its key, and so does each status's own sentence, and the detail is read through the
@@ -54,6 +54,9 @@ use Throwable;
 final readonly class ErrorEnvelope
 {
     public const string SERVER_ERROR_DETAIL = 'api.envelope.server_error';
+
+    /** The support code after the sentence of a failure of ours, in the error pages' own words. */
+    public const string REFERENCE_DETAIL = 'errors.reference';
 
     public const string RATE_LIMITED_DETAIL = 'api.envelope.rate_limited';
 
@@ -92,6 +95,10 @@ final readonly class ErrorEnvelope
     public const string NOT_CONFIRMED_DETAIL = 'api.envelope.not_confirmed';
 
     public const string TOO_EARLY_DETAIL = 'api.envelope.too_early';
+
+    public const string NOT_MARKED_DETAIL = 'api.envelope.not_marked';
+
+    public const string SLOT_TAKEN_DETAIL = 'api.envelope.slot_taken';
 
     public const string UNACCEPTED_WARNING_DETAIL = 'api.envelope.unaccepted_warning';
 
@@ -141,10 +148,25 @@ final readonly class ErrorEnvelope
         if ($e instanceof HttpExceptionInterface) {
             $status = $e->getStatusCode();
 
-            return new self(self::codeFor($status), $status, ApiLines::line(self::detailFor($status), language: $language), headers: self::headersOf($e));
+            return new self(self::codeFor($status), $status, self::sentenceFor($status, $language), headers: self::headersOf($e));
         }
 
-        return new self('server_error', 500, ApiLines::line(self::SERVER_ERROR_DETAIL, language: $language));
+        return new self('server_error', 500, self::sentenceFor(500, $language));
+    }
+
+    /**
+     * A status's own sentence, and after a failure of ours the code support finds it in the log by.
+     * A caller that names its language is a webhook, whose reader is a provider's log and never a
+     * person with a telephone, so its sentence carries no code.
+     */
+    private static function sentenceFor(int $status, ?SiteLanguage $language): string
+    {
+        $key = self::detailFor($status);
+        $sentence = ApiLines::line($key, language: $language);
+
+        return $key === self::SERVER_ERROR_DETAIL && $language === null
+            ? $sentence.' '.ApiLines::line(self::REFERENCE_DETAIL, ['code' => app(ErrorReference::class)->code()])
+            : $sentence;
     }
 
     /**
@@ -251,7 +273,9 @@ final readonly class ErrorEnvelope
             TransitionRefusal::NotApprovable,
             TransitionRefusal::NotRejectable,
             TransitionRefusal::NotConfirmed,
-            TransitionRefusal::TooEarly => 409,
+            TransitionRefusal::TooEarly,
+            TransitionRefusal::NotMarked,
+            TransitionRefusal::SlotTaken => 409,
             TransitionRefusal::WindowClosed => 403,
             TransitionRefusal::PaymentRequired => 402,
         };
@@ -277,6 +301,8 @@ final readonly class ErrorEnvelope
             TransitionRefusal::NotRejectable => self::NOT_REJECTABLE_DETAIL,
             TransitionRefusal::NotConfirmed => self::NOT_CONFIRMED_DETAIL,
             TransitionRefusal::TooEarly => self::TOO_EARLY_DETAIL,
+            TransitionRefusal::NotMarked => self::NOT_MARKED_DETAIL,
+            TransitionRefusal::SlotTaken => self::SLOT_TAKEN_DETAIL,
         };
     }
 

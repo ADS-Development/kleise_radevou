@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
  * The language a site route answers in: the application's locale for the length of the request,
  * from the route. SiteRoutes carries it on every route it registers with that route's language,
  * site-locale:en or site-locale:el; the central host's 404, which has no page to name a
- * language, carries it bare and is read from its path, Greek under /el.
+ * language, carries it bare and is read from its path, English under /en.
  *
  * Nothing here reads Accept-Language and nothing redirects by it: a Greek browser asking for /
  * reads the English page. The locale is put back once the response is built, every view of it

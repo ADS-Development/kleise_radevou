@@ -63,9 +63,9 @@ return [
     ],
     'validation' => [
         'name' => 'Enter the name of the person you are inviting.',
-        'email' => 'Enter a valid email address.',
+        'email' => 'Write the email like name@example.com.',
         'email_taken' => 'Someone on the team already signs in with this address.',
-        'role' => 'Choose one of the roles offered.',
+        'role' => 'Choose a role from the list.',
     ],
     'refusals' => [
         'last_owner' => 'The business needs at least one owner. Make someone else an owner first.',

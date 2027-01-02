@@ -92,32 +92,55 @@ final readonly class CalendarRoster
     }
 
     /**
-     * Every active member but the implicit row, in roster order: All staff, and the members
-     * Scheduled staff is resolved among.
+     * Every active member but the implicit row, in roster order: whom a booking may be given to,
+     * and the members Scheduled staff and All staff start from.
      *
      * @return list<array{id: int, name: string}>
      */
     public function active(Tenant $tenant): array
     {
-        return $this->named($tenant, null);
+        return $this->listed($tenant, true, []);
     }
 
     /**
-     * The members of the ids picked that exist, the implicit row never among them, in roster
-     * order; with null, the active members alone.
+     * Every active member and, beside them, the members of the ids given whatever their status,
+     * in roster order, the implicit row never among them: All staff with whoever still holds a
+     * booking. A member no longer active says so (`inactive`), the key absent on everyone else.
      *
-     * @param  list<int>|null  $ids
-     * @return list<array{id: int, name: string}>
+     * @param  list<int>  $holders
+     * @return list<array{id: int, name: string, inactive?: true}>
      */
-    public function named(Tenant $tenant, ?array $ids): array
+    public function activeAnd(Tenant $tenant, array $holders): array
     {
-        $query = $this->db->connection()->table($tenant->schema_name.'.staff')->where('is_implicit', false);
-        $query = $ids === null ? $query->where('status', 'active') : $query->whereRaw('id = any(?::bigint[])', [SqlText::bigintArray($ids)]);
+        return $this->listed($tenant, true, $holders);
+    }
+
+    /**
+     * The members of the ids given that exist, the implicit row never among them, in roster
+     * order, whoever is inactive saying so.
+     *
+     * @param  list<int>  $ids
+     * @return list<array{id: int, name: string, inactive?: true}>
+     */
+    public function named(Tenant $tenant, array $ids): array
+    {
+        return $this->listed($tenant, false, $ids);
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return list<array{id: int, name: string, inactive?: true}>
+     */
+    private function listed(Tenant $tenant, bool $active, array $ids): array
+    {
         $shape = RowShape::of('staff', $tenant);
 
         return array_values(array_map(
-            fn (object $row): array => ['id' => $shape->int($row->id), 'name' => $shape->string($row->name)],
-            $query->orderBy('sort')->orderBy('id')->get(['id', 'name'])->all(),
+            fn (object $row): array => ['id' => $shape->int($row->id), 'name' => $shape->string($row->name), ...($row->status === 'active' ? [] : ['inactive' => true])],
+            $this->db->connection()->table($tenant->schema_name.'.staff')
+                ->where('is_implicit', false)
+                ->whereRaw("((? and status = 'active') or id = any(?::bigint[]))", [$active, SqlText::bigintArray($ids)])
+                ->orderBy('sort')->orderBy('id')->get(['id', 'name', 'status'])->all(),
         ));
     }
 

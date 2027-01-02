@@ -9,7 +9,7 @@ import { useDesktop } from '@/lib/viewport';
 import { type Aside, CappedChips } from './CappedChips';
 import { type ChipDrag, type Spot, TARGETED, useChipDrag } from './chip-drag';
 import { DateMenu } from './DateMenu';
-import { type ChipDrop, type Colouring, colourOf, dayTitleOf, type Member, NOT_WORKING_THIS_DAY, OTHER_BOOKINGS } from './model';
+import { type ChipDrop, type Colouring, colourOf, dayTitleOf, INACTIVE_MEMBER, type Member, NOT_WORKING_THIS_DAY, OTHER_BOOKINGS } from './model';
 import type { ClosureLine, WeekCell, WeekRow } from './staff-week';
 import { type CalendarKey, useCalendarWords } from './words';
 
@@ -20,7 +20,9 @@ import { type CalendarKey, useCalendarWords } from './words';
  * a line saying how many more, its closures with a time as grey lines among them; the rest of the
  * cell is its date menu, New booking and New closure on the member and the day, and Open day. A
  * day off, or a day closed over its hours, is hatched and still lists, opens and takes drops. The
- * other bookings' row has no menu, no hatch and no line, and takes no drop. Hovering a cell marks
+ * other bookings' row has no menu, no hatch and no line, and takes no drop. A member no longer
+ * active, there for a booking still with them, says so under their name; their days take no drop
+ * and their menus start nothing new. Hovering a cell marks
  * its row's head and its day's head.
  *
  * A chip drags to another cell where the booking is movable: to another day it moves by whole
@@ -100,6 +102,7 @@ function NoOne() {
 function RowHead({ row, colouring, marked, desktop }: { row: WeekRow; colouring: Colouring; marked: boolean; desktop: boolean }) {
     const words = useCalendarWords();
     const name = row.member === null ? words.text(OTHER_BOOKINGS) : row.member.name;
+    const inactive = row.member?.inactive === true;
 
     return (
         <div
@@ -114,11 +117,14 @@ function RowHead({ row, colouring, marked, desktop }: { row: WeekRow; colouring:
             {row.member !== null && <Initials name={row.member.name} hue={colourOf(row.member.id, colouring.palette, colouring.own)} size="row" />}
             {row.member === null && !desktop && <NoOne />}
             {desktop ? (
-                <span className="truncate" title={name}>
-                    {name}
+                <span className="min-w-0">
+                    <span className="block truncate" title={name}>
+                        {name}
+                    </span>
+                    {inactive && <span className="admin-calendar-week__inactive block truncate text-xs font-normal text-muted-foreground">{words.text(INACTIVE_MEMBER)}</span>}
                 </span>
             ) : (
-                <span className="sr-only">{name}</span>
+                <span className="sr-only">{inactive ? `${name}, ${words.text(INACTIVE_MEMBER)}` : name}</span>
             )}
         </div>
     );
@@ -155,6 +161,7 @@ function moreOf(row: WeekRow, date: string, onDay: Props['onDay'], onMember: Pro
 function Cell({ row, cell, colouring, clock, onOpen, onBook, onClosure, onDay, onMember, drag, onHover, desktop }: CellProps) {
     const words = useCalendarWords();
     const { member } = row;
+    const open = member !== null && member.inactive !== true;
     const spot: Spot = { key: `${row.key}:${cell.date}`, date: cell.date, staffId: member?.id ?? null };
     const day = dayTitleOf(cell.date, clock, words);
     const title = words.text('day.menu', { staff: member?.name ?? words.text(OTHER_BOOKINGS), date: day });
@@ -164,7 +171,7 @@ function Cell({ row, cell, colouring, clock, onOpen, onBook, onClosure, onDay, o
         <div
             data-row={row.key}
             data-date={cell.date}
-            {...(member === null || !desktop ? {} : drag.target(spot))}
+            {...(!open || !desktop ? {} : drag.target(spot))}
             className={cn(
                 'admin-calendar-week__cell relative min-h-20 min-w-0 border-b border-l',
                 cell.hatched && 'admin-calendar-week__cell--hatched bg-(image:--admin-calendar-hatch)',
@@ -177,8 +184,8 @@ function Cell({ row, cell, colouring, clock, onOpen, onBook, onClosure, onDay, o
                 <DateMenu
                     title={title}
                     name={cell.hatched ? `${title}, ${words.text(NOT_WORKING_THIS_DAY)}` : title}
-                    onBook={onBook && (() => onBook(cell.date, member.id))}
-                    onClosure={onClosure && (() => onClosure(cell.date, member.id))}
+                    onBook={open && onBook ? () => onBook(cell.date, member.id) : undefined}
+                    onClosure={open && onClosure ? () => onClosure(cell.date, member.id) : undefined}
                     onDay={() => onDay(cell.date)}
                     className="absolute inset-0 size-full"
                 />

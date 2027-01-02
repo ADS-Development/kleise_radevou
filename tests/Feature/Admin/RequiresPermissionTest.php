@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\AdminSession;
+use App\Http\MemberAccess;
 use App\Http\Middleware\RequiresPermission;
 use App\Models\User;
 use App\Platform\SupportSessions;
@@ -9,8 +10,10 @@ use App\Tenancy\Permission;
 use App\Tenancy\Role;
 use App\Tenancy\Tenant;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response as Answer;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
@@ -21,10 +24,14 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  * over HTTP, since staff holds the second, so the refusal is proven with a declaration the
  * table does split, manageSettings and manageBilling, of which a manager holds one and a staff
  * member neither; the one admin JSON endpoint's own declaration is walked for the two roles
- * that reach it. Nothing here needs a schema: the tenant and the users are built in memory and
- * never saved, and the middleware is constructed by hand over a bound tenant. The requests
+ * that reach it. The tenant and the users are built in memory and never saved,
+ * the one table read being an empty staff table, a staff user's own row's, and the middleware is constructed by hand over a bound tenant. The requests
  * carry no session, so the support read finds no key and asks no row.
  */
+
+pest()->use(RefreshDatabase::class);
+
+beforeEach(fn () => DB::unprepared('create schema tenant_luna; create table tenant_luna.staff (user_id bigint, status text)'));
 
 /**
  * The slugs the router hands handle() for a declaration as a route spells it: the string
@@ -45,7 +52,7 @@ function permissionMiddleware(): RequiresPermission
     $current = new CurrentTenant;
     $current->bind((new Tenant)->forceFill(['id' => 7, 'slug' => 'luna']));
 
-    return new RequiresPermission(new AdminSession($current, app(SupportSessions::class)));
+    return new RequiresPermission(new AdminSession($current, app(SupportSessions::class), app(MemberAccess::class)));
 }
 
 function permissionRequest(?User $user, bool $json): Request

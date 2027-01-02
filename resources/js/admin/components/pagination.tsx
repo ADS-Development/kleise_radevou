@@ -19,6 +19,11 @@ import { useDesktop } from '@/lib/viewport';
  * named by its word for a screen reader, so the page line keeps the room between them on one line.
  */
 
+/** The number of a page's first row in the whole list. */
+export function firstNumber(page: number, pageSize: number): number {
+    return (page - 1) * pageSize + 1;
+}
+
 type Props = {
     page: number;
     total: number;

@@ -9,14 +9,17 @@ use App\Application\Dto\Customer;
 use App\Application\Notification\MessageKey;
 use App\Domain\Enum\BookingChannel;
 use App\Infrastructure\Db\SettingsReader;
+use App\Infrastructure\Db\ShopPageRecords;
 use App\Infrastructure\Storage\TenantImages;
 use App\Site\SiteLanguage;
 use App\Tenancy\Languages;
+use App\Tenancy\PageDesign;
 use App\Tenancy\Settings;
 use App\Tenancy\Slug;
 use App\Tenancy\Tenant;
 use App\Tenancy\TenantPages;
 use App\Tenancy\TenantUrls;
+use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Contracts\View\Factory as ViewFactory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -90,6 +93,25 @@ final readonly class BookingPage
 
     public const string CHANNEL = 'data-channel';
 
+    /**
+     * The query key that shows the page under a layout the owner has not saved yet, which the
+     * admin's View links write: the same page of the same content, so anyone may ask for it.
+     */
+    public const string DESIGN = 'design';
+
+    /** The bare paths of the tenant's terms and of its contact form's post. */
+    public const string TERMS_PATH = '/terms';
+
+    public const string MESSAGE_PATH = '/message';
+
+    /** The cookie notice of a page that measures its visits. */
+    public const string COOKIES_PATH = '/cookies';
+
+    /** The terms page's title, :business the business it names. */
+    private const string TERMS_TITLE = 'pages.business.terms_title';
+
+    private const string COOKIES_TITLE = 'pages.business.cookies.page_title';
+
     /** The largest id the client's reader keeps, its Number.MAX_SAFE_INTEGER. */
     private const int LARGEST_ID = 9007199254740991;
 
@@ -103,6 +125,9 @@ final readonly class BookingPage
         private BusinessPage $business,
         private Languages $languages,
         private Request $request,
+        private ShopPageRecords $pages,
+        private Translator $translator,
+        private ShopConsent $consent,
     ) {}
 
     /**
@@ -112,18 +137,111 @@ final readonly class BookingPage
      *
      * @param  array<mixed>  $query  the request's query string as parsed
      * @param  Customer|null  $customer  the session's most recent booking's customer, null where no session is open
+     * @param  string|null  $formNotice  the sentence the contact form's post flashed, or null
      */
-    public function business(Tenant $tenant, array $query = [], ?Customer $customer = null): View
+    public function business(Tenant $tenant, array $query = [], ?Customer $customer = null, ?string $formNotice = null): View
     {
         $settings = $this->settings->read($tenant);
         // The header's way to My bookings, there while the tenant sends the bookings link and
         // absent while it is off, when the page behind it could mail nobody, under the prefix this
         // page was asked under, bare for none, so the page in one language leads to My bookings in
         // the same.
-        $myBookings = $settings->sends(MessageKey::MyBookingsLink) ? $this->urls->myBookings(Slug::of($tenant->slug), TenantPages::prefixOf($this->request->path())) : null;
+        $myBookings = $settings->sends(MessageKey::MyBookingsLink) ? $this->urls->forVisitor($this->request)->myBookings(Slug::of($tenant->slug), TenantPages::prefixOf($this->request->path())) : null;
         $language = $this->languages->ofRequest($this->request, $tenant);
 
-        return $this->render($tenant, $settings, self::linkMount($query), $this->business->for($tenant, $settings, $language), myBookings: $myBookings, customer: $customer, language: $language);
+        $asked = $query[self::DESIGN] ?? null;
+        $page = $this->pages->read($tenant, is_string($asked) ? PageDesign::tryFrom($asked) : null);
+        $mount = self::linkMount($query);
+        $business = $this->business->for($tenant, $settings, $language, $page, $mount[self::CHANNEL]);
+        $logo = $this->logoOf($tenant, $settings);
+
+        return $this->render($tenant, $settings, $mount, $business, myBookings: $myBookings, customer: $customer, language: $language)->with([
+            ...$this->shared($tenant, $business['title'], $business['description'], $business['image'] ?? $logo, $business['image'] !== null),
+            'termsHref' => $this->here(self::TERMS_PATH),
+            'formAction' => $this->here(self::MESSAGE_PATH),
+            'formNotice' => $formNotice,
+            'consent' => $this->consent->banner($tenant, $page, $this->here(self::COOKIES_PATH)),
+            'searchConsole' => $this->consent->searchConsole($tenant, $page),
+        ]);
+    }
+
+    /**
+     * GET /terms: the tenant's own terms on a page of their own, or null where it wrote none.
+     */
+    public function terms(Tenant $tenant): ?View
+    {
+        $terms = $this->pages->read($tenant)->terms;
+
+        if ($terms === null) {
+            return null;
+        }
+
+        return $this->text($tenant, self::TERMS_TITLE, BusinessPage::TERMS, $terms);
+    }
+
+    /**
+     * GET /cookies: what the page's cookies are for, or null where it measures nothing.
+     */
+    public function cookies(Tenant $tenant): ?View
+    {
+        return $this->consent->asks($tenant, $this->pages->read($tenant))
+            ? $this->text($tenant, self::COOKIES_TITLE, BusinessPage::COOKIES, $this->consent->line('text', $tenant))
+            : null;
+    }
+
+    /** A page of one heading and one text under the business's header, its title naming the business. */
+    private function text(Tenant $tenant, string $titleKey, string $heading, string $text): View
+    {
+        $logo = $this->logoOf($tenant, $this->settings->read($tenant));
+        $title = $this->translator->get($titleKey, ['business' => $tenant->name]);
+        $title = is_string($title) ? $title : $tenant->name;
+
+        return $this->views->make('booking.terms', [
+            'language' => $this->languages->ofRequest($this->request, $tenant)->value,
+            'tenant' => $tenant,
+            'theme' => $this->settings->theme($tenant)->value,
+            'logo' => $logo,
+            'initial' => self::initialOf($tenant),
+            'home' => $this->here('/'),
+            'heading' => $heading,
+            'text' => $text,
+            'settings' => $heading === BusinessPage::COOKIES ? $this->here('/').'#cookies' : null,
+            ...$this->shared($tenant, $title, $title, $logo, false),
+        ]);
+    }
+
+    /**
+     * What the head's share view prints: the page's addresses, TenantPages::addresses, and the
+     * title, the sentence and the picture of a shared link's preview.
+     *
+     * @return array<string, mixed>
+     */
+    private function shared(Tenant $tenant, string $title, string $description, ?string $image, bool $wide): array
+    {
+        return [
+            'addresses' => TenantPages::addresses($this->request, $this->languages->tenantDefault($tenant)),
+            'shareTitle' => $title,
+            'description' => $description,
+            'shareImage' => $image,
+            'shareWide' => $wide,
+        ];
+    }
+
+    /** A page of this host by its path alone, under the prefix this page was asked under. */
+    private function here(string $path): string
+    {
+        return TenantPages::uri($path, TenantPages::prefixOf($this->request->path()));
+    }
+
+    private function logoOf(Tenant $tenant, Settings $settings): ?string
+    {
+        return $settings->brandLogoPath === null ? null : $this->urls->forVisitor($this->request)->logo(Slug::of($tenant->slug), TenantImages::fileOf($settings->brandLogoPath));
+    }
+
+    /** The brand disc's letter where no logo is uploaded: the name's first, upper-cased. */
+    private static function initialOf(Tenant $tenant): string
+    {
+        return mb_strtoupper(mb_substr(trim($tenant->name), 0, 1));
     }
 
     /**
@@ -219,18 +337,16 @@ final readonly class BookingPage
     private function render(Tenant $tenant, Settings $settings, array $mount, ?array $business, ?string $listed = null, ?string $myBookings = null, ?Customer $customer = null, ?string $notice = null, ?SiteLanguage $language = null): View
     {
         $slug = Slug::of($tenant->slug);
-        $logo = $settings->brandLogoPath;
         $language ??= $this->languages->ofRequest($this->request, $tenant);
 
         return $this->views->make('booking.hosted', [
             'language' => $language->value,
             'tenant' => $tenant,
             'theme' => $this->settings->theme($tenant)->value,
-            'logo' => $logo === null ? null : $this->urls->logo($slug, TenantImages::fileOf($logo)),
-            // The brand disc's letter where no logo is uploaded: the name's first, upper-cased.
-            'initial' => mb_strtoupper(mb_substr(trim($tenant->name), 0, 1)),
+            'logo' => $this->logoOf($tenant, $settings),
+            'initial' => self::initialOf($tenant),
             'config' => BootConfig::for($tenant, $settings, $this->languages->tenantDefault($tenant), $language)->toInlineJson($customer),
-            'embedScript' => $this->urls->embedScript($slug),
+            'embedScript' => $this->urls->forVisitor($this->request)->embedScript($slug),
             'mount' => $mount,
             'business' => $business,
             'listed' => $listed,

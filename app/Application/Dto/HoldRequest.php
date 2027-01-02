@@ -11,7 +11,8 @@ use InvalidArgumentException;
 /**
  * What a customer asks for: who they are, the chain as choices in order, each a service and a
  * staff pick or null, the instant the chain should start, what the booking carries from the
- * surface it came through, and whether one staff member should carry every segment. Nothing
+ * surface it came through, whether one staff member should carry every segment, and whether the
+ * business decides it whatever its services say. Nothing
  * here is resolved: the planner reads the catalog, decides every item and re-checks its
  * decision under lock, and carries the intake to the write as it was given.
  *
@@ -32,6 +33,7 @@ final readonly class HoldRequest
         public DateTimeImmutable $start,
         public Intake $intake,
         public bool $sameStaff = false,
+        public bool $forApproval = false,
     ) {
         if ($items === []) {
             throw new InvalidArgumentException('A hold names at least one item.');
@@ -42,6 +44,14 @@ final readonly class HoldRequest
         }
 
         $this->items = $items;
+    }
+
+    /**
+     * The same request, for the business to approve whatever its services say.
+     */
+    public function withApproval(): self
+    {
+        return new self($this->customer, $this->items, $this->start, $this->intake, $this->sameStaff, true);
     }
 
     /**

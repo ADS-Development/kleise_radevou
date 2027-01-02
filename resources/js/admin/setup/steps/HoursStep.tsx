@@ -8,6 +8,7 @@ import { type KeysOf, type Strings, useShell } from '@/lib/strings';
 import { type Failure, NOT_DONE, owningFailure } from '@/lib/visits';
 import { WeeklyEditor } from '@/settings/WeeklyEditor';
 import type { WeeklyWindow } from '@/shifts/model';
+import { ChangeDialog, type ClosureAdd, useClosureAdd } from '@/staff/BookingsInside';
 import { useToasts } from '@/toast/toasts';
 import type { SharedProps } from '@/types';
 import type { Setup } from '../model';
@@ -26,7 +27,10 @@ import { type PrimaryChoice, useStepDirty, useStepMoves, useStepPage, useStepPri
  * Without the staff feature but with several active members the hours are the members' own,
  * shown read-only in Settings, so the step says there is nothing to set and offers no write.
  *
- * A refusal naming one window is shown under it; any other is said in the house's error toast.
+ * A refusal naming one window is shown under it; any other is said in the house's error toast. A
+ * week that would leave bookings outside it is refused with them, and they are asked about in the
+ * dialog Settings and the Shifts screen ask in, the wizard moving on once the answer has landed and,
+ * where that was to move them, once their list is done with.
  */
 
 /** Save and continue, PUT /admin/setup/hours, the whole week as rules. */
@@ -115,7 +119,7 @@ function Roster({ words }: { words: HoursWords }) {
     );
 }
 
-type HoursWrite = { save: (rules: WeeklyWindow[]) => void; saving: boolean; refusals: Readonly<Record<number, string>>; forget: () => void };
+type HoursWrite = { save: (rules: WeeklyWindow[]) => void; saving: boolean; refusals: Readonly<Record<number, string>>; forget: () => void; asking: ClosureAdd };
 
 /**
  * The step's one write: the whole week put by a visit that keeps the page, busy until it lands,
@@ -139,36 +143,49 @@ function useHoursWrite(): HoursWrite {
         }
     };
 
-    const save = (rules: WeeklyWindow[]) => {
-        const owned = owningFailure(refuse, shell);
-
-        router.put(
-            HOURS_URL,
-            { rules },
-            {
-                preserveState: true,
-                preserveScroll: true,
-                onStart: () => {
-                    setSaving(true);
-                    setRefusals({});
-                    owned.onStart();
-                },
-                onSuccess: saved,
-                onFinish: () => {
-                    owned.onFinish();
-                    setSaving(false);
-                },
-            },
-        );
+    const answers = useClosureAdd(refuse, 'hours');
+    const landed = (toMove: boolean) => {
+        if (!toMove) {
+            saved();
+        }
     };
 
-    return { save, saving, refusals, forget: () => setRefusals({}) };
+    const save = (rules: WeeklyWindow[]) => {
+        const body = { rules };
+        const owned = owningFailure((failure, carried) => {
+            if (!answers.take(failure, carried, { method: 'put', path: HOURS_URL, body, onAdded: landed })) {
+                refuse(failure);
+            }
+        }, shell);
+
+        router.put(HOURS_URL, body, {
+            preserveState: true,
+            preserveScroll: true,
+            onStart: () => {
+                setSaving(true);
+                setRefusals({});
+                owned.onStart();
+            },
+            onSuccess: saved,
+            onFinish: () => {
+                owned.onFinish();
+                setSaving(false);
+            },
+        });
+    };
+
+    const done = () => {
+        answers.done();
+        saved();
+    };
+
+    return { save, saving, refusals, forget: () => setRefusals({}), asking: { ...answers, done } };
 }
 
 export function HoursStep() {
     const { data, words } = useStepPage<HoursData, HoursStrings>();
     const { props } = usePage<PageProps>();
-    const { save, saving, refusals, forget } = useHoursWrite();
+    const { save, saving, refusals, forget, asking } = useHoursWrite();
     const [rules, setRules] = useState<WeeklyWindow[]>(() => [...(data?.week ?? [])]);
     const editing = data !== null && data.mode !== 'roster';
     const changed = editing && !sameWeek(rules, data.week);
@@ -188,5 +205,16 @@ export function HoursStep() {
         return null;
     }
 
-    return data.mode === 'roster' ? <Roster words={words} /> : <HoursFields data={data} rules={rules} onChange={change} refusals={refusals} clock={clockOf(props)} granularity={props.settings.granularity} words={words} />;
+    if (data.mode === 'roster') {
+        return <Roster words={words} />;
+    }
+
+    const clock = clockOf(props);
+
+    return (
+        <>
+            <HoursFields data={data} rules={rules} onChange={change} refusals={refusals} clock={clock} granularity={props.settings.granularity} words={words} />
+            <ChangeDialog asking={asking} change="hours" staffShown={data.mode === 'members'} clock={clock} weekStart={props.settings.week_start} />
+        </>
+    );
 }

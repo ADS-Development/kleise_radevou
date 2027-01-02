@@ -48,12 +48,12 @@ it('quotes each admin label as the Greek value of its key', function (string $fi
     expect($label)->not->toBe($key)
         ->and(file_get_contents(lang_path('el/'.$file)))->toContain("\u{00AB}".$label."\u{00BB}");
 })->with([
-    ['faq.php', 'admin/shell.nav.billing'],
+    ['faq.php', 'admin/shell.help.name'],
+    ['faq.php', 'admin/shell.nav.customers'],
     ['faq.php', 'admin/shell.nav.settings'],
     ['faq.php', 'admin/settings.sections.booking_page'],
     ['faq.php', 'admin/settings.links.title'],
     ['faq.php', 'booking.my_bookings.title'],
-    ['pricing.php', 'admin/shell.nav.billing'],
     ['mail.php', 'admin/shell.nav.billing'],
     ['mail.php', 'admin/shell.nav.settings'],
     ['legal/terms.php', 'admin/shell.nav.billing'],

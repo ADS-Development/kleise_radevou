@@ -1492,6 +1492,52 @@ it('opens Day as a column per scheduled member under one axis, each hatched outs
     expect(is_string($windows) ? json_decode($windows, true) : null)->toEqual([['start' => '09:00', 'end' => '13:00']]);
 });
 
+it('keeps a booking in Day, Week and Month once its member is deactivated, their column and row saying so and Who offering them, and keeps and marks one left outside hours that were cut or taken off', function () {
+    $days = calendarNextWednesday();
+    $wednesday = calendarDay($days);
+    $elena = LunaFixture::id('staff', 'Elena Papadaki');
+    $nikos = LunaFixture::id('staff', 'Nikos Georgiou');
+    calendarBooking('Cora Cut', 'confirmed', 'Elena Papadaki', '17:00', days: $days);
+    $left = calendarBooking('Bo South', 'confirmed', 'Nikos Georgiou', '11:00', 'Beard trim', days: $days);
+    DB::table('tenant_luna.staff')->where('id', $nikos)->update(['status' => 'inactive']);
+    // Elena's day now ends half an hour into Cora's booking.
+    DB::table('tenant_luna.shift_overrides')->insert(['staff_id' => $elena, 'date' => $wednesday, 'windows' => json_encode([['start' => '09:00', 'end' => '17:30']], JSON_THROW_ON_ERROR)]);
+    $inactive = adminLine('admin/calendar.day.inactive');
+    $outside = adminLine('admin/calendar.badges.outside');
+
+    $page = Admin::signedIn($this, 'luna', Admin::owner('luna'))
+        ->navigate(Admin::url('luna', Admin::CALENDAR.'?view=day&date='.$wednesday))
+        ->waitForText(calendarBlock('Bo South', 'Beard trim'));
+
+    $page->assertSeeIn(calendarColumn($nikos).' .admin-calendar-head__inactive', $inactive)
+        ->assertSeeIn(calendarColumn($nikos), calendarBlock('Bo South', 'Beard trim'))
+        ->assertSeeIn(calendarColumn($elena).' .admin-calendar-block--outside', $outside)
+        ->assertSeeIn(calendarColumn($elena).' .admin-calendar-head__hours', '09:00-17:30');
+
+    // Who offers him after the active member, and picking him alone keeps his column.
+    $page->click('.admin-calendar-who')
+        ->assertSeeIn('.admin-calendar-who__member[data-staff-id="'.$nikos.'"] .admin-calendar-who__inactive', adminLine('admin/calendar.who.inactive'))
+        ->click('.admin-calendar-who__member[data-staff-id="'.$elena.'"]')
+        ->wait(1);
+    $page->assertNotPresent(calendarColumn($elena))
+        ->assertSeeIn(calendarColumn($nikos), calendarBlock('Bo South', 'Beard trim'))
+        ->assertSeeIn('.admin-calendar-who', 'Nikos Georgiou')
+        ->click('.admin-calendar-who__preset[data-who="scheduled"]');
+
+    // Her hours taken off the day whole, the booking stays, in Week and in Month too.
+    DB::table('tenant_luna.shift_overrides')->where('staff_id', $elena)->update(['windows' => '[]']);
+
+    foreach (['day' => '.admin-calendar-block', 'week' => '.admin-calendar-week .admin-calendar-chip', 'month' => '.admin-calendar-chip'] as $view => $drawn) {
+        $page->navigate(Admin::url('luna', Admin::CALENDAR.'?view='.$view.'&date='.$wednesday))->waitForText('Cora Cut');
+        $page->assertScript("[...document.querySelectorAll('".$drawn."')].filter((each) => /Cora Cut|Bo South/.test(each.textContent)).length", 2);
+    }
+
+    $page->navigate(Admin::url('luna', Admin::CALENDAR.'?view=week&date='.$wednesday))->waitForText('Bo South');
+    $page->assertSeeIn('.admin-calendar-week__person[data-row="member-'.$nikos.'"]', $inactive)
+        ->assertPresent('.admin-calendar-chip[data-uuid="'.$left.'"]')
+        ->assertNoJavaScriptErrors();
+});
+
 it('adds a closure of three days from a Day column\'s Closure here, its date prefilled and Until picked, the same hours on each, and draws it on all three days', function () {
     $days = calendarNextWednesday();
     $wednesday = calendarDay($days);
@@ -1693,7 +1739,8 @@ const CALENDAR_NO_BAND = "(() => { const slots = document.querySelector('.admin-
 /**
  * A script answering an empty string where the grid's heads stay at the top of its box as the
  * slots scroll under them, by up to 120 pixels and at least 40: Day's row of columns scrolled
- * down, each column's head still at the row's top and the one under its own middle, or the one
+ * down, each column's head still at the row's top and the one under the middle of what the row
+ * shows of it, a column past the row's edge being reached by scrolling sideways, or the one
  * grid's slots scrolled under its day header, the header still at the box's top. Otherwise what
  * was found.
  */
@@ -1726,7 +1773,13 @@ const CALENDAR_HEAD_STAYS = <<<'JS'
             if (Math.abs(at.top - top) > 1.5) {
                 found.push('a head ' + (at.top - top).toFixed(1) + 'px from the top');
             }
-            const under = document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2);
+            const shown = box.getBoundingClientRect();
+            const left = Math.max(at.left, shown.left);
+            const right = Math.min(at.right, shown.right);
+            if (right - left < 8) {
+                continue;
+            }
+            const under = document.elementFromPoint((left + right) / 2, at.top + at.height / 2);
             if (under === null || !head.contains(under)) {
                 found.push('a head covered by ' + (under?.className ?? 'nothing'));
             }
@@ -2196,7 +2249,7 @@ it('opens Week narrowed to one member with the first hour label in sight whole u
 it('keeps each date of Week\'s title whole on the narrowest phone, the title breaking only between the two dates, with no filter set and with one counted on the filters\' button, and the page never scrolling sideways', function (SiteLanguage $language) {
     DB::table('users')->where('email', Admin::owner('luna'))->update(['locale' => $language->value]);
 
-    $page = Admin::signInOnPhone($this, 'luna', Admin::owner('luna'));
+    $page = Admin::signInOnPhone($this, 'luna', Admin::owner('luna'))->assertVisible(Admin::HOME);
     $size = calendarPlaywright($page)->viewportSize();
     $page->resize(320, $size['height'])
         ->navigate(Admin::url('luna', Admin::CALENDAR.'?view=week&date='.calendarDay(calendarElenaWorkday())))
@@ -2953,7 +3006,7 @@ function calendarPillAt(string $block, array $widths, int $room): string
     return "(() => { const body = document.querySelector('".$block." .admin-calendar-block__body'); const pills = [...body.querySelectorAll('.admin-calendar-inside, .admin-calendar-badge')]; const last = pills[pills.length - 1]; return ".json_encode($widths).".map((width) => { body.style.width = width + 'px'; const keeps = body.getBoundingClientRect().right - last.getBoundingClientRect().right - parseFloat(getComputedStyle(last).marginRight); const worded = getComputedStyle(body.querySelector('.admin-calendar-inside__mark')).display === 'none'; return width + (worded ? ' words' : ' mark') + (worded && keeps < ".$room." ? ' keeping ' + keeps.toFixed(1) : ''); }).join(', '); })()";
 }
 
-it('words the closure\'s pill only where the title keeps its room beside it, in Greek, where the pills are widest: the mark alone under one width of the block\'s body and under a wider one where a badge shares the line, and from each on the title keeping 89 pixels of its line after the pill alone and 79 after the pill and the badge', function () {
+it('words the closure\'s pill only where the title keeps its room beside it, in Greek, where the pills are widest: the mark alone under one width of the block\'s body and under a wider one where a badge shares the line, and from each on the title keeping 85 pixels of its line after the pill alone and 75 after the pill and the badge', function () {
     $days = calendarNextWednesday();
     DB::table('users')->where('email', Admin::owner('luna'))->update(['locale' => SiteLanguage::Greek->value]);
     DB::table('tenant_luna.blackouts')->insert(['staff_id' => LunaFixture::id('staff', 'Nikos Georgiou'), 'date' => calendarDay($days), 'start_time' => '14:00', 'end_time' => '18:00', 'reason' => 'Training']);
@@ -2969,10 +3022,12 @@ it('words the closure\'s pill only where the title keeps its room beside it, in 
         ->assertScript("document.querySelector('".$alone." .admin-calendar-inside__words').textContent", adminLine('admin/calendar.badges.closure', [], SiteLanguage::Greek))
         ->assertMissing($alone.' .admin-calendar-badge');
 
-    // The pill alone takes some 150 pixels of the line in words, and the title keeps 89 past it;
-    // with a badge after it the two take some 304, and the title keeps 79. The title has that
-    // room at the width where the pill's words begin and at every width past it.
-    $page->assertScript('['.calendarPillAt($alone, [200, 220, 240, 241, 300], 89).', '.calendarPillAt($beside, [300, 340, 384, 385, 440], 79)."].join('; ')", '200 mark, 220 mark, 240 mark, 241 words, 300 words; 300 mark, 340 mark, 384 mark, 385 words, 440 words')
+    // The pill alone takes some 150 pixels of the line in words, and the title keeps 85 past it;
+    // with a badge after it the two take some 304, and the title keeps 75. The title has that
+    // room at the width where the pill's words begin and at every width past it. Both floors leave
+    // 3 to 4 pixels for the browser, whose releases draw the same font's bold capitals up to a
+    // hundredth wider or narrower.
+    $page->assertScript('['.calendarPillAt($alone, [200, 220, 240, 241, 300], 85).', '.calendarPillAt($beside, [300, 340, 384, 385, 440], 75)."].join('; ')", '200 mark, 220 mark, 240 mark, 241 words, 300 words; 300 mark, 340 mark, 384 mark, 385 words, 440 words')
         ->resize($size['width'], $size['height'])
         ->assertNoJavaScriptErrors();
 });

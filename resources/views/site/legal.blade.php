@@ -9,15 +9,15 @@
 
 @section('main')
 @if ($draft)
-        <p class="site-legal-draft mb-10 rounded-lg border border-brand-accent bg-brand-paper px-4 py-3 font-medium" role="note">{{ __('site.legal.draft') }}</p>
+        <p class="site-legal-draft mb-10 rounded-2xl bg-brand-accent/40 px-5 py-4 font-medium" role="note">{{ __('site.legal.draft') }}</p>
 @endif
         <article class="site-legal max-w-3xl" aria-labelledby="legal-heading">
-            <h1 id="legal-heading" class="text-4xl font-bold tracking-tight text-balance">{{ __($copy.'.heading', ['name' => $name]) }}</h1>
+            <h1 id="legal-heading" class="site-title">{{ __($copy.'.heading', ['name' => $name]) }}</h1>
             <p class="site-legal-version mt-4 text-brand-muted">{{ __('site.legal.version', ['date' => __($copy.'.version', ['name' => $name])]) }}</p>
             <p class="site-legal-entity mt-1 text-sm text-brand-muted">{{ $entity }}</p>
 @foreach (__($copy.'.sections', ['name' => $name]) as $key => $section)
             <section class="site-legal-section mt-12" id="{{ $key }}" aria-labelledby="{{ $key }}-heading">
-                <h2 id="{{ $key }}-heading" class="text-2xl font-bold tracking-tight">{{ $section['heading'] }}</h2>
+                <h2 id="{{ $key }}-heading" class="text-2xl font-semibold tracking-[-0.03em]">{{ $section['heading'] }}</h2>
 @foreach ($section['body'] as $block)
 @if (is_array($block))
                 <ul class="mt-4 list-disc space-y-2 pl-6">

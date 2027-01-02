@@ -1,4 +1,5 @@
 import {
+    BriefcaseBusiness,
     Building2,
     Calendar,
     CalendarOff,
@@ -11,6 +12,7 @@ import {
     List,
     type LucideIcon,
     Mail,
+    Receipt,
     Scissors,
     ScrollText,
     Settings,
@@ -21,7 +23,7 @@ import {
 
 /*
  * The rail's icons, one per menu entry, chosen by the one word the server names the entry by: the
- * admin's twelve and the console's four. The server decides which entries a person sees and what
+ * admin's twelve and the console's five. The server decides which entries a person sees and what
  * they read; the client decides only how each looks, so an entry the server adds before the client
  * learns its word still renders, behind a plain circle.
  */
@@ -40,6 +42,8 @@ const ICONS: Record<string, LucideIcon> = {
     settings: Settings,
     billing: CreditCard,
     tenants: Building2,
+    payments: Receipt,
+    businesses: BriefcaseBusiness,
     messages: Mail,
     tickets: LifeBuoy,
     audit: ScrollText,

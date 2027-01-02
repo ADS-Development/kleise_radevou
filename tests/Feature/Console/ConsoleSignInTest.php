@@ -33,7 +33,7 @@ it('configures the console guard as a session over the operators provider beside
 it('signs an operator in with their email and password and lands on the console\'s home, the tenant list', function () {
     $operator = addOperator();
 
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')
         ->assertRedirect(consoleUrl('/'));
 
     $this->assertAuthenticatedAs($operator, 'console');
@@ -47,7 +47,7 @@ it('signs an operator in with their email and password and lands on the console\
 it('takes the email whatever its case, as the column compares it', function () {
     $operator = addOperator();
 
-    $this->post(consoleUrl('/login'), ['email' => 'Pat@Inbox.EXAMPLE', 'password' => 'operator password'])
+    signInAtConsole($this, 'Pat@Inbox.EXAMPLE', 'operator password')
         ->assertRedirect(consoleUrl('/'));
 
     $this->assertAuthenticatedAs($operator, 'console');
@@ -106,7 +106,7 @@ it('answers the sign-in POST 429 with the worded form past ten a minute from one
         $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'not the password'])->assertRedirect();
     }
 
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')
         ->assertStatus(429)
         ->assertViewIs('console.app')
         ->assertInertia(fn (Assert $page) => $page->component('console/Login')->where('refusal', LoginController::TOO_MANY)->where('brand', ['name' => siteName()]));
@@ -148,7 +148,7 @@ it('brings a visitor the door turned away from {path} back to that page once sig
     $this->get(consoleUrl($path))->assertRedirect(consoleUrl('/login'));
     $this->get(consoleUrl('/login'))->assertOk();
 
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')
         ->assertRedirect(consoleUrl($path));
 })->with(['/tenants/new', '/audit?tenant=luna', '/messages', '/nothing-here']);
 
@@ -157,7 +157,7 @@ it('lands a sign-in from the door itself on the home, no page having been asked 
 
     $this->get(consoleUrl('/login'))->assertOk();
 
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')
         ->assertRedirect(consoleUrl('/'));
 });
 
@@ -166,7 +166,7 @@ it('remembers no write a visitor posted, a write being no page: the sign-in afte
 
     $this->post(consoleUrl('/tenants/luna/resume'))->assertRedirect(consoleUrl('/login'));
 
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')
         ->assertRedirect(consoleUrl('/'));
 });
 

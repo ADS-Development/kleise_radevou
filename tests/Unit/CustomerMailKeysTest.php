@@ -184,6 +184,9 @@ function cmkForms(): array
         'the move of a booking by the business' => fn (BookingSnapshot $booking): Message => Move::of($booking, CMK_TENANT, cmkClock(), cmkMovedFrom(), false, false, cmkStamp(), 1),
         'the move of a request by the customer' => fn (BookingSnapshot $booking): Message => Move::of(cmkBooking(BookingStatus::AwaitingApproval, $booking->language), CMK_TENANT, cmkClock(), cmkMovedFrom(), true, true, cmkStamp(), 0),
         'the move of a request by the business' => fn (BookingSnapshot $booking): Message => Move::of(cmkBooking(BookingStatus::AwaitingApproval, $booking->language), CMK_TENANT, cmkClock(), cmkMovedFrom(), true, false, cmkStamp(), 0),
+        'the handover of a booking at its own time' => fn (BookingSnapshot $booking): Message => Move::of($booking, CMK_TENANT, cmkClock(), $booking->startsAt(), false, false, cmkStamp(), 1, staffChanged: true),
+        'the handover of a request at its own time' => fn (BookingSnapshot $booking): Message => Move::of(cmkBooking(BookingStatus::AwaitingApproval, $booking->language), CMK_TENANT, cmkClock(), $booking->startsAt(), true, false, cmkStamp(), 0, staffChanged: true),
+        'the move of a booking to another time and member' => fn (BookingSnapshot $booking): Message => Move::of($booking, CMK_TENANT, cmkClock(), cmkMovedFrom(), false, false, cmkStamp(), 1, staffChanged: true),
         'the move of a request approved since' => fn (BookingSnapshot $booking): Message => Move::of($booking, CMK_TENANT, cmkClock(), cmkMovedFrom(), true, true, cmkStamp(), 0),
         'the move of a booking awaiting its payment' => fn (BookingSnapshot $booking): Message => Move::of(cmkBooking(BookingStatus::AwaitingPayment, $booking->language), CMK_TENANT, cmkClock(), cmkMovedFrom(), false, true, cmkStamp(), 0, true),
         'the move by the business of a booking paid since' => fn (BookingSnapshot $booking): Message => Move::of($booking, CMK_TENANT, cmkClock(), cmkMovedFrom(), false, false, cmkStamp(), 0, true),
@@ -192,7 +195,7 @@ function cmkForms(): array
         'the thank-you with no reviews link' => fn (BookingSnapshot $booking): Message => ThankYou::of(cmkBooking(BookingStatus::Completed, $booking->language), CMK_TENANT, null, CMK_AGAIN),
         // About no booking: the language is the request's, which its job hands over, here the
         // booking's so one dataset walks every message in both languages.
-        'the bookings link' => fn (BookingSnapshot $booking): Message => BookingsLink::of($booking->person()->email, CMK_TENANT, CMK_BOOKINGS, Languages::ofBooking($booking->language)),
+        'the bookings link' => fn (BookingSnapshot $booking): Message => BookingsLink::of($booking->address(), CMK_TENANT, CMK_BOOKINGS, Languages::ofBooking($booking->language)),
     ];
 }
 
@@ -370,6 +373,31 @@ function cmkExpected(): array
             cmk('moved.unchanged').' '.cmk('moved.unexpected', CMK_TENANT),
             $zone,
         ])],
+        // The time is said once: two instants that are one would say that nothing changed.
+        'the handover of a booking at its own time' => [cmk('moved.booking.staff_subject', CMK_TENANT), implode("\n\n", [
+            $greeting,
+            cmk('moved.booking.staff_changed', CMK_TENANT, $instant),
+            $lines,
+            $total,
+            cmk('moved.calendar').' '.cmk('moved.unexpected', CMK_TENANT),
+            $zone,
+        ])],
+        'the handover of a request at its own time' => [cmk('moved.request.staff_subject', CMK_TENANT), implode("\n\n", [
+            $greeting,
+            cmk('moved.request.staff_changed', CMK_TENANT, $instant),
+            $lines,
+            $total,
+            cmk('moved.unchanged').' '.cmk('moved.unexpected', CMK_TENANT),
+            $zone,
+        ])],
+        'the move of a booking to another time and member' => [cmk('moved.booking.subject', CMK_TENANT), implode("\n\n", [
+            $greeting,
+            cmk('moved.booking.by_business', CMK_TENANT, $from, $instant),
+            $lines,
+            $total,
+            cmk('moved.calendar').' '.cmk('moved.unexpected', CMK_TENANT),
+            $zone,
+        ])],
         'the move of a request approved since' => [cmk('moved.request.subject', CMK_TENANT), implode("\n\n", [
             $greeting,
             cmk('moved.request.by_customer', CMK_TENANT, $from, $instant),
@@ -481,7 +509,7 @@ function cmkAsked(): array
 it('asks every line of {0} in the language the booking was made in, Greek for a Greek booking whatever the application\'s locale, its instant ICU\'s Greek and its calendar file\'s description with it', function (string $form) {
     $message = cmkForms()[$form](cmkBooking(language: 'el'));
     $asked = cmkAsked();
-    $notGreek = array_values(array_filter($asked, fn (array $line): bool => $line[1] !== 'el'));
+    $notGreek = array_values(array_unique(array_filter($asked, fn (array $line): bool => $line[1] !== 'el'), SORT_REGULAR));
 
     expect(array_filter($asked, fn (array $line): bool => $line[1] === 'el'))->not->toBe([])
         // The bookings link's lifetime is a choice, which the translator reads in the language

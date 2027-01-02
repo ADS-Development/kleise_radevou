@@ -112,7 +112,7 @@ describe('the bookings screen', () => {
         view.render(<Bookings />);
 
         expect(view.host.querySelector('h1')?.textContent).toBe(words.text('page.title'));
-        expect(view.host.querySelector('.admin-bookings-empty')?.textContent).toBe(words.text('page.empty'));
+        expect(view.host.querySelector('.admin-bookings-empty')?.textContent).toBe(words.text('page.none'));
         expect(view.host.querySelector('.admin-approval-inbox')?.textContent).toBe(words.text('filters.inbox'));
     });
 
@@ -124,6 +124,14 @@ describe('the bookings screen', () => {
         expect(view.host.querySelectorAll('.admin-filter-clear')).toHaveLength(1);
         expect(view.host.querySelector('.admin-filter-bar .admin-filter-clear')).not.toBeNull();
         expect(view.host.querySelector('.admin-bookings-empty button')).toBeNull();
+    });
+
+    it('says a filtered list matches nothing and offers every booking from the empty list itself', () => {
+        inertia.props = { ...propsWith(null), filters: { ...NO_FILTERS, status: 'confirmed', page: 1 }, bookings: { rows: [], total: 0, page: 1, page_size: 25 } };
+        view.render(<Bookings />);
+
+        expect(view.host.querySelector('.admin-bookings-empty')?.textContent).toContain(words.text('page.empty'));
+        expect(view.host.querySelector('.admin-bookings-empty button')?.textContent).toBe(words.text('page.show_all'));
     });
 
     it('reads a page of the list and its query by one partial reload at the screen\'s own path, the URL replaced', () => {
@@ -156,7 +164,7 @@ describe('the bookings screen', () => {
     });
 
     it('answers a failed close inside the dialog it could not close, never through the framework modal', () => {
-        inertia.props = propsWith({ state: 'found', booking: BOOKING, note: null, trail: [], actions: [] });
+        inertia.props = propsWith({ state: 'found', blocked_phone: false, booking: BOOKING, note: null, trail: [], actions: [] });
         view.render(<Bookings />);
 
         press(document.body.querySelector('.admin-booking-close'));
@@ -166,7 +174,7 @@ describe('the bookings screen', () => {
     });
 
     it('changes nothing on a press until the server answers: the booking stays as it was read and the pressed action shows busy', () => {
-        inertia.props = propsWith({ state: 'found', booking: { ...BOOKING, status: 'awaiting_approval' }, note: null, trail: [], actions: ['approve', 'reject'] });
+        inertia.props = propsWith({ state: 'found', blocked_phone: false, booking: { ...BOOKING, status: 'awaiting_approval' }, note: null, trail: [], actions: ['approve', 'reject'] });
         view.render(<Bookings />);
 
         press(document.body.querySelector('.admin-booking-action--approve'));
@@ -192,7 +200,7 @@ describe('the bookings screen', () => {
     });
 
     it('answers a failed action inside the dialog and keeps it open', () => {
-        inertia.props = propsWith({ state: 'found', booking: { ...BOOKING, status: 'awaiting_approval' }, note: null, trail: [], actions: ['approve'] });
+        inertia.props = propsWith({ state: 'found', blocked_phone: false, booking: { ...BOOKING, status: 'awaiting_approval' }, note: null, trail: [], actions: ['approve'] });
         view.render(<Bookings />);
 
         press(document.body.querySelector('.admin-booking-action--approve'));
@@ -209,7 +217,7 @@ describe('the bookings screen', () => {
     });
 
     it('answers a refused reject inside the dialog in the refusal\'s own sentence, the envelope\'s detail', () => {
-        inertia.props = propsWith({ state: 'found', booking: { ...BOOKING, status: 'awaiting_approval' }, note: null, trail: [], actions: ['reject'] });
+        inertia.props = propsWith({ state: 'found', blocked_phone: false, booking: { ...BOOKING, status: 'awaiting_approval' }, note: null, trail: [], actions: ['reject'] });
         view.render(<Bookings />);
 
         press(document.body.querySelector('.admin-booking-action--reject'));
@@ -229,7 +237,7 @@ describe('the bookings screen', () => {
     });
 
     it('answers a press outside the viewer\'s scope inside the dialog in its own sentence, the framework\'s 403 carrying none', () => {
-        inertia.props = propsWith({ state: 'found', booking: { ...BOOKING, status: 'awaiting_approval' }, note: null, trail: [], actions: ['approve'] });
+        inertia.props = propsWith({ state: 'found', blocked_phone: false, booking: { ...BOOKING, status: 'awaiting_approval' }, note: null, trail: [], actions: ['approve'] });
         view.render(<Bookings />);
 
         press(document.body.querySelector('.admin-booking-action--approve'));

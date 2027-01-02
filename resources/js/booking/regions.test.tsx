@@ -11,12 +11,12 @@ import { AVAILABILITY_PATH } from './availability';
 import { cancelPath } from './cancel';
 import type { BootConfig, Fetch } from './config';
 import { confirmPath } from './confirm';
-import { EXPIRED_MILESTONE } from './countdown';
+import { EXPIRED_MILESTONE } from './countdown-time';
 import { BUSY_LABEL } from './DetailsStep';
 import { sentenceFor } from './DoneStep';
 import { CONTINUE_LABEL } from './Estimate';
 import { Flow } from './Flow';
-import { HANDED_OFF_SENTENCE, type Step } from './flow';
+import { HANDED_OFF_SENTENCE, type Step } from './flow-state';
 import { HOLDS_PATH } from './hold';
 import { BOOKINGS_PATH } from './manage';
 import { CANCEL_LABEL, CANCELLING_SENTENCE, CONFIRM_QUESTION, LOADING_BOOKING_SENTENCE, ManageView, NEUTRAL_SENTENCE, statusSentence, TRY_AGAIN_LABEL, TRYING_LABEL, YES_LABEL, type ManageViewName } from './ManageView';
@@ -31,8 +31,8 @@ import { PERIOD_NAMES, STALE_TIMES_SENTENCE, TIMES_COUNT } from './WhenStep';
 /*
  * The live regions over every screen the app can show. A DOM walk after each screen finds every
  * live-region element and holds it to what the one region component renders: a leaf paragraph,
- * polite with at most one keyed span of text or an alert with bare text, with no form inside it
- * or above it. The DOM alone cannot say which component wrote an element, so a source audit
+ * polite with at most one keyed span of text or an alert with bare text, either opening with its
+ * title in a strong at most, with no form inside it or above it. The DOM alone cannot say which component wrote an element, so a source audit
  * closes the loop: the live-region markup is spelled in NoticeRegion.tsx and in no other source
  * file of the app. Every screen renders with the keyed table, so each site's words are named by
  * their key.
@@ -89,12 +89,19 @@ function hasNoticeClasses(region: Element, modifier: 'polite' | 'error'): boolea
     return region.classList.contains(NOTICE_CLASS) && region.classList.contains(`${NOTICE_CLASS}--${modifier}`);
 }
 
-/** A leaf: no element at all, or one span holding none. */
+/** Text alone, or text opening with the notice's title. */
+function holdsTextAlone(element: Element): boolean {
+    const [only] = element.children;
+
+    return only === undefined || (element.children.length === 1 && only.matches(`strong.${NOTICE_CLASS}-title`) && only.children.length === 0);
+}
+
+/** A leaf: no element at all, or one span holding text alone. */
 function holdsAtMostOneLeafSpan(region: Element): boolean {
     const children = Array.from(region.children);
     const [only] = children;
 
-    return children.length === 0 || (children.length === 1 && only?.tagName === 'SPAN' && only.children.length === 0);
+    return children.length === 0 || (children.length === 1 && only?.tagName === 'SPAN' && holdsTextAlone(only));
 }
 
 function roleProblemsOf(region: Element): string[] {
@@ -110,7 +117,7 @@ function roleProblemsOf(region: Element): string[] {
     if (role === 'alert') {
         return [
             ...(hasNoticeClasses(region, 'error') ? [] : ['an alert region without the error notice classes']),
-            ...(region.children.length === 0 ? [] : ['an alert region holding elements']),
+            ...(holdsTextAlone(region) ? [] : ['an alert region holding elements']),
         ];
     }
 

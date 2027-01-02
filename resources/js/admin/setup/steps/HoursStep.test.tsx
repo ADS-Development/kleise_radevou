@@ -247,6 +247,45 @@ describe('the Opening hours step', () => {
         expect([...document.body.querySelectorAll('.admin-toast[data-kind="error"] p')].map((line) => line.textContent)).toEqual([keyedShell().text(NOT_DONE)]);
     });
 
+    it('asks about the bookings a week would leave outside it, sends the answer with the same week, and moves on once it lands, or once the ones to move are done with', () => {
+        const booking = { uuid: 'b-1', status: 'confirmed', customer_name: 'Ada', items: [{ service_name: 'Haircut', staff_name: 'Elena Papadaki', start: '2026-11-03T09:00:00Z' }] };
+        const asked = () => {
+            open(setupOf({ mode: 'members', week: WEEK, members: MEMBERS, differs: false, hourless: false }));
+            press(q('.admin-setup__primary'));
+            const [, , visit] = lastPut();
+            act(() => visit.onStart?.());
+            const data = { status: 409, detail: 'one booking is outside', count: 1, changed: false, bookings: [booking], choices: ['keep', 'move', 'cancel'] };
+            act(() => inertia.listeners.get('invalid')?.(new CustomEvent('invalid', { cancelable: true, detail: { response: { status: 409, data: { code: 'bookings_inside', message: data.detail, data } } } })));
+            act(() => visit.onFinish?.());
+        };
+
+        asked();
+        expect(q('.admin-inside__detail')?.textContent).toBe('one booking is outside');
+        expect(q('.admin-inside__staff')?.textContent).toBe('Elena Papadaki');
+        expect(document.body.querySelector('.admin-toast')).toBeNull();
+        expect(moves).toEqual([]);
+
+        press(q('.admin-inside__keep'));
+        expect(lastPut().slice(0, 2)).toEqual([HOURS_URL, { rules: WEEK, choice: 'keep', seen: [{ uuid: 'b-1', status: 'confirmed' }] }]);
+        act(() => lastPut()[2].onSuccess?.());
+        expect(moves).toEqual(['payments']);
+
+        view?.unmount();
+        asked();
+        press(q('.admin-inside__move'));
+        act(() => lastPut()[2].onSuccess?.());
+        expect(moves).toEqual([]);
+        press(q('.admin-to-move__done'));
+        expect(moves).toEqual(['payments']);
+
+        view?.unmount();
+        asked();
+        press(q('.admin-inside__back'));
+        expect(q('.admin-inside')).toBeNull();
+        expect(windowsOn(2)).toHaveLength(2);
+        expect(moves).toEqual([]);
+    });
+
     it('says there is nothing to set where the members keep their own hours, with no editor and the wizard\'s Next', () => {
         open(setupOf({ mode: 'roster', week: [], members: [], differs: false, hourless: false }));
 

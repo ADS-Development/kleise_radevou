@@ -56,6 +56,8 @@
  */
 
 return [
+    // What a viewer who is not the owner reads over the section.
+    'owner_only' => 'Only an owner can change the payments connection.',
     'waits' => [
         'connect' => 'Please wait until the payment credentials have been saved and tested.',
         'platform' => 'Please wait until the provider\'s onboarding opens.',
@@ -156,23 +158,23 @@ return [
     ],
     'validation' => [
         'no_provider' => 'Choose the payment provider to connect.',
-        'not_own' => 'That payment provider cannot be connected with your own credentials.',
-        'not_platform' => 'That payment provider cannot be connected through us.',
-        'missing' => ':field is required.',
-        'too_long' => ':field is longer than any credential the provider issues.',
-        'unreadable' => ':field is not readable text.',
+        'not_own' => 'This provider cannot be connected with your own details. Choose another way to connect.',
+        'not_platform' => 'This provider cannot be connected through us. Choose another way to connect.',
+        'missing' => 'Fill in :field.',
+        'too_long' => ':field is too long. Copy it again from the provider.',
+        'unreadable' => ':field cannot be read. Copy it again from the provider.',
     ],
     'refusals' => [
-        'contended' => 'Another save changed the payment connection at the same moment. Please reload the page and check it before saving again.',
+        'contended' => 'Someone else just changed the payment connection. Reload the page and check it before saving again.',
         'taken_own' => ':provider is connected with your own credentials. Disconnect it first, then connect it through us.',
         'taken_platform' => ':provider is connected through us. Disconnect it first, then enter your own credentials.',
-        'unavailable' => 'The onboarding cannot be opened right now, because connecting through us is not set up on our side. Your connection stands as it is.',
+        'unavailable' => 'Connecting is not possible right now. The mistake is ours and nothing was changed, please contact support.',
     ],
     'flashes' => [
         'saved' => 'Payment credentials saved. The connection test passed.',
         'saved_unchecked' => 'Payment credentials saved, but the connection test failed.',
         'test_passed' => 'The connection test passed.',
-        'test_failed' => 'The connection test failed.',
+        'test_failed' => 'The connection test failed. See the reason on the page.',
         'rotated' => 'Webhook URL changed. Paste the new one into your provider\'s dashboard.',
         'disabled' => 'Online payments switched off.',
         'enabled' => 'Online payments switched back on.',

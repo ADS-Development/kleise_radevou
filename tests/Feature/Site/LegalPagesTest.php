@@ -19,7 +19,7 @@ use Tests\TestCase;
 /*
  * The legal pages' frame, as served and read with no script run: the terms of service, the
  * privacy policy, the cookie notice and the data processing agreement, at /terms, /privacy,
- * /cookies and /dpa and their /el twins, each from one template over its file under
+ * /cookies and /dpa and their /en twins, each from one template over its file under
  * lang/{en,el}/legal: the title, the version date, and the sections, each a heading over
  * paragraphs and lists. Each carries the entity line, site.entity's name, address and VAT
  * number, which the footer of every page carries too, and while site.legal_reviewed is false,
@@ -272,6 +272,19 @@ it('prints the entity line in the footer of every page, the legal pages, the oth
     'the 404' => ['/no-such-page', SiteLanguage::English],
 ]);
 
+it('prints the copyright notice under the entity line, and names the entity in the head', function (string $path, SiteLanguage $language, string $line) {
+    config(['site.entity.name' => 'Example Ltd', 'site.rights_since' => '2025']);
+
+    $document = siteDocument($this->get(app(TenantUrls::class)->central($language->uri($path))));
+
+    expect(siteTexts($document, 'footer .site-rights'))->toBe([$line])
+        ->and($document->querySelector('meta[name="copyright"]')?->getAttribute('content'))->toBe('Example Ltd');
+})->with([
+    'the home' => ['/', SiteLanguage::English, 'Copyright 2025 Example Ltd, all rights reserved.'],
+    'the Greek terms' => ['/terms', SiteLanguage::Greek, "Copyright 2025 Example Ltd, \u{03BC}\u{03B5} \u{03B5}\u{03C0}\u{03B9}\u{03C6}\u{03CD}\u{03BB}\u{03B1}\u{03BE}\u{03B7} \u{03C0}\u{03B1}\u{03BD}\u{03C4}\u{03CC}\u{03C2} \u{03B4}\u{03B9}\u{03BA}\u{03B1}\u{03B9}\u{03CE}\u{03BC}\u{03B1}\u{03C4}\u{03BF}\u{03C2}."],
+    'the 404' => ['/no-such-page', SiteLanguage::English, 'Copyright 2025 Example Ltd, all rights reserved.'],
+]);
+
 it('follows a changed entity in the legal pages and the footer alike', function () {
     config(['site.entity' => ['name' => 'Example Ltd', 'address' => '1 Example Street, Athens', 'vat' => 'EL000000000']]);
 
@@ -421,10 +434,10 @@ it('lists the six pages in the sitemap in both languages, each with its three al
     }
 
     foreach (['/features', '/faq', '/terms', '/privacy', '/cookies', '/dpa'] as $path) {
-        $alternates = ['en' => $urls->central($path), 'el' => $urls->central('/el'.$path), 'x-default' => $urls->central($path)];
+        $alternates = ['en' => $urls->central('/en'.$path), 'el' => $urls->central($path), 'x-default' => $urls->central($path)];
 
         expect($listed[$urls->central($path)] ?? null)->toBe($alternates, $path)
-            ->and($listed[$urls->central('/el'.$path)] ?? null)->toBe($alternates, '/el'.$path);
+            ->and($listed[$urls->central('/en'.$path)] ?? null)->toBe($alternates, '/en'.$path);
     }
 });
 

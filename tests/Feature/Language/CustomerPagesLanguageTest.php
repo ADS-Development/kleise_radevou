@@ -7,6 +7,7 @@ use App\Http\BusinessPage;
 use App\Http\Controllers\MyBookingsController;
 use App\Http\CustomerNotice;
 use App\Http\PayHopAnswer;
+use App\Http\Requests\ShopMessageRequest;
 use App\Infrastructure\BookingTransitionFactory;
 use App\Infrastructure\Db\CustomerAccess;
 use App\Infrastructure\Db\TextArray;
@@ -335,8 +336,8 @@ const CPL_ABOUT = 'Luna Hair Studio, since 1998.';
 
 /**
  * luna's profile with every field the business page renders: the address, the contact pills, an
- * about text, a cover and five gallery photos, so the grid shows fewer than the gallery holds, and
- * a ready map.
+ * about text, a cover and five gallery photos, so the grid shows fewer than the gallery holds, a
+ * ready map, and every part of the page on with something in it.
  */
 function cplFullProfile(): void
 {
@@ -358,6 +359,11 @@ function cplFullProfile(): void
         'lng' => 23.7323814,
         'map_path' => 'tenants/luna/map-0123456789abcdef.png',
         'map_state' => 'ready',
+        'page' => json_encode([
+            'parts' => ['menu' => true, 'prices' => true, 'form' => true],
+            'offer_title' => '-20%', 'offer_until' => '2026-11-30',
+            'reviews' => [['text' => '5/5', 'name' => 'Ada']], 'faq' => [['question' => 'Wi-Fi?', 'answer' => 'Wi-Fi.']], 'terms' => '24h.', 'analytics' => 'G-ABC1234567',
+        ]),
     ]);
 }
 
@@ -397,10 +403,10 @@ it('walks the business page in Greek by the keys of pages.php: every business ke
     }
 
     $address = tenantUrl('luna', $greekDefault ? '/' : '/el');
-    // Monday 2 November on luna's wall: the day's 09:00 to 18:00 holding the instant, still to
-    // come, and ended.
+    // Monday 2 November on luna's wall: Elena's 09:00 to 13:00 holding the instant, still to
+    // come, and the day ended. The business's own row, open all day, stands aside for her.
     $states = [
-        '2026-11-02 10:00' => pageSentence(BusinessPage::OPEN_UNTIL, ['time' => '18:00'], SiteLanguage::Greek),
+        '2026-11-02 10:00' => pageSentence(BusinessPage::OPEN_UNTIL, ['time' => '13:00'], SiteLanguage::Greek),
         '2026-11-02 08:00' => pageSentence(BusinessPage::OPENS_AT, ['time' => '09:00'], SiteLanguage::Greek),
         '2026-11-02 19:00' => pageSentence(BusinessPage::CLOSED_TODAY, [], SiteLanguage::Greek),
     ];
@@ -419,11 +425,36 @@ it('walks the business page in Greek by the keys of pages.php: every business ke
         $shown = [...$shown, ...$walk['greek']];
     }
 
-    $business = array_map(fn (string $key): string => 'business.'.$key, array_keys(Arr::dot((array) __('pages.business', [], 'en'))));
-    $shared = ['business.instagram', 'business.facebook'];
+    // The photo layout's own button, the terms' page, the cookie notice, and the form's refusal and its two flashes.
+    $greek = fn (string $path): string => tenantUrl('luna', ($greekDefault ? '' : '/el').$path);
+    $form = ['name' => 'Ada', 'contact' => '-', 'message' => 'x'];
+    $others = [
+        fn (): TestResponse => $this->get($address.'?design=photo'),
+        fn (): TestResponse => $this->get($greek('/terms')),
+        fn (): TestResponse => $this->get($greek('/cookies')),
+        fn (): TestResponse => $this->followingRedirects()->post($greek('/message')),
+        fn (): TestResponse => $this->followingRedirects()->post($greek('/message'), [...$form, 'name' => str_repeat('x', 201)]),
+        fn (): TestResponse => $this->followingRedirects()->post($greek('/message'), [...$form, ShopMessageRequest::TRAP => 'x']),
+        ...array_fill(0, 3, fn (): TestResponse => $this->followingRedirects()->post($greek('/message'), [...$form, ShopMessageRequest::TRAP => 'x'])),
+    ];
 
-    expect(array_values(array_diff([...$business, 'noscript'], $shared, $shown)))->toBe([])
-        ->and(array_values(array_diff($shown, [...$business, 'noscript'])))->toBe([])
+    foreach ($others as $place => $open) {
+        $walk = cplWalk($open()->assertOk());
+
+        expect($walk['lang'])->toBe('el', (string) $place)
+            ->and($walk['english'])->toBe([], (string) $place)
+            ->and($walk['unfilled'])->toBe([], (string) $place);
+        $shown = [...$shown, ...$walk['greek']];
+    }
+
+    $business = array_map(fn (string $key): string => 'business.'.$key, array_keys(Arr::dot((array) __('pages.business', [], 'en'))));
+    // The brand names spelled alike in both; and, read by ShopPageTest, the head's sentence, the
+    // map's pill, which a page with an address has not, the cookie notice's lines, and what the
+    // share button's script says, which the button carries as data.
+    $shared = ['business.instagram', 'business.facebook', 'business.tiktok', 'business.youtube', 'business.linkedin', 'business.maps', 'business.cookies.text', 'business.description', 'business.share_copied', 'business.share_by_hand'];
+
+    expect(array_values(array_diff([...$business, 'noscript', 'lost.text', 'lost.again'], $shared, $shown)))->toBe([])
+        ->and(array_values(array_diff($shown, [...$business, 'noscript', 'lost.text', 'lost.again'])))->toBe([])
         ->and(cplTexts($document, '//ul[@class="hosted-hours"]/li/span[@class="hosted-day"]'))->toBe(array_map(fn (int $day): string => cplWeekday($day, SiteLanguage::Greek), [1, 2, 3, 4, 5, 6, 7]))
         ->and(cplTexts($document, '//address[@class="hosted-address"]/span[last()]'))->toBe([siteSentence('countries.GR', SiteLanguage::Greek)])
         ->and(cplTexts($document, '//a[@class="hosted-more"]'))->toBe([pageChoice(BusinessPage::SEE_ALL, 5, [], SiteLanguage::Greek)])
@@ -529,6 +560,6 @@ it('walks the suspended page in Greek by the keys of pages.php under /el, and in
 it('reaches every key of pages.php by the walks together: the business page\'s set and the keys each other walk shows', function () {
     $business = array_map(fn (string $key): string => 'business.'.$key, array_keys(Arr::dot((array) __('pages.business', [], 'en'))));
 
-    expect(array_values(array_unique([...$business, 'noscript', ...array_merge(...array_values(cplKeysWalked()))])))
+    expect(array_values(array_unique([...$business, 'noscript', 'lost.text', 'lost.again', ...array_merge(...array_values(cplKeysWalked()))])))
         ->toEqualCanonicalizing(array_keys(Arr::dot((array) __('pages', [], 'en'))));
 });

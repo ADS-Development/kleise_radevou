@@ -31,7 +31,7 @@ return [
             'body' => [
                 'Opening a page of this site sets no cookie. Our web servers log each request with the network address it came from, to keep the service secure and to find faults.',
                 'The contact page and the signup\'s pages use a session. Its record keeps the network address and the browser of the visit while it lasts, and the cookie notice lists its cookies.',
-                'Google Analytics runs only if you accept it in the cookie banner. It then counts visits and shows us which pages are read: the tag sends Google the pages you open, details of your browser and device, and an identifier kept in its cookies. Its advertising signals stay off. It never runs on a business\'s booking page, in its booking form on another website or in its admin. You can withdraw your consent at any time with the link at the foot of every page that opens the cookie banner again.',
+                'Google Analytics runs only if you accept it in the cookie banner. It then counts visits and shows us which pages are read: the tag sends Google the pages you open, details of your browser and device, and an identifier kept in its cookies. Its advertising signals stay off. Ours never runs on a business\'s booking page, in its booking form on another website or in its admin. A business may add its own Google Analytics to its booking page; that page then asks you first and says so in a cookie notice of its own. You can withdraw your consent at any time with the link at the foot of every page that opens the cookie banner again.',
                 'The booking demo on the home page runs on a sample business. What you type into it is replaced before anything is saved, and it sends no email.',
             ],
         ],

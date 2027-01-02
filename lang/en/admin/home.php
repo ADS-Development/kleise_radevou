@@ -14,11 +14,18 @@
  * row; its counted lines, the header's count, the selection's, the confirm's titles and the bulk
  * mark's flash, keep the choice syntax, and the flash's reasons are each a counted phrase the
  * server joins after the left sentence's colon. Its Greek twin is lang/el/admin/home.php.
+ *
+ * tax_id is the notice an owner reads while the business has given no tax number, and its link to
+ * the screen that takes it.
  */
 
 return [
     'page_title' => 'Home',
     'title' => 'Home',
+    'tax_id' => [
+        'text' => 'Your business has no tax number yet.',
+        'link' => 'Add it',
+    ],
     'range' => [
         'label' => 'Range',
         'today' => 'Today',
@@ -149,11 +156,20 @@ return [
             'support' => 'Support (:staff) marked :customer as a no-show',
             'support_removed' => 'Support marked :customer as a no-show',
         ],
+        'reopened' => [
+            'user' => ':staff undid how :customer\'s booking was marked',
+            'removed' => 'A former team member undid how :customer\'s booking was marked',
+            'support' => 'Support (:staff) undid how :customer\'s booking was marked',
+            'support_removed' => 'Support undid how :customer\'s booking was marked',
+        ],
         'expired' => [
             'approval' => 'The request from :customer ran out',
             'checkout' => 'The unfinished booking for :customer ran out',
             'payment' => 'The booking for :customer expired unpaid',
             'other' => 'The booking for :customer expired',
+        ],
+        'message_lost' => [
+            'system' => 'An email to :customer could not be sent, please tell them another way',
         ],
         'customer_erased' => 'A customer\'s data was erased',
         'customer_exported' => 'A customer\'s data was exported',
@@ -220,11 +236,20 @@ return [
                 'support' => 'Support (:staff) marked an erased customer as a no-show',
                 'support_removed' => 'Support marked an erased customer as a no-show',
             ],
+            'reopened' => [
+                'user' => ':staff undid how an erased customer\'s booking was marked',
+                'removed' => 'A former team member undid how an erased customer\'s booking was marked',
+                'support' => 'Support (:staff) undid how an erased customer\'s booking was marked',
+                'support_removed' => 'Support undid how an erased customer\'s booking was marked',
+            ],
             'expired' => [
                 'approval' => 'The request from an erased customer ran out',
                 'checkout' => 'The unfinished booking for an erased customer ran out',
                 'payment' => 'The booking for an erased customer expired unpaid',
                 'other' => 'The booking for an erased customer expired',
+            ],
+            'message_lost' => [
+                'system' => 'An email to an erased customer could not be sent',
             ],
             'unknown' => 'The booking for an erased customer changed',
         ],
@@ -257,12 +282,12 @@ return [
         'confirm' => [
             'completed' => '{1} Mark :count booking as completed?|[2,*] Mark :count bookings as completed?',
             'no_show' => '{1} Mark :count booking as a no-show?|[2,*] Mark :count bookings as no-shows?',
-            'undone' => 'This cannot be undone.',
+            'undone' => 'You can undo this from the booking itself.',
             'thanks' => '{1} The customer gets the thank-you email.|[2,*] Each customer gets the thank-you email.',
             'mark_completed' => 'Mark as completed',
             'mark_no_show' => 'Mark as no-show',
             'back' => 'Back',
-            'pending' => 'The marks have been sent. This closes once the server answers.',
+            'pending' => 'The marks have been sent. This closes once it is done.',
         ],
         'flashes' => [
             'completed' => '{1} :count booking marked completed.|[2,*] :count bookings marked completed.',

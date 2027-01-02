@@ -1,6 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { LifeBuoy } from 'lucide-react';
-import { Pagination } from '@/components/pagination';
+import { firstNumber, Pagination } from '@/components/pagination';
 import { SettledList } from '@/components/settled-list';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -145,7 +145,7 @@ export default function Tickets() {
                                 {rows.length} of {props.tickets.total}
                             </p>
                         </header>
-                        <Table>
+                        <Table numberedFrom={firstNumber(props.tickets.page, props.tickets.page_size)}>
                             <TableHead>
                                 <TableRow>
                                     {HEADINGS.map((heading) => (

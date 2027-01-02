@@ -11,6 +11,8 @@ use App\Http\AdminSession;
 use App\Http\AdminStrings;
 use App\Http\CalendarPage;
 use App\Http\FeatureGate;
+use App\Http\HoursAnswered;
+use App\Http\Requests\DropDayRequest;
 use App\Http\Requests\ShiftDayRequest;
 use App\Http\Requests\ShiftPatternRequest;
 use App\Http\Requests\TolerantQuery;
@@ -18,6 +20,7 @@ use App\Infrastructure\Db\SettingsReader;
 use App\Infrastructure\Db\ShiftRecords;
 use App\Infrastructure\Db\StaffRecords;
 use App\Tenancy\CurrentTenant;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -37,8 +40,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * not-found without the staff feature, asked before the form request resolves as the staff writes
  * ask it (StaffController), so an invalid body is not-found too; a member the schema does not hold
  * is not-found, and so is a date that is not one. Each is replace-all for its row, flashes a key
- * of admin/shifts.php and goes back. The page's words are the shifts section, named here through
- * AdminStrings::need.
+ * of admin/shifts.php and goes back; one that would leave bookings outside the hours writes
+ * nothing until they are answered for (HoursAnswered). The page's words are the shifts section,
+ * and the bookings section for that list and its moves, named here through AdminStrings::need.
  */
 final readonly class ShiftsController
 {
@@ -60,11 +64,12 @@ final readonly class ShiftsController
         private FeatureGate $gate,
         private EntitlementResolver $entitlements,
         private StaffRecords $staff,
+        private HoursAnswered $hours,
     ) {}
 
     public function show(Request $request): Response
     {
-        AdminStrings::need($request, self::SECTION);
+        AdminStrings::need($request, self::SECTION, BookingListController::SECTION);
         $tenant = $this->current->get();
         $week = $this->week($request);
         $members = fn (): array => $this->shifts->members($tenant);
@@ -85,40 +90,33 @@ final readonly class ShiftsController
         ]);
     }
 
-    public function pattern(int $id): RedirectResponse
+    public function pattern(int $id): RedirectResponse|JsonResponse
     {
         $this->gate->require(Feature::Staff);
         $request = app(ShiftPatternRequest::class);
+        $write = fn (): bool => $this->shifts->replacePattern($this->current->get(), $id, $request->cadenceWeeks(), $request->startsOn(), $request->endsOn(), $request->windows());
 
-        if (! $this->shifts->replacePattern($this->current->get(), $id, $request->cadenceWeeks(), $request->startsOn(), $request->endsOn(), $request->windows())) {
-            throw new NotFoundHttpException;
-        }
-
-        return $this->back($request, self::PATTERN_SAVED);
+        return $this->back($request, $this->hours->save($request, $id, $request->choice(), $request->seen(), $write, self::PATTERN_SAVED));
     }
 
-    public function day(int $id, string $date): RedirectResponse
+    public function day(int $id, string $date): RedirectResponse|JsonResponse
     {
         $this->gate->require(Feature::Staff);
         $day = self::date($date);
         $request = app(ShiftDayRequest::class);
+        $write = fn (): bool => $this->shifts->replaceDay($this->current->get(), $id, $day, $request->windows());
 
-        if (! $this->shifts->replaceDay($this->current->get(), $id, $day, $request->windows())) {
-            throw new NotFoundHttpException;
-        }
-
-        return $this->back($request, self::DAY_SAVED);
+        return $this->back($request, $this->hours->save($request, $id, $request->choice(), $request->seen(), $write, self::DAY_SAVED));
     }
 
-    public function dropDay(Request $request, int $id, string $date): RedirectResponse
+    public function dropDay(int $id, string $date): RedirectResponse|JsonResponse
     {
         $this->gate->require(Feature::Staff);
+        $day = self::date($date);
+        $request = app(DropDayRequest::class);
+        $write = fn (): bool => $this->shifts->dropDay($this->current->get(), $id, $day);
 
-        if (! $this->shifts->dropDay($this->current->get(), $id, self::date($date))) {
-            throw new NotFoundHttpException;
-        }
-
-        return $this->back($request, self::DAY_RESET);
+        return $this->back($request, $this->hours->save($request, $id, $request->choice(), $request->seen(), $write, self::DAY_RESET));
     }
 
     /**
@@ -144,9 +142,18 @@ final readonly class ShiftsController
         return $date;
     }
 
-    private function back(Request $request, string $key): RedirectResponse
+    /**
+     * Back to the page with what the save answered, or the refusal as it is.
+     *
+     * @param  array{kind: string, message: string}|JsonResponse  $answer
+     */
+    private function back(Request $request, array|JsonResponse $answer): RedirectResponse|JsonResponse
     {
-        $request->session()->flash('flash', ['kind' => 'success', 'message' => ShiftDayRequest::line($key)]);
+        if ($answer instanceof JsonResponse) {
+            return $answer;
+        }
+
+        $request->session()->flash('flash', $answer);
 
         return redirect()->back(fallback: AdminSession::at($request, self::path()));
     }

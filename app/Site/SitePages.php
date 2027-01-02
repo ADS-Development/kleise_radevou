@@ -24,6 +24,12 @@ final readonly class SitePages
 {
     public const string HOME = 'site.home';
 
+    public const string FEATURES = 'site.features';
+
+    public const string PRICING = 'site.pricing';
+
+    public const string FAQ = 'site.faq';
+
     /**
      * The verticals' one template, served once per key of Vertical.
      */
@@ -49,6 +55,15 @@ final readonly class SitePages
 
     /** The data processing agreement, the legal page beside the cookie notice. */
     public const string DPA = 'site.dpa';
+
+    /** The sign-in page, which finds a shop's own sign-in from its address. */
+    public const string SIGNIN = 'site.sign-in';
+
+    /** The contact page. */
+    public const string CONTACT = 'site.contact';
+
+    /** The legal pages, the footer's last group. */
+    public const array LEGAL = [self::TERMS, self::PRIVACY, self::COOKIES, self::DPA];
 
     /**
      * The pages the header's nav links, in its order, each once its route exists; the footer
@@ -225,15 +240,15 @@ final readonly class SitePages
 
     /**
      * A page's three alternates, by hreflang: the English address, the Greek one, and the
-     * English one again as the default.
+     * Greek one again as the default, the site's first language.
      *
      * @param  array<string, string>  $parameters
      * @return array<string, string>
      */
     public function alternates(string $page, array $parameters = []): array
     {
-        $english = $this->url($page, SiteLanguage::English, $parameters);
+        $greek = $this->url($page, SiteLanguage::Greek, $parameters);
 
-        return ['en' => $english, 'el' => $this->url($page, SiteLanguage::Greek, $parameters), 'x-default' => $english];
+        return ['en' => $this->url($page, SiteLanguage::English, $parameters), 'el' => $greek, 'x-default' => $greek];
     }
 }

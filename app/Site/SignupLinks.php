@@ -8,7 +8,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
  * The signup's addresses in a language. Every one is built from a route's name through
- * SiteLanguage::routeName, so the Greek twin under /el is whatever the router holds and no path
+ * SiteLanguage::routeName, so the Greek twin is whatever the router holds and no path
  * is spelled here. The pending page's and the verification link's are absolute on the central
  * host, as a redirect and the mail need them; the two POSTs' are paths, which a page posts to
  * on the host it was served from.

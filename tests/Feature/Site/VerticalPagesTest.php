@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
  * The six vertical pages, as served and read with no script run: one template at /for/{vertical}
- * and /el/for/{vertical}, the parameter constrained to the six keys, each page verticals.php's
+ * and /en/for/{vertical}, the parameter constrained to the six keys, each page verticals.php's
  * slots under its key in the page's language: the headline over an intro, three benefits each a
  * title over a sentence, a list of example services under its heading, and a closing line over
  * the signup action, which links the form the one helper names for the page's language. Any
@@ -45,7 +45,7 @@ it('keys the six verticals hair-salons, barbers, nails, beauty, massage and phys
         ->toBe(['hair-salons', 'barbers', 'nails', 'beauty', 'massage', 'physiotherapy']);
 });
 
-it('registers site.vertical at /for/{vertical} and el.site.vertical at /el/for/{vertical}, the parameter constrained to the six keys', function () {
+it('registers site.vertical at /en/for/{vertical} and el.site.vertical at /for/{vertical}, the parameter constrained to the six keys', function () {
     $english = Route::getRoutes()->getByName(SitePages::VERTICAL);
     $greek = Route::getRoutes()->getByName('el.'.SitePages::VERTICAL);
 
@@ -53,8 +53,8 @@ it('registers site.vertical at /for/{vertical} and el.site.vertical at /el/for/{
 
     $keys = implode('|', array_map(fn (Vertical $vertical): string => $vertical->value, Vertical::cases()));
 
-    expect($english->uri())->toBe('for/{vertical}')
-        ->and($greek->uri())->toBe('el/for/{vertical}')
+    expect($english->uri())->toBe('en/for/{vertical}')
+        ->and($greek->uri())->toBe('for/{vertical}')
         ->and($english->wheres)->toBe(['vertical' => $keys])
         ->and($greek->wheres)->toBe(['vertical' => $keys])
         ->and(app(SitePages::class)->instances(SitePages::VERTICAL))->toBe(array_map(fn (Vertical $vertical): array => ['vertical' => $vertical->value], Vertical::cases()));
@@ -92,14 +92,14 @@ it('writes each vertical\'s own copy: no two verticals share a headline, an intr
     }
 });
 
-it('links the signup action to the form in the page\'s language through the one helper, the Greek form under /el now its route exists', function () {
+it('links the signup action to the form in the page\'s language through the one helper, the Greek form at the root', function () {
     $urls = app(TenantUrls::class);
     $action = fn (SiteLanguage $language): ?string => siteDocument($this->get($urls->central($language->uri('/for/barbers'))))
         ->querySelector('main a.site-vertical-signup')?->getAttribute('href');
 
     expect(Route::has('el.signup'))->toBeTrue()
-        ->and($action(SiteLanguage::English))->toBe($urls->central('/signup'))
-        ->and($action(SiteLanguage::Greek))->toBe($urls->central('/el/signup'));
+        ->and($action(SiteLanguage::English))->toBe($urls->central('/en/signup'))
+        ->and($action(SiteLanguage::Greek))->toBe($urls->central('/signup'));
 });
 
 it('answers the site\'s 404 in the path\'s language for any other value, an uppercase key included, {path}', function (string $path, SiteLanguage $language) {
@@ -112,14 +112,14 @@ it('answers the site\'s 404 in the path\'s language for any other value, an uppe
         ->and(trim((string) $document->querySelector('h1')?->textContent))->toBe(__('site.not_found.heading', [], $language->value))
         ->and($document->querySelector('meta[name="robots"]')?->getAttribute('content'))->toBe('noindex');
 })->with([
-    'an unknown key' => ['/for/dentists', SiteLanguage::English],
-    'an uppercase key' => ['/for/BARBERS', SiteLanguage::English],
-    'a capitalised key' => ['/for/Barbers', SiteLanguage::English],
-    'a key with a suffix' => ['/for/barbers-shop', SiteLanguage::English],
-    'a key with a segment after it' => ['/for/barbers/more', SiteLanguage::English],
-    'no key' => ['/for', SiteLanguage::English],
-    'an unknown key in Greek' => ['/el/for/dentists', SiteLanguage::Greek],
-    'an uppercase key in Greek' => ['/el/for/HAIR-SALONS', SiteLanguage::Greek],
+    'an unknown key' => ['/en/for/dentists', SiteLanguage::English],
+    'an uppercase key' => ['/en/for/BARBERS', SiteLanguage::English],
+    'a capitalised key' => ['/en/for/Barbers', SiteLanguage::English],
+    'a key with a suffix' => ['/en/for/barbers-shop', SiteLanguage::English],
+    'a key with a segment after it' => ['/en/for/barbers/more', SiteLanguage::English],
+    'no key' => ['/en/for', SiteLanguage::English],
+    'an unknown key in Greek' => ['/for/dentists', SiteLanguage::Greek],
+    'an uppercase key in Greek' => ['/for/HAIR-SALONS', SiteLanguage::Greek],
 ]);
 
 it('carries no form and no script', function (Vertical $vertical, SiteLanguage $language) {
@@ -150,12 +150,12 @@ it('links the six verticals from the footer of every page, each in the page\'s l
 
     expect(array_filter(array_keys($links), fn (string $href): bool => str_contains($href, '/for/')))->toHaveCount(6);
 })->with([
-    'the English home' => ['/', SiteLanguage::English],
-    'the Greek home' => ['/el', SiteLanguage::Greek],
-    'an English vertical' => ['/for/massage', SiteLanguage::English],
-    'a Greek vertical' => ['/el/for/massage', SiteLanguage::Greek],
-    'the English pricing page' => ['/pricing', SiteLanguage::English],
-    'the Greek 404' => ['/el/nowhere', SiteLanguage::Greek],
+    'the English home' => ['/en', SiteLanguage::English],
+    'the Greek home' => ['/', SiteLanguage::Greek],
+    'an English vertical' => ['/en/for/massage', SiteLanguage::English],
+    'a Greek vertical' => ['/for/massage', SiteLanguage::Greek],
+    'the English pricing page' => ['/en/pricing', SiteLanguage::English],
+    'the Greek 404' => ['/nowhere', SiteLanguage::Greek],
 ]);
 
 it('switches a vertical to the same vertical in the other language', function (string $path, string $other) {
@@ -163,6 +163,6 @@ it('switches a vertical to the same vertical in the other language', function (s
 
     expect(siteDocument($this->get($urls->central($path)))->querySelector('header .site-switch')?->getAttribute('href'))->toBe($urls->central($other));
 })->with([
-    'from English to Greek' => ['/for/nails', '/el/for/nails'],
-    'from Greek to English' => ['/el/for/nails', '/for/nails'],
+    'from English to Greek' => ['/en/for/nails', '/for/nails'],
+    'from Greek to English' => ['/for/nails', '/en/for/nails'],
 ]);

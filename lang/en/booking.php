@@ -26,14 +26,15 @@ return [
     'shell' => [
         'loading' => 'Loading online booking...',
         'unavailable' => 'Online booking is unavailable right now. Please contact us directly to book.',
-        'crashed' => 'Something went wrong. Please reload the page or contact us directly to book.',
+        'crashed' => 'This page stopped working. Please reload the page or contact us directly to book.',
     ],
 
     // What the client says itself for a failure that is no answer, a transport drop or a body it
     // could not read, and for an error status whose body carried no sentence to show.
     'wire' => [
-        'transport' => 'Something went wrong while loading. Please check your connection and try again.',
-        'unworded' => 'The request could not be completed. Please try again.',
+        'transport' => 'We got no answer. Please check your connection and try again.',
+        'unworded' => 'That was not done. Please try again in a moment.',
+        'unread' => 'Something did not load. Please try again in a moment.',
     ],
 
     // The frame's title on each step before done, whose title is its heading below.
@@ -67,7 +68,7 @@ return [
     // maximum, read as a choice by that maximum, and what a removal announces.
     'service' => [
         'empty' => 'There is nothing available to book right now.',
-        'stale' => 'The list of services could not be refreshed and may be out of date.',
+        'stale' => 'The list of services may be out of date. Refresh the page to see the latest.',
         'placeholder' => 'A service that is no longer offered',
         'chips' => 'Jump to a category',
         'loading' => 'Loading services...',
@@ -90,7 +91,7 @@ return [
     // period control's name and each period's display name; a period's count of times, read as a
     // choice; a closed day's name, :date the day as ICU spells it; and the week row's two arrows.
     'when' => [
-        'stale' => 'The available times could not be refreshed and may be out of date.',
+        'stale' => 'The times may be out of date. Refresh the page to see the latest.',
         'loading' => 'Loading available times...',
         'hint' => 'Pick a day to see the available times.',
         'date_caption' => 'Select a date',
@@ -112,7 +113,7 @@ return [
 
     // The details step: the summary card's Continue while the hold flies, the note's label, the
     // three fields' labels, the note's count, :count the characters typed and :n the most the
-    // note holds, and what a hold refused for an address the business blocked says.
+    // note holds, the spelling offered for a mistyped address, and what a hold refused for an address the business blocked says.
     'details' => [
         'busy' => 'Holding your time...',
         'note' => 'Anything we should know?',
@@ -120,7 +121,8 @@ return [
         'email' => 'Email',
         'phone' => 'Phone (optional)',
         'count' => ':count of :n characters',
-        'blocked' => 'Booking online is not available for this address. Please contact the business.',
+        'suggest' => 'Did you mean :email?',
+        'blocked' => 'You cannot book online. Please contact the business.',
     ],
 
     // The review step: the action button's two branches and its busy label, the restart control,
@@ -139,7 +141,7 @@ return [
     'countdown' => [
         'label' => 'Time left to confirm',
         'near' => 'Less than a minute left to confirm.',
-        'expired' => 'Your time to confirm has run out. Please pick another time.',
+        'expired' => 'Your time was not kept. The time to finish the booking ran out, please pick a time again.',
     ],
 
     // The done step, by the status the server returned, received for any other: the sentence in

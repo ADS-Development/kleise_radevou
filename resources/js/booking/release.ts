@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { deleteKeptAlive, type Api } from './api';
 import type { Booking } from './booking';
-import { holdIsLive } from './countdown';
+import { holdIsLive } from './countdown-time';
 import { HOLDS_PATH } from './hold';
 import { tokenPath } from './manage';
 

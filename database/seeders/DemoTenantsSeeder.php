@@ -21,6 +21,8 @@ use RuntimeException;
  * the theme is written only where it differs, and the catalog and the hours are inserted only
  * where absent, and the setup stamp only where unset.
  *
+ * It refuses to run in production, before it writes anything.
+ *
  * Runs under db:seed, from the console or from a test's seed(), which is what hands it the
  * command it prints through.
  */
@@ -36,6 +38,10 @@ final class DemoTenantsSeeder extends Seeder
 
     public function run(): void
     {
+        if (app()->isProduction()) {
+            throw new RuntimeException('The demo tenants are for local work and the tests; they are never seeded in production.');
+        }
+
         foreach (self::TENANTS as $demo) {
             $this->provision($demo);
             $this->brand($demo['slug'], $demo['theme']);
@@ -60,7 +66,7 @@ final class DemoTenantsSeeder extends Seeder
             '--owner-email' => sprintf('owner@%s.example', $demo['slug']),
             '--owner-password' => 'password',
             '--features' => $demo['features'],
-        ], $this->command->getOutput());
+        ], $this->command?->getOutput());
 
         if ($code !== 0) {
             throw new RuntimeException(sprintf('Provisioning the demo tenant "%s" failed with exit code %d.', $demo['slug'], $code));
@@ -101,6 +107,6 @@ final class DemoTenantsSeeder extends Seeder
 
     private function say(string $line): void
     {
-        $this->command->line($line);
+        $this->command?->line($line);
     }
 }

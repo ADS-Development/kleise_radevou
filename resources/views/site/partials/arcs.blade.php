@@ -1,0 +1,2 @@
+{{-- The admin's arcs (figures/arcs.tsx): four rings about one point near a tile's corner, decoration alone, placed and coloured by the classes given. --}}
+<svg viewBox="0 0 200 200" class="pointer-events-none absolute -z-10 overflow-visible {{ $class }}" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">@foreach ([40, 74, 108, 142] as $radius)<circle cx="150" cy="150" r="{{ $radius }}"/>@endforeach</svg>

@@ -166,7 +166,7 @@ it('hands an owner in setup the six steps with their facts, the automatic openin
         assert(is_array($member));
 
         if ($member['is_implicit'] === false) {
-            $team['members'][] = ['id' => $member['id'], 'name' => $member['name'], 'service_ids' => $member['service_ids']];
+            $team['members'][] = ['id' => $member['id'], 'name' => $member['name'], 'user_id' => $member['user_id'], 'service_ids' => $member['service_ids']];
         }
     }
 

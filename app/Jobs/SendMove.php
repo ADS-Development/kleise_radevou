@@ -27,7 +27,7 @@ use Throwable;
  * appointment the customer already keeps, the calendar file at its next revision.
  *
  * **It is queued in the clear, because there is nothing in it that must not be**: the tenant's
- * id, the booking's public identifier, three facts off the record, and the start the booking
+ * id, the booking's public identifier, four facts off the record, and the start the booking
  * left. The plaintext manage token is minted in two moments, and a move is neither.
  *
  * **The start it left rides on the job as text**, in the one spelling the trail uses for the
@@ -55,6 +55,7 @@ final class SendMove implements ShouldQueue
      * @param  bool  $byTheCustomer  whether the customer moved it themselves
      * @param  string  $movedFrom  the start the booking left, as UTC text with its offset
      * @param  bool  $awaitingPayment  whether the booking was approved and waiting to be paid when it moved
+     * @param  bool  $staffChanged  whether a service of it went to another member
      */
     public function __construct(
         public readonly int $tenantId,
@@ -63,6 +64,7 @@ final class SendMove implements ShouldQueue
         public readonly bool $byTheCustomer,
         public readonly string $movedFrom,
         public readonly bool $awaitingPayment = false,
+        public readonly bool $staffChanged = false,
     ) {}
 
     public function handle(BookingReader $bookings, SettingsReader $settings, Messengers $messengers, Clock $clock, TenantUrls $urls, LoggerInterface $log): void
@@ -76,7 +78,7 @@ final class SendMove implements ShouldQueue
 
             $booking = $bookings->snapshot($tenant, $this->uuid);
 
-            if ($booking === null || ErasedBooking::endsHere($booking, $tenant, MessageKey::Moved, $log)) {
+            if ($booking === null || ErasedBooking::unreachable($booking, $tenant, MessageKey::Moved, $log)) {
                 return;
             }
 
@@ -101,6 +103,7 @@ final class SendMove implements ShouldQueue
                 $revision,
                 $this->awaitingPayment,
                 $myBookings,
+                $this->staffChanged,
             ));
         } catch (Throwable $failure) {
             // Nothing from below this line leaves the job, for the reason the other message

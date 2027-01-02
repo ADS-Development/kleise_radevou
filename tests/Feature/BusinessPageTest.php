@@ -237,9 +237,9 @@ it('treats a country alone as no address, and writes no country line for a null 
     expect(textsAt(businessXPath($this), '//address[@class="hosted-address"]/span'))->toBe(['Athens']);
 });
 
-it('reads the hours off the implicit member on a floor tenant, in the tenant time format, Closed where no window', function () {
+it('reads the hours off the implicit member where no member is active, in the tenant time format, Closed where no window', function () {
     provisionTenant('acme');
-    addMember('acme', 'Ann', 'active', [[6, '10:00:00', '14:00:00']]);
+    addMember('acme', 'Ann', 'inactive', [[6, '10:00:00', '14:00:00']]);
     settingsOf('acme')->update(['time_format' => 'g:i A']);
 
     expect(hoursOf(businessXPath($this)))->toBe([
@@ -423,7 +423,8 @@ it('carries Book now in the sticky header and the phone bar, both to the flow un
 
     $style = implode('', textsAt($xpath, '//style'));
 
-    expect(substr_count($style, '@media'))->toBe(1)
+    // The phone's layout, and the menu's line of its own under the header where the window is narrow.
+    expect(substr_count($style, '@media'))->toBe(2)
         ->and($style)->toContain('@media (max-width: 640px)')
         ->and($style)->toContain('position: sticky')
         ->and($style)->toContain('position: fixed')
@@ -478,7 +479,7 @@ it('keeps a closing tag in the profile as data inside the structured data', func
 
     $page = $this->get(hostedPage('acme'))->assertOk()->getContent();
 
-    expect(substr_count((string) $page, '</script>'))->toBe(3)
+    expect(substr_count((string) $page, '</script>'))->toBe(5)
         ->and(jsonLdOf(businessXPath($this))['name'])->toBe('Acme</script><script>alert(1)</script>');
 });
 

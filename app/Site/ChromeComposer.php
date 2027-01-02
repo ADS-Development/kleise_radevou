@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Site;
 
-use App\Tenancy\TenantProvisioner;
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -22,6 +21,7 @@ use Illuminate\Routing\Route as RegisteredRoute;
  * has no page to name: its language is its path's, it carries noindex and neither a canonical nor
  * alternates, and its switch leads to the page its action names, else to its own twin with its
  * parameters kept where the router holds one, else to the other language's home, the 404's case.
+ * Its title and description are the 404's unless its action names a file of its own.
  * The central root view, the signup's frame, is handed such a chrome and renders its header and
  * footer alone: the form and the pending page switch to themselves in the other language, and the
  * refusals the form answers at 429 and 410 to the form. Every string is read in the chrome's
@@ -57,13 +57,14 @@ final readonly class ChromeComposer
         }
 
         $language = SiteLanguage::ofPath($this->request->path());
+        $head = $route instanceof RegisteredRoute && is_string($route->action[SiteRoutes::HEAD] ?? null) ? $route->action[SiteRoutes::HEAD] : 'site.not_found';
 
         return new Chrome(
             language: $language,
             name: $this->brand->name,
             mark: $this->brand->mark(),
-            title: $this->text('site.not_found.title', $language),
-            description: $this->text('site.not_found.description', $language),
+            title: $this->text($head.'.title', $language),
+            description: $this->text($head.'.description', $language),
             canonical: null,
             alternates: [],
             noindex: true,
@@ -71,8 +72,11 @@ final readonly class ChromeComposer
             switchHref: $this->switchOf($route instanceof RegisteredRoute ? $route : null, $name, $language->other()),
             switchLabel: $this->text('site.language', $language->other()),
             nav: $this->nav($language),
+            signin: $this->pages->url(SitePages::SIGNIN, $language),
+            signup: $this->pages->signup($language),
             footer: $this->footer($language),
             entity: $this->legal->entity($language),
+            rights: $this->legal->rights($language),
             consent: $this->analytics->banner($language),
         );
     }
@@ -97,8 +101,11 @@ final readonly class ChromeComposer
             switchHref: $this->pages->url($page, $language->other(), $parameters),
             switchLabel: $this->text('site.language', $language->other()),
             nav: $this->nav($language),
+            signin: $this->pages->url(SitePages::SIGNIN, $language),
+            signup: $this->pages->signup($language),
             footer: $this->footer($language),
             entity: $this->legal->entity($language),
+            rights: $this->legal->rights($language),
             consent: $this->analytics->banner($language),
         );
     }
@@ -153,23 +160,38 @@ final readonly class ChromeComposer
     }
 
     /**
-     * The footer's links: every page but the home, in registration order, and a page served once
-     * per key under each of its keys, so the six verticals each.
+     * The footer's links in three groups, each in registration order: the product's pages, which
+     * are every page named in no other group, the verticals, a page served once per key under each
+     * of its keys, and the legal pages. The home is in none of them: the wordmark links it.
      *
-     * @return list<array{href: string, label: string}>
+     * @return list<array{heading: string, links: list<array{href: string, label: string}>}>
      */
     private function footer(SiteLanguage $language): array
     {
-        return $this->links->to(array_values(array_filter($this->pages->names(), fn (string $page): bool => $page !== SitePages::HOME)), $language);
+        $groups = ['product' => [], 'trades' => [], 'legal' => []];
+
+        foreach ($this->pages->names() as $page) {
+            if ($page !== SitePages::HOME) {
+                $groups[match (true) {
+                    $page === SitePages::VERTICAL => 'trades',
+                    in_array($page, SitePages::LEGAL, true) => 'legal',
+                    default => 'product',
+                }][] = $page;
+            }
+        }
+
+        return array_map(fn (string $group, array $pages): array => [
+            'heading' => $this->text('site.footer_groups.'.$group, $language),
+            'links' => $this->links->to($pages, $language),
+        ], array_keys($groups), array_values($groups));
     }
 
     /**
-     * One line of the chrome in a language, the public name filled in as :name and the trial's
-     * length in days as :count, the one count a page's head names.
+     * One line of the chrome in a language, the public name filled in as :name.
      */
     private function text(string $key, SiteLanguage $language): string
     {
-        $text = $this->translator->get($key, ['name' => $this->brand->name, 'count' => (string) TenantProvisioner::trialDays()], $language->value);
+        $text = $this->translator->get($key, ['name' => $this->brand->name], $language->value);
 
         return is_string($text) ? $text : $key;
     }

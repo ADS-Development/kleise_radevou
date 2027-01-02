@@ -55,7 +55,7 @@ final readonly class Acknowledgement
 
         return new Message(
             MessageKey::Acknowledged,
-            new Recipient($booking->person()->email),
+            new Recipient($booking->address()),
             CustomerMailLines::line('customer-mail.acknowledged.subject', $language, $business),
             $body.MyBookingsLine::closing($myBookings, $language),
             $booking->uuid,

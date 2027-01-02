@@ -84,6 +84,7 @@ it('is every record a committed write announces, a transition or the late paymen
         'BookingPaidLate',
         'BookingRejected',
         'BookingReleased',
+        'BookingReopened',
         'BookingRescheduled',
     ]);
 });
@@ -108,8 +109,8 @@ it('carries the same five facts in the same order on every record built from the
 
 it('builds every record but three from that shape, and each of the three from the news it alone has to carry', function () {
     // The move's own news is the two starts, and the session it cleared from a booking still
-    // waiting for its payment, optional, and whether the customer is told, last and true unless
-    // the business left them untold.
+    // waiting for its payment, optional, whether the customer is told, true unless the business
+    // left them untold, and last whether a service of it changed member.
     expect(array_map(fn (string $name): string => substr($name, strrpos($name, '\\') + 1), sharedShapeRecords()))
         ->toHaveCount(count(transitionRecords()) - 3)
         ->not->toContain('BookingRescheduled')
@@ -118,7 +119,7 @@ it('builds every record but three from that shape, and each of the three from th
         ->and(array_map(
             fn (ReflectionParameter $parameter): string => $parameter->getName(),
             (new ReflectionClass(BookingRescheduled::class))->getConstructor()?->getParameters() ?? [],
-        ))->toBe(['uuid', 'status', 'holdClass', 'actor', 'movedFrom', 'movedTo', 'session', 'tellCustomer']);
+        ))->toBe(['uuid', 'status', 'holdClass', 'actor', 'movedFrom', 'movedTo', 'session', 'tellCustomer', 'staffChanged']);
 });
 
 it('carries the plaintext manage token on the two records whose transition mints or verifies one, last and optional', function (string $record) {

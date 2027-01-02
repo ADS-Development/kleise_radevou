@@ -70,6 +70,19 @@ export type ShellStrings = {
         pending: string;
     };
     login: { title: string; heading: string; email: string; password: string; submit: string; submitting: string };
+    forgot_password: {
+        link: string;
+        title: string;
+        lead: string;
+        email: string;
+        submit: string;
+        submitting: string;
+        sent_title: string;
+        sent: string;
+        sent_help: string;
+        again: string;
+        back: string;
+    };
     set_password: {
         title: string;
         password: string;
@@ -85,7 +98,7 @@ export type ShellStrings = {
     };
     boundary: { notice: string; rest: string };
     not_found: { title: string; sentence: string };
-    toaster: { dismiss: string; fallback: string; not_done: string };
+    toaster: { dismiss: string; fallback: string; not_done: string; offline: string; signed_out: string; sign_in: string };
     copy: { copied: string; failed: string; booking_link: string; link: string };
     kit: {
         statuses: {
@@ -115,6 +128,7 @@ export type ShellStrings = {
         combobox: { clear: string; no_matches: string };
         confirm: { keep: string };
         modal: { close: string };
+        table: { number: string };
         pagination: { previous: string; next: string; page: string };
         notice: { dismiss: string };
     };
@@ -140,9 +154,12 @@ export type ShellStrings = {
             moved: string;
             done: string;
         };
+        deactivation: { title: string; keep: string; move: string; cancel: string; adding: string; note: string };
+        hours: { title: string; keep: string; move: string; cancel: string; adding: string; note: string };
     };
     validation: {
         login: { email_required: string; email_string: string; password_required: string; password_string: string };
+        forgot_password: { email: string };
         set_password: { too_short: string; too_long: string };
         upload: {
             missing: string;
@@ -158,8 +175,8 @@ export type ShellStrings = {
         weekly: { list: string; weekday: string; times: string; order: string };
     };
     help: { name: string; unread: string };
-    refusals: { sign_in: string; too_many: string; support_link: string };
-    flashes: { signed_out: string; password_set: string; link_expired: string };
+    refusals: { sign_in: string; inactive: string; too_many: string; too_many_links: string; support_link: string };
+    flashes: { signed_out: string; not_saved: string; password_set: string; link_expired: string };
 };
 
 /**
@@ -186,6 +203,7 @@ type HomeChange = { by: string; same: string; from_zero: string };
 export type HomeStrings = {
     page_title: string;
     title: string;
+    tax_id: { text: string; link: string };
     range: { label: string; today: string; yesterday: string; week: string; month: string; line: { today: string; yesterday: string; week: string; month: string }; error: string };
     tiles: { bookings: string; revenue: string; occupancy: string; new_customers: string; cancelled: string; no_shows: string; filled: string; duration: string; no_hours: string; returning: string };
     change: { day: HomeChange; week: HomeChange; month: HomeChange };
@@ -210,7 +228,9 @@ export type HomeStrings = {
         rescheduled: { customer: string; user: string; removed: string; support: string; support_removed: string; system: string };
         completed: StaffShapes;
         no_show: StaffShapes;
+        reopened: StaffShapes;
         expired: { approval: string; checkout: string; payment: string; other: string };
+        message_lost: { system: string };
         customer_erased: string;
         customer_exported: string;
         unknown: string;
@@ -225,7 +245,9 @@ export type HomeStrings = {
             rescheduled: { customer: string; user: string; removed: string; support: string; support_removed: string; system: string };
             completed: StaffShapes;
             no_show: StaffShapes;
+            reopened: StaffShapes;
             expired: { approval: string; checkout: string; payment: string; other: string };
+            message_lost: { system: string };
             unknown: string;
         };
     };
@@ -335,7 +357,8 @@ export type ShiftsStrings = {
         not_saved: string;
     };
     validation: { cadence: string; starts_on: string; ends_on: string; day_list: string; day_times: string; day_order: string; day_overlap: string };
-    flashes: { pattern_saved: string; day_saved: string; day_reset: string };
+    flashes: { pattern_saved: string; day_saved: string; day_reset: string; hours_cancelled: string };
+    refusals: { outside_hours: string; outside_changed: string };
 };
 
 /**
@@ -385,6 +408,7 @@ export type CalendarStrings = {
         scheduled: string;
         all: string;
         me: string;
+        inactive: string;
         picked: string;
     };
     legend: {
@@ -399,7 +423,7 @@ export type CalendarStrings = {
         gap: string;
         hint: string;
     };
-    badges: { pending: string; payment: string; closure: string; noted: string };
+    badges: { pending: string; payment: string; closure: string; outside: string; noted: string };
     grid: {
         block: string;
         block_erased: string;
@@ -415,6 +439,7 @@ export type CalendarStrings = {
     };
     day: {
         other_bookings: string;
+        inactive: string;
         not_working: string;
         no_hours_ahead: string;
         next_working: string;
@@ -443,13 +468,14 @@ export type CalendarStrings = {
     validation: { colour_by: string };
 };
 
-/** The five actions the dialog's bar knows by name, each a key of a group of the bookings section. */
+/** The six actions the dialog's bar knows by name, each a key of a group of the bookings section. */
 type BookingActionWords = {
     approve: string;
     reject: string;
     cancel: string;
     complete: string;
     no_show: string;
+    reopen: string;
 };
 
 /**
@@ -464,6 +490,8 @@ export type BookingsStrings = {
         list_error: string;
         close_error: string;
         empty: string;
+        none: string;
+        show_all: string;
     };
     table: {
         title: string;
@@ -522,6 +550,9 @@ export type BookingsStrings = {
         group_marked: string;
         loading: string;
         none: string;
+        none_today: string;
+        next: string;
+        beyond: string;
         unreadable: string;
         save: string;
         save_why: string;
@@ -530,6 +561,7 @@ export type BookingsStrings = {
         confirm: {
             title: string;
             from_to: string;
+            same_time: string;
             member: string;
             member_unnamed: string;
             hours: string;
@@ -596,6 +628,7 @@ export type BookingsStrings = {
             channel: string;
             note: string;
         };
+        blocked_phone: string;
         items: {
             title: string;
             service: string;
@@ -618,9 +651,11 @@ export type BookingsStrings = {
             rejected: string;
             completed: string;
             no_show: string;
+            reopened: string;
             rescheduled: string;
             customer_erased: string;
             customer_exported: string;
+            message_lost: string;
         };
         facts: {
             status_from: string;
@@ -634,10 +669,12 @@ export type BookingsStrings = {
             overridden: string;
             customer_told: string;
             paid: string;
+            message_key: string;
         };
         values: { staff_changed: string; staff_changed_from_removed: string; staff_changed_to_removed: string; staff_changed_removed: string; hours: string; closure: string; yes: string; no: string };
         actors: { customer: string; system: string; job: string };
         holds: { checkout: string; approval: string; payment: string };
+        messages: { acknowledged: string; confirmed: string; approved: string; rejected: string; cancelled: string; moved: string; reminder: string; request_expired: string; thank_you: string };
     };
     validation: { reason_text: string };
     flashes: {
@@ -646,6 +683,7 @@ export type BookingsStrings = {
         cancelled: string;
         completed: string;
         no_show: string;
+        reopened: string;
         moved: string;
     };
 };
@@ -688,7 +726,28 @@ export type WizardStrings = {
     time_hint: string;
     source_note: string;
     joined: string;
-    fields: { name: string; email: string; phone: string };
+    fields: { name: string; phone: string; email: string };
+    find: { use: string; label: string; help: string; none: string; error: string; last_visit: string };
+    details: string;
+    picked: string;
+    unpick: string;
+    no_email: string;
+    same: { phone_title: string; email_title: string; help: string; other: string; other_help: string; is: string; is_help: string };
+    phone_short: string;
+    done: {
+        title: string;
+        say_title: string;
+        say: string;
+        say_staff: string;
+        message: string;
+        written: string;
+        no_email: string;
+        copy: string;
+        copied: string;
+        copy_failed: string;
+        another: string;
+        close: string;
+    };
     create_failed: string;
     refused_segment: string;
     refused_segment_service: string;
@@ -703,6 +762,8 @@ export type WizardStrings = {
  */
 export type CustomersStrings = {
     page: {
+        new: string;
+        import: string;
         title: string;
         search: string;
         hint_contact: string;
@@ -724,11 +785,168 @@ export type CustomersStrings = {
         also_booked_as: string;
         no_visit: string;
         blocked: string;
+        no_email: string;
+        no_booking: string;
     };
     csv: { download: string; downloading: string; download_error: string; searched: string; also_booked_as: string; yes: string; no: string };
-    customer: { breadcrumb: string; bookings_error: string; bookings_empty: string; book_now: string; leave_error: string };
+    customer: { breadcrumb: string; bookings_error: string; bookings_empty: string; no_bookings: string; book_now: string; leave_error: string };
     tiles: { title: string; upcoming: string; completed: string; no_shows: string; cancelled: string; last_visit: string; spent: string; spent_none: string; book_now_help: string };
     profile: { title: string; tags: string; tags_help: string; birthday: string; language: string; not_recorded: string; greek: string; english: string; save: string; saving: string; error: string };
+    contact: {
+        title: string;
+        new_title: string;
+        name: string;
+        phone: string;
+        email: string;
+        email_help: string;
+        save: string;
+        saving: string;
+        add: string;
+        adding: string;
+        cancel: string;
+        alike_title: string;
+        alike: string;
+        alike_new: string;
+        phone_short: string;
+        alike_kept: string;
+        error: string;
+    };
+    merge: {
+        open: string;
+        title: string;
+        search: string;
+        help: string;
+        none: string;
+        search_error: string;
+        picked: string;
+        change: string;
+        details: string;
+        no_contact: string;
+        what: string;
+        blocked: string;
+        undone: string;
+        confirm: string;
+        merging: string;
+        cancel: string;
+        error: string;
+        note: string;
+        note_with: string;
+    };
+    import: {
+        title: string;
+        steps: {
+            label: string;
+            file: string;
+            columns: string;
+            check: string;
+            done: string;
+        };
+        file: {
+            drop: string;
+            limit: string;
+            choose: string;
+            reading: string;
+            blank_title: string;
+            blank_help: string;
+            blank: string;
+            blank_name: string;
+            from_title: string;
+            from_help: string;
+            error: string;
+        };
+        recent: {
+            title: string;
+            line: string;
+            when: string;
+        };
+        columns: {
+            known: string;
+            unknown: string;
+            heading: string;
+            titles: string;
+            column: string;
+            example: string;
+            as: string;
+            numbered: string;
+            choose: string;
+            name: string;
+            surname: string;
+            phone: string;
+            email: string;
+            note: string;
+            skip: string;
+            name_needed: string;
+            consent: string;
+            consent_help: string;
+            consent_needed: string;
+            back: string;
+            check: string;
+            checking: string;
+        };
+        check: {
+            counts: string;
+            ready: string;
+            duplicates: string;
+            errors: string;
+            duplicates_title: string;
+            duplicates_help: string;
+            has_phone: string;
+            has_email: string;
+            line_phone: string;
+            line_email: string;
+            decision: string;
+            same: string;
+            two: string;
+            leave: string;
+            errors_title: string;
+            errors_help: string;
+            line: string;
+            line_name: string;
+            name_missing: string;
+            name_long: string;
+            phone: string;
+            email: string;
+            note_long: string;
+            fix: string;
+            more: string;
+            download: string;
+            download_name: string;
+            reason: string;
+            bring: string;
+            bringing: string;
+            none: string;
+            sum: string;
+            out: string;
+            error: string;
+            bring_error: string;
+        };
+        done: {
+            title: string;
+            added: string;
+            matched: string;
+            next: string;
+            list: string;
+            undo: string;
+            undo_label: string;
+            undoing: string;
+            undo_until: string;
+            undo_title: string;
+            undo_body: string;
+            undo_error: string;
+        };
+        refusals: {
+            missing: string;
+            size: string;
+            type: string;
+            old_excel: string;
+            broken: string;
+            empty: string;
+            too_many: string;
+            stale: string;
+            consent: string;
+            undo_gone: string;
+        };
+    };
     notes: {
         title: string;
         new: string;
@@ -756,6 +974,7 @@ export type CustomersStrings = {
         block: string;
         confirm_title: string;
         confirm_body: string;
+        upcoming: string;
         confirm: string;
         blocking: string;
         pending: string;
@@ -778,9 +997,9 @@ export type CustomersStrings = {
         close: string;
     };
     wizard: WizardStrings;
-    validation: { tags: string; birthday: string; language: string; note: string; reason: string };
-    refusals: { live: string };
-    flashes: { erased: string; booked: string; profile_saved: string; note_added: string; note_removed: string; blocked: string; unblocked: string };
+    validation: { tags: string; birthday: string; language: string; note: string; reason: string; merge: string };
+    refusals: { unknown: string; live: string; merge_gone: string };
+    flashes: { added: string; contact_saved: string; merged: string; erased: string; import_undone: string; import_undone_kept: string; booked: string; profile_saved: string; note_added: string; note_removed: string; blocked: string; unblocked: string };
 };
 
 /**
@@ -819,6 +1038,7 @@ export type ServicesStrings = {
         minutes_gap: string;
         online: string;
         not_online: string;
+        nobody: string;
     };
     modes: { free: string; online: string; onsite: string };
     timeouts: { expire: string; auto_approve: string };
@@ -866,7 +1086,7 @@ export type ServicesStrings = {
         needs_name: string;
     };
     staff: { title: string; ticked: string; inactive: string; window: string; no_hours: string; read_only: string; edit_hours: string; see_hours: string };
-    danger: { title: string; delete: string; deleting: string; deactivate: string; deactivating: string };
+    danger: { title: string; delete: string; deleting: string; deactivate: string; deactivating: string; ask: string; warning: string; pending: string };
     validation: {
         name: string;
         description: string;
@@ -950,6 +1170,7 @@ export type StaffStrings = {
         hours_this_week: string;
         hours_weekly_closed: string;
         hours_this_week_closed: string;
+        business: string;
         closed_window: string;
     };
     figure: string;
@@ -962,6 +1183,7 @@ export type StaffStrings = {
     statuses: {
         active: string;
         inactive: string;
+        aside: string;
     };
     form: {
         breadcrumb: string;
@@ -978,6 +1200,10 @@ export type StaffStrings = {
         status: string;
         online: string;
         online_help: string;
+        implicit_aside: string;
+        first: string;
+        me_ask: string;
+        me_add: string;
         implicit_online_help: string;
         title: string;
         title_help: string;
@@ -998,6 +1224,9 @@ export type StaffStrings = {
         deleting: string;
         deactivate: string;
         deactivating: string;
+        ask: string;
+        warning: string;
+        pending: string;
     };
     view: {
         email: string;
@@ -1087,12 +1316,15 @@ export type StaffStrings = {
         referenced: string;
         implicit: string;
         bookings_inside: string;
+        holds_bookings: string;
+        holds_changed: string;
         bookings_changed: string;
     };
     flashes: {
         created: string;
         saved: string;
         deactivated: string;
+        deactivated_cancelled: string;
         reactivated: string;
         deleted: string;
         closure_added: string;
@@ -1127,12 +1359,18 @@ export type SettingsStrings = {
         emails: string;
     };
     general: {
+        business: string;
+        business_help: string;
         currency: string;
         currency_help: string;
         language: string;
         language_help: string;
     };
     booking_page: {
+        domain: string;
+        domain_help: string;
+        look: string;
+        look_help: string;
         theme: string;
         theme_help: string;
         themes: {
@@ -1314,6 +1552,7 @@ type CredentialFieldWords = { label: string; help: string };
  * other key the file holds is typed here and nothing else.
  */
 export type PaymentsStrings = {
+    owner_only: string;
     waits: { connect: string; platform: string; resume: string; test: string; rotate: string; disable: string; enable: string; disconnect: string };
     degrade: string;
     cash: string;
@@ -1387,12 +1626,15 @@ export type BillingStrings = {
         unreadable: string;
     };
     change: { add: string; remove: string; add_line: string; remove_line: string; busy: string; staff_link: string };
-    checkout: { choose_plan: string; subscribe: string; subscribe_again: string; continue: string; on_its_way: string; busy: string; plans: string; option: string; choose: string };
+    checkout: { first_charge: string; invoice_details: string; choose_plan: string; subscribe: string; subscribe_again: string; continue: string; on_its_way: string; busy: string; plans: string; option: string; choose: string };
     payment: { title: string; sentence: string; button: string; busy: string };
     danger: {
         title: string;
         export: { button: string; what: string; busy: string; failed: string };
-        close: { button: string; what: string; title: string; when: string; keeps: string; pauses: string; billing: string; confirm: string; busy: string; pending: string; failed: string };
+        close: { button: string; what: string; title: string; when: string; keeps: string; pauses: string; billing: string;
+            password: string;
+            password_help: string;
+            password_refused: string; confirm: string; busy: string; pending: string; failed: string };
     };
     closing: { closes: string; way_back: string; way_back_free: string; frozen: string; closed: string };
     validation: { no_plan: string; checkout_plan: string };
@@ -1582,6 +1824,62 @@ export type TeamStrings = {
 };
 
 /**
+ * The Business details screen's section, lang/en/admin/business.php, every key and nothing else.
+ */
+export type BusinessStrings = {
+    page: { title: string; back: string; lead: string };
+    details: { title: string; tax_id: string; tax_id_help: string; legal_name: string; tax_office: string; activity: string; address_line: string; postal_code: string; city: string; invoice_email: string; invoice_email_help: string };
+    state: { waiting: string; found: string; not_found: string; inactive: string };
+    news: { title: string; label: string };
+    save: { save: string; saving: string; wait: string; error: string };
+    validation: { tax_id: string; long: string; invoice_email: string; news: string };
+    flashes: { saved: string; news_on: string; news_off: string };
+};
+
+/**
+ * The Page look screen's section, lang/en/admin/page.php: the title, the layouts, the parts, each
+ * text's fields, the save, and the server's refusals and flash. Every key the file holds is typed
+ * here and nothing else, which the page's test holds to the file.
+ */
+export type PageStrings = {
+    page: { title: string; back: string; lead: string; view: string };
+    designs: { title: string; label: string; help: string; classic: string; classic_help: string; photo: string; photo_help: string; side: string; side_help: string; booking: string; booking_help: string; google: string; google_always: string; google_computer: string; google_never: string; preview: string };
+    parts: { title: string; help: string; menu: string; offer: string; prices: string; team: string; about: string; photos: string; reviews: string; faq: string; hours: string; contact: string; form: string; share: string; share_help: string; card: string; card_help: string; buttons: string; buttons_help: string; form_help: string };
+    texts: { title: string; tagline: string; tagline_help: string };
+    offer: { title: string; name: string; text: string; until: string; until_help: string };
+    reviews: { title: string; help: string; text: string; name: string; add: string; remove: string; remove_of: string };
+    faq: { title: string; help: string; question: string; answer: string; add: string; remove: string; remove_of: string };
+    contact: { title: string; help: string; phone: string; public_email: string; website: string; instagram: string; facebook: string; google_reviews_url: string; tiktok: string; youtube: string; linkedin: string; maps: string; maps_help: string };
+    google: { title: string; help: string; seo_title: string; seo_title_help: string; seo_description: string; seo_description_help: string; sample: string; search_console: string; search_console_help: string };
+    analytics: { title: string; label: string; help: string };
+    terms: { title: string; label: string; help: string };
+    save: { save: string; saving: string; wait: string; error: string };
+    validation: { design: string; parts: string; long: string; offer_title: string; offer_until: string; review: string; reviews: string; question: string; faq: string; search_console: string; analytics: string; tiktok: string; youtube: string; linkedin: string; maps: string };
+    flashes: { saved: string };
+};
+
+/**
+ * The Own domain screen's section, lang/en/admin/domain.php: the business's address, the form, where
+ * the domain stands and why, its DNS record, the removal, and the server's refusals and flashes.
+ */
+export type DomainStrings = {
+    page: { title: string; back: string; lead: string };
+    address: { title: string; help: string };
+    offer: { title: string; body: string; short: string; action: string; close: string; example: string };
+    off: { title: string; what: string; next: string; stopped: string; inactive: string };
+    billing: { title: string; keeps: string; details: string; active: string; grace: string; open: string; unpaid: string; ended: string; cancel: string; owner: string; buy: string; continue: string; manage: string; opening: string; wait: string; refusals: { closed: string; running: string; nothing: string; failed: string } };
+    closed: { what: string; next: string };
+    form: { title: string; price: string; label: string; help: string; site: string; connect: string; connecting: string; wait: string };
+    status: { title: string; live: string; pending: string; failing: string; checked: string; open: string; check: string; checking: string; check_wait: string };
+    problems: { record: string; certificate: string; forbidden: string; refused: string; unreachable: string; unknown: string };
+    record: { title: string; help: string; type: string; name: string; target: string; copy_target: string; cloudflare: string; bare: string; share: string; instructions: string; copied: string; copy_failed: string };
+    remove: { title: string; help: string; button: string; ask: string; warning: string; removing: string; wait: string };
+    validation: { host: string };
+    refusals: { closed: string; not_bought: string; holds_one: string; taken: string };
+    flashes: { added: string; live: string; checked: string; failing: string; removed: string };
+};
+
+/**
  * auth.user: a signed-in user's id, name and role, or for support acting in a session no id, the
  * operator named as "Support (name)" in the page's language and the role "support". The client
  * reads permissions, never the role. language is the language the page is answered in, en or el:
@@ -1627,9 +1925,16 @@ export type SignupStrings = {
     form: {
         title: string;
         heading: string;
+        business_group: string;
+        owner_group: string;
+        more: string;
         slug: string;
         slug_example: string;
+        slug_final: string;
         name: string;
+        tax_id: string;
+        tax_id_help: string;
+        tax_id_check: string;
         category: string;
         category_placeholder: string;
         timezone: string;
@@ -1639,10 +1944,12 @@ export type SignupStrings = {
         owner_name: string;
         owner_email: string;
         password: string;
+        password_help: string;
         /**
          * The terms box's sentence, its link texts between <terms> and <privacy>.
          */
         terms: string;
+        marketing: string;
         check: string;
         submit: string;
         submitting: string;

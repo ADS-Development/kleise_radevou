@@ -52,13 +52,13 @@ it('ends that operator\'s console session at its next request and no other opera
     addOperator();
     addOperator('sam@inbox.example', 'the other password', 'Sam Operator');
 
-    $this->post(consoleUrl('/login'), ['email' => 'sam@inbox.example', 'password' => 'the other password'])->assertRedirect(consoleUrl('/'));
+    signInAtConsole($this, 'sam@inbox.example', 'the other password')->assertRedirect(consoleUrl('/'));
     setOperatorPassword(['--email' => 'pat@inbox.example', '--password' => 'a fresh long password']);
 
     $this->get(consoleUrl('/'))->assertOk();
 
     $this->post(consoleUrl('/logout'));
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'a fresh long password'])->assertRedirect(consoleUrl('/'));
+    signInAtConsole($this, 'pat@inbox.example', 'a fresh long password')->assertRedirect(consoleUrl('/'));
     $this->get(consoleUrl('/'))->assertOk();
 
     setOperatorPassword(['--email' => 'pat@inbox.example', '--password' => 'another fresh password']);
@@ -74,11 +74,11 @@ it('lets the new password through the door and refuses the old one', function ()
     addOperator();
     setOperatorPassword(['--email' => 'pat@inbox.example', '--password' => 'a fresh long password']);
 
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')
         ->assertSessionHasErrors(['email']);
     $this->assertGuest('console');
 
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'a fresh long password'])
+    signInAtConsole($this, 'pat@inbox.example', 'a fresh long password')
         ->assertRedirect(consoleUrl('/'));
     $this->assertAuthenticated('console');
 });

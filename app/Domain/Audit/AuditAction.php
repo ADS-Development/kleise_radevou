@@ -8,8 +8,8 @@ namespace App\Domain\Audit;
  * What the row records. One case per transition that writes a trail, and the value is what the
  * action column holds: a hold taken, a hold the reap of the write protocol's step 4 let go, a
  * hold settled by the customer, a booking given up, a checkout hold handed back mid-flow, the
- * owner's two answers to an approval request, the two ways an appointment ends, and a booking
- * moved to another time.
+ * owner's two answers to an approval request, the two ways an appointment ends, either of
+ * them taken back, and a booking moved to another time.
  *
  * Cancelled and Released land on the same status and are still two actions, because the trail
  * is an account of what was done and not a second copy of the status column: a customer leaving
@@ -54,9 +54,14 @@ enum AuditAction: string
 
     case NoShow = 'no_show';
 
+    case Reopened = 'reopened';
+
     case Rescheduled = 'rescheduled';
 
     case CustomerErased = 'customer_erased';
 
     case CustomerExported = 'customer_exported';
+
+    /** A message to the customer about the booking was refused at every try, so they never got it. */
+    case MessageLost = 'message_lost';
 }

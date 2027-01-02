@@ -61,7 +61,8 @@ it('loads the one booking bundle by the URL the snippet names, as a classic asyn
     provisionTenant('acme');
 
     $document = documentOf($this->get(hostedPage('acme'))->assertOk());
-    $scripts = (new DOMXPath($document))->query('//script[@src]');
+    // The share button's own module aside, which ShopPageTest reads.
+    $scripts = (new DOMXPath($document))->query('//script[@src][not(@type="module")]');
 
     expect($scripts)->toBeInstanceOf(DOMNodeList::class)->toHaveCount(1);
 

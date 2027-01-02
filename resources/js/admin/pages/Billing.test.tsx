@@ -388,7 +388,7 @@ describe('the way back from canceled', () => {
         notice: { kind: 'warning', sentence: 'canceled-sentence-token', paused: 'paused-token' },
         change: null,
         unavailable: 'ended-token',
-        resubscribe: { label: 'subscribe-again-token', pending: null, plan: 'staff', choice: null },
+        resubscribe: { label: 'subscribe-again-token', pending: null, notes: ['first-charge-token', 'invoice-details-token'], plan: 'staff', choice: null },
     };
 
     it('offers the control beside the ended sentence with no pending sentence, the portal still offered', () => {
@@ -400,6 +400,15 @@ describe('the way back from canceled', () => {
         expect(document.querySelector('.admin-billing__portal')).not.toBeNull();
     });
 
+    it('spells the server\'s notes above the control, in the server\'s order', () => {
+        render(CANCELED, { state: 'canceled' });
+
+        const notes = [...document.querySelectorAll('.admin-billing__note')];
+
+        expect(notes.map((note) => note.textContent)).toEqual(['first-charge-token', 'invoice-details-token']);
+        expect((notes[1]?.compareDocumentPosition(button('.admin-billing__resubscribe')) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    });
+
     it('holds the one checkout button to the notice and lets its label wrap below the desktop breakpoint, where the words it shows while its press is sent are wider than a phone\'s notice in a language of longer words', () => {
         render(CANCELED, { state: 'canceled' });
 
@@ -407,7 +416,7 @@ describe('the way back from canceled', () => {
     });
 
     it('adds the on-its-way sentence and the server\'s Continue label while a checkout is open', () => {
-        render({ ...CANCELED, resubscribe: { label: 'continue-token', pending: 'on-its-way-token', plan: 'staff', choice: null } }, { state: 'canceled' });
+        render({ ...CANCELED, resubscribe: { label: 'continue-token', pending: 'on-its-way-token', notes: ['first-charge-token', 'invoice-details-token'], plan: 'staff', choice: null } }, { state: 'canceled' });
 
         expect(text('.admin-billing__pending')).toBe('on-its-way-token');
         expect(text('.admin-billing__resubscribe')).toBe('continue-token');
@@ -471,7 +480,7 @@ const TRIAL: BillingProps = {
     unavailable: null,
     portal: false,
     vat: null,
-    resubscribe: { label: 'choose-plan-token', pending: null, plan: null, choice: CHOICE },
+    resubscribe: { label: 'choose-plan-token', pending: null, notes: ['first-charge-token', 'invoice-details-token'], plan: null, choice: CHOICE },
 };
 
 const TRIAL_ENDS = { state: 'trial', trial_ends_at: '2026-10-15T09:00:00+00:00' };
@@ -580,7 +589,7 @@ describe('a trial', () => {
     });
 
     it('disables the floor with the refusal\'s sentence beside it while the roster refuses it, the other plan still chosen', () => {
-        render({ ...TRIAL, resubscribe: { label: 'choose-plan-token', pending: null, plan: null, choice: REFUSED } }, TRIAL_ENDS);
+        render({ ...TRIAL, resubscribe: { label: 'choose-plan-token', pending: null, notes: ['first-charge-token', 'invoice-details-token'], plan: null, choice: REFUSED } }, TRIAL_ENDS);
         press(button('.admin-billing__resubscribe'));
 
         const floor = button('[data-plan="floor"] .admin-billing__option-button');
@@ -599,7 +608,7 @@ describe('a trial', () => {
     });
 
     it('reads Continue to checkout under the on-its-way sentence while a checkout is open, the choice still offered and the press posting the plan chosen', () => {
-        render({ ...TRIAL, resubscribe: { label: 'continue-token', pending: 'on-its-way-token', plan: null, choice: CHOICE } }, TRIAL_ENDS);
+        render({ ...TRIAL, resubscribe: { label: 'continue-token', pending: 'on-its-way-token', notes: ['first-charge-token', 'invoice-details-token'], plan: null, choice: CHOICE } }, TRIAL_ENDS);
 
         expect(text('.admin-billing__pending')).toBe('on-its-way-token');
         expect(text('.admin-billing__resubscribe')).toBe('continue-token');
@@ -619,7 +628,7 @@ describe('a trial that ended unpaid', () => {
                 notice: { kind: 'warning', sentence: 'trial-ended-sentence-token', paused: 'paused-token' },
                 plan: null,
                 unavailable: 'unavailable-token',
-                resubscribe: { label: 'subscribe-token', pending: null, plan: null, choice: CHOICE },
+                resubscribe: { label: 'subscribe-token', pending: null, notes: ['first-charge-token', 'invoice-details-token'], plan: null, choice: CHOICE },
             },
             { state: 'canceled', trial_ends_at: '2026-10-01T09:00:00+00:00' },
         );
@@ -643,7 +652,7 @@ describe('the way back with nothing it could post', () => {
                 ...ACTIVE,
                 notice: { kind: 'warning', sentence: 'canceled-sentence-token', paused: 'paused-token' },
                 change: null,
-                resubscribe: { label: 'subscribe-again-token', pending: null, plan: null, choice: REFUSED },
+                resubscribe: { label: 'subscribe-again-token', pending: null, notes: ['first-charge-token', 'invoice-details-token'], plan: null, choice: REFUSED },
             },
             { state: 'canceled' },
         );
@@ -671,7 +680,7 @@ describe('a closing account', () => {
                 notice: { kind: 'warning', sentence: CLOSING, paused: 'paused-token' },
                 change: null,
                 unavailable: 'ended-token',
-                resubscribe: { label: 'subscribe-again-token', pending: null, plan: null, choice: CHOICE },
+                resubscribe: { label: 'subscribe-again-token', pending: null, notes: ['first-charge-token', 'invoice-details-token'], plan: null, choice: CHOICE },
             },
             { state: 'canceled' },
         );
@@ -749,8 +758,8 @@ describe('the cards', () => {
         const ended = { ...ACTIVE, notice: { kind: 'warning', sentence: 'canceled-sentence-token', paused: 'paused-token' }, change: null, unavailable: 'ended-token' } as const;
         const states: [BillingProps, Record<string, string>][] = [
             [TRIAL, TRIAL_ENDS],
-            [{ ...ended, resubscribe: { label: 'subscribe-again-token', pending: null, plan: null, choice: CHOICE } }, { state: 'canceled' }],
-            [{ ...ended, resubscribe: { label: 'subscribe-again-token', pending: null, plan: 'floor', choice: null } }, { state: 'canceled' }],
+            [{ ...ended, resubscribe: { label: 'subscribe-again-token', pending: null, notes: ['first-charge-token', 'invoice-details-token'], plan: null, choice: CHOICE } }, { state: 'canceled' }],
+            [{ ...ended, resubscribe: { label: 'subscribe-again-token', pending: null, notes: ['first-charge-token', 'invoice-details-token'], plan: 'floor', choice: null } }, { state: 'canceled' }],
         ];
 
         for (const [billing, subscription] of states) {
@@ -836,7 +845,7 @@ describe('the cards', () => {
     });
 
     it('keeps grace, the paused paragraph and a checkout on its way as lines of the one state notice', () => {
-        render({ ...ACTIVE, notice: { kind: 'warning', sentence: 'grace-sentence-token', paused: 'after-grace-token' }, resubscribe: { label: 'continue-token', pending: 'on-its-way-token', plan: 'staff', choice: null } }, { state: 'grace', grace_ends_at: '2026-10-06T22:30:00+00:00' });
+        render({ ...ACTIVE, notice: { kind: 'warning', sentence: 'grace-sentence-token', paused: 'after-grace-token' }, resubscribe: { label: 'continue-token', pending: 'on-its-way-token', notes: ['first-charge-token', 'invoice-details-token'], plan: 'staff', choice: null } }, { state: 'grace', grace_ends_at: '2026-10-06T22:30:00+00:00' });
 
         expect(document.querySelectorAll('.admin-notice')).toHaveLength(1);
 

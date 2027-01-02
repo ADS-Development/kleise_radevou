@@ -29,13 +29,15 @@ return [
     ],
 
     // The signup's verification link: the business and its address, the link, what it does and for
-    // how long, the trial it starts, and what to do if the reader did not sign up. The window is a
+    // how long, the trial it starts or that the account is free, and what to do if the reader did not sign up. The window is a
     // choice by the link's hours and the trial by its days, each :count from the code's constant.
     'verification' => [
         'subject' => 'Confirm your email to set up your booking page',
         'confirm' => 'Confirm your email to set up :business at :address. Open this link:',
         'window' => '{1} Open it within an hour. Once your business is set up, the same link opens your sign-in page.|[2,*] Open it within :count hours. Once your business is set up, the same link opens your sign-in page.',
         'trial' => '{1} Your one-day trial starts when the link is opened, and no card is needed.|[2,*] Your :count-day trial starts when the link is opened, and no card is needed.',
+        // In place of trial while the plans are not sold, billing.plans_sold.
+        'free' => 'Your account is free, with every feature and as many staff members as you like. No card is needed.',
         'ignore' => 'If you did not sign up, ignore this email and nothing is set up.',
         'reason' => 'You received this email because this address was used to sign up at :name.',
     ],
@@ -78,7 +80,7 @@ return [
     'closing' => [
         'subject' => '{1} Your account closes in one day|[2,*] Your account closes in :count days',
         'ended' => 'The free trial for :business ended on :end and no plan was chosen, so the account is now closing.',
-        'set' => 'The account for :business was set to close from its settings on :at, so it is now closing and nothing more will be charged for it.',
+        'set' => 'The account for :business was set to close from its settings by :by on :at, so it is now closing and nothing more will be charged for it.',
         'console' => 'We set the account for :business on :name to close. The close started on :at, so the account is now closing and nothing more will be charged for it.',
         'lapsed' => 'The subscription for :business ended on :end, at the close of its last billing period, and no plan has been chosen since, so the account is now closing.',
         'lapsed_unrecorded' => 'The subscription for :business ended with no billing period on record, and no plan has been chosen since, so the account is now closing.',
@@ -102,6 +104,21 @@ return [
         'what_pauses' => 'Until the pause ends, your booking page and your admin show that booking is paused, and customers cannot book, cancel or reschedule online.',
         'what_keeps' => 'Messages about bookings already made, reminders among them, keep going to your customers, and we will email you when the pause ends.',
         'zone' => 'Times are in :zone, the clock you keep.',
+        'reason' => 'You received this email because you own :business, an account at :name.',
+    ],
+
+    // The own domain's two notices: it opens the booking page now, or it stopped and the page is at
+    // its other address, each with what to do next. :domain is the address as a person reads it.
+    'domain_ready' => [
+        'subject' => 'Your domain is connected: :domain',
+        'what' => 'The booking page of :business now opens on your own domain:',
+        'next' => 'Your previous address still works and leads there, so you need not change any links you have already shared.',
+        'reason' => 'You received this email because you own :business, an account at :name.',
+    ],
+    'domain_stopped' => [
+        'subject' => 'Your domain has stopped opening your page: :domain',
+        'what' => 'The domain :domain no longer opens the booking page of :business. Your customers can keep booking here:',
+        'next' => 'See what is missing and how to fix it on this page. Once it is fixed, the domain opens your page again on its own.',
         'reason' => 'You received this email because you own :business, an account at :name.',
     ],
 
@@ -148,6 +165,8 @@ return [
     'welcome' => [
         'subject' => 'Welcome to :name: :business is set up',
         'ready' => ':business is set up. Your free trial runs until :end, with every feature included and no card needed.',
+        // In place of ready for an account with no end.
+        'ready_free' => ':business is set up. Your account is free, with every feature and as many staff members as you like.',
         'sign_in' => 'Sign in to your admin here:',
         'page' => 'Your booking page, the address to give your customers:',
         'steps' => 'Three steps to get started:',
@@ -169,5 +188,17 @@ return [
         'about' => 'Subject: :subject',
         'open' => 'Open the ticket in your admin to read the whole thread and answer:',
         'reason' => 'You received this email because you wrote in this help ticket of :business at :name.',
+    ],
+
+    // A message a visitor sent through a business's contact form, to the business: who wrote and how
+    // to answer them, the message itself as its own paragraph, and how to reply, by an address or not.
+    'shop_message' => [
+        'subject' => 'A new message from your page',
+        'arrived' => 'A visitor sent a message from the page of :business.',
+        'from' => 'Name: :visitor',
+        'contact' => 'Phone or email: :contact',
+        'reply' => 'To answer, reply to this email.',
+        'answer' => 'To answer, use the details the visitor gave. Do not reply to this email.',
+        'reason' => 'You received this email because the contact form is on for the page of :business.',
     ],
 ];

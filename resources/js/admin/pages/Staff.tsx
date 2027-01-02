@@ -16,10 +16,11 @@ import { useShell } from '@/lib/strings';
 import { type Failure, owningFailure as owning } from '@/lib/visits';
 import { ImageSlot, type ImageSlotWords } from '@/settings/ImageSlot';
 import { useColourByWrite } from '@/calendar/colour-by';
-import { bookingsWordsOf } from '@/bookings/words';
+import { BookingsProvider, bookingsWordsOf } from '@/bookings/words';
 import { SearchField } from '@/components/ui/search-field';
 import type { StaffColour } from '@/lib/hue';
 import { closurePath, type ClosureWho } from '@/staff/BlackoutsCard';
+import { ChangeDialog, useClosureAdd } from '@/staff/BookingsInside';
 import { Closures } from '@/staff/Closures';
 import { ColoursCard } from '@/staff/ColoursCard';
 import { FeatureGone } from '@/shell/NarrowedBanner';
@@ -196,13 +197,22 @@ export default function Staff() {
 
     const create = (form: Form) => visit('save', plainly(words.text(SAVE_ERROR)), () => undefined, (options) => router.post(LIST, patchOf(form, false), options));
 
-    const update = (row: StaffMember) => (form: Form) =>
+    // A save that deactivates a member with bookings is refused with them, and the dialog over the
+    // page asks what becomes of them and saves again with the answer.
+    const leaving = useClosureAdd((failure) => toasts.push('error', failure.sentence ?? words.text(SAVE_ERROR)), 'deactivation');
+
+    const update = (row: StaffMember) => (form: Form) => {
+        const path = `${LIST}/${row.id}`;
+        const body = patchOf(form, row.is_implicit);
+        const landed = () => setSeed((count) => count + 1);
+
         visit(
             'save',
-            plainly(words.text(SAVE_ERROR)),
-            () => setSeed((count) => count + 1),
-            (options) => router.put(`${LIST}/${row.id}`, patchOf(form, row.is_implicit), options),
+            (failure, carried) => (leaving.take(failure, carried, { method: 'put', path, body, onAdded: landed }) ? null : (failure.sentence ?? words.text(SAVE_ERROR))),
+            landed,
+            (options) => router.put(path, body, options),
         );
+    };
 
     const photo = (row: StaffMember) => photoSlot(row, write, photoUploads, () => setPhotoUploads((count) => count + 1), words);
 
@@ -299,7 +309,7 @@ export default function Staff() {
                             </Card>
                         }
                     >
-                        <StaffTable rows={rows} clock={clock} onSelect={(selected) => go(`${LIST}/${selected}`)} />
+                        <StaffTable rows={rows} aside={hasTeam(props.staff)} clock={clock} onSelect={(selected) => go(`${LIST}/${selected}`)} />
                     </SettledList>
                     {closures()}
                     {colours && <Colours colourBy={props.settings.colour_by} members={props.staff.filter((member) => !member.is_implicit && member.status === 'active')} words={words} />}
@@ -328,6 +338,8 @@ export default function Staff() {
                             <Editor
                                 key="new"
                                 row={null}
+                                members={props.staff}
+                                viewer={props.auth.user?.id ?? null}
                                 initial={blankForm()}
                                 users={props.users}
                                 services={props.services}
@@ -352,6 +364,8 @@ export default function Staff() {
                             <Editor
                                 key={`${row.id}:${seed}`}
                                 row={row}
+                                members={props.staff}
+                                viewer={props.auth.user?.id ?? null}
                                 initial={formOf(row)}
                                 users={props.users}
                                 services={props.services}
@@ -377,12 +391,15 @@ export default function Staff() {
                                         bookings={bookings}
                                     />
                                 }
-                                danger={<RowDanger row={row} onDeactivated={() => go(LIST)} />}
+                                danger={<RowDanger row={row} onDeactivated={() => go(LIST)} onHolding={leaving.take} />}
                                 copyLink={copyLinkOf(props.links, row.id, props.permissions)}
                             />
                         )
                     }
                 </ListDetail>
+                <BookingsProvider words={bookings}>
+                    <ChangeDialog asking={leaving} change="deactivation" clock={clock} weekStart={props.settings.week_start} />
+                </BookingsProvider>
             </div>
         </StaffProvider>
     );
@@ -414,6 +431,8 @@ function photoSlot(row: StaffMember, write: OneWrite<Action>, uploads: number, o
 
 type EditorProps = {
     row: StaffMember | null;
+    members: readonly StaffMember[];
+    viewer: number | null;
     initial: Form;
     users: readonly TenantUser[];
     services: readonly CatalogService[];
@@ -429,12 +448,17 @@ type EditorProps = {
     copyLink: ReactNode;
 };
 
+/** Whether any member is active, beside whom the business's own row takes no bookings. */
+function hasTeam(members: readonly StaffMember[]): boolean {
+    return members.some((member) => !member.is_implicit && member.status === 'active');
+}
+
 /**
  * The form's edits, seeded once from the row and kept until the page's own landed save rekeys it.
  * The implicit member stands for the business and has no face, title or bio, so its page carries
  * no photo and the form renders neither field.
  */
-function Editor({ row, initial, users, services, clock, busy, wait, photo, photoLimit, onSave, onBack, exceptions, danger, copyLink }: EditorProps) {
+function Editor({ row, members, viewer, initial, users, services, clock, busy, wait, photo, photoLimit, onSave, onBack, exceptions, danger, copyLink }: EditorProps) {
     const words = useStaff();
     const [form, setForm] = useState<Form>(initial);
 
@@ -444,6 +468,8 @@ function Editor({ row, initial, users, services, clock, busy, wait, photo, photo
             onChange={setForm}
             creating={row === null}
             implicit={row?.is_implicit === true}
+            aside={hasTeam(members)}
+            me={members.some((member) => member.user_id === viewer) ? null : (users.find((user) => user.id === viewer) ?? null)}
             title={row === null ? words.text('page.new') : row.name}
             status={row === null ? null : row.status}
             users={users}
@@ -502,9 +528,10 @@ function Colours({ colourBy, members, words }: { colourBy: SharedProps['settings
 /**
  * The danger zone of one persisted row, mounted under the row's Editor so the referenced
  * notice lives and dies with the row. The remedy patches the status alone and, once landed,
- * leaves for the list. The implicit row offers no delete at all.
+ * leaves for the list; where the member still holds bookings the page's dialog asks about them
+ * first, and a list to hand over keeps the page. The implicit row offers no delete at all.
  */
-function RowDanger({ row, onDeactivated }: { row: StaffMember; onDeactivated: () => void }) {
+function RowDanger({ row, onDeactivated, onHolding }: { row: StaffMember; onDeactivated: () => void; onHolding: ReturnType<typeof useClosureAdd>['take'] }) {
     const toasts = useToasts();
     const shell = useShell();
     const words = useStaff();
@@ -512,7 +539,7 @@ function RowDanger({ row, onDeactivated }: { row: StaffMember; onDeactivated: ()
     const [deactivating, setDeactivating] = useState(false);
     const [conflict, setConflict] = useState<string | null>(null);
 
-    const remove = () => {
+    const remove = (done: () => void) => {
         const owned = owning((failure) => {
             if (failure.status === 409 && failure.code === REFERENCED) {
                 setConflict(failure.sentence ?? words.text(DELETE_ERROR));
@@ -532,17 +559,31 @@ function RowDanger({ row, onDeactivated }: { row: StaffMember; onDeactivated: ()
             },
             onFinish: () => {
                 setDeleting(false);
+                done();
                 owned.onFinish();
             },
         });
     };
 
     const deactivate = () => {
-        const owned = owning((failure) => toasts.push('error', failure.sentence ?? words.text(SAVE_ERROR)), shell);
+        const path = `${LIST}/${row.id}`;
+        const body = { status: 'inactive' };
+        const landed = (toMove: boolean) => {
+            setConflict(null);
+
+            if (!toMove) {
+                onDeactivated();
+            }
+        };
+        const owned = owning((failure, carried) => {
+            if (!onHolding(failure, carried, { method: 'put', path, body, onAdded: landed })) {
+                toasts.push('error', failure.sentence ?? words.text(SAVE_ERROR));
+            }
+        }, shell);
 
         router.put(
-            `${LIST}/${row.id}`,
-            { status: 'inactive' },
+            path,
+            body,
             {
                 preserveState: true,
                 preserveScroll: true,
@@ -550,10 +591,7 @@ function RowDanger({ row, onDeactivated }: { row: StaffMember; onDeactivated: ()
                     setDeactivating(true);
                     owned.onStart();
                 },
-                onSuccess: () => {
-                    setConflict(null);
-                    onDeactivated();
-                },
+                onSuccess: () => landed(false),
                 onFinish: () => {
                     setDeactivating(false);
                     owned.onFinish();
@@ -562,5 +600,5 @@ function RowDanger({ row, onDeactivated }: { row: StaffMember; onDeactivated: ()
         );
     };
 
-    return <StaffDangerZone implicit={row.is_implicit} conflict={conflict} deleting={deleting} deactivating={deactivating} onDelete={remove} onDeactivate={deactivate} />;
+    return <StaffDangerZone name={row.name} implicit={row.is_implicit} conflict={conflict} deleting={deleting} deactivating={deactivating} onDelete={remove} onDeactivate={deactivate} />;
 }

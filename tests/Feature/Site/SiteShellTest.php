@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 
 /*
  * The site's shell: one helper registering a page as two routes, the English one named for the
- * page and the Greek one under /el named el., each declaring public and carrying the locale
+ * page and the Greek one at the root named el., each declaring public and carrying the locale
  * middleware with its language, and running without the session; the layout around the home, its
  * head read from the page's language file, its language switch linking the same page in the
  * other language and labelled in that language, and its nav and footer listing the site's pages
@@ -43,6 +43,22 @@ function siteLinksIn(HTMLDocument $document, string $selector): array
 }
 
 /**
+ * The pages the footer links: every page named but the home, in its three groups, the product's
+ * pages, the verticals and the legal pages, each group in the order named.
+ *
+ * @param  list<string>  $names
+ * @return list<string>
+ */
+function siteFooterPages(array $names): array
+{
+    $product = array_filter($names, fn (string $name): bool => ! in_array($name, [SitePages::HOME, SitePages::VERTICAL, ...SitePages::LEGAL], true));
+    $verticals = array_filter($names, fn (string $name): bool => $name === SitePages::VERTICAL);
+    $legal = array_filter($names, fn (string $name): bool => in_array($name, SitePages::LEGAL, true));
+
+    return [...array_values($product), ...array_values($verticals), ...array_values($legal)];
+}
+
+/**
  * The links the nav or the footer carries to pages in a language, in the order given: each
  * page's address and its label from site.php, a page served once per key under each of its keys
  * in order, labelled under its key.
@@ -66,14 +82,14 @@ function siteLinksTo(array $pages, SiteLanguage $language): array
     return $links;
 }
 
-it('registers the home in both languages through the one helper: site.home at / and el.site.home at /el, each public and setting its locale', function () {
+it('registers the home in both languages through the one helper: site.home at /en and el.site.home at /, each public and setting its locale', function () {
     $english = Route::getRoutes()->getByName('site.home');
     $greek = Route::getRoutes()->getByName('el.site.home');
 
     assert($english instanceof RegisteredRoute && $greek instanceof RegisteredRoute);
 
-    expect($english->uri())->toBe('/')
-        ->and($greek->uri())->toBe('el')
+    expect($english->uri())->toBe('en')
+        ->and($greek->uri())->toBe('/')
         ->and($english->methods())->toBe(['GET', 'HEAD'])
         ->and($greek->methods())->toBe(['GET', 'HEAD'])
         ->and($english->getDomain())->toBe(app(TenantUrls::class)->centralHost())
@@ -112,11 +128,11 @@ it('heads each language\'s home with its file\'s title and meta description, its
     expect($document->title)->toBe(__('home.title', ['name' => siteName()], $language->value))
         ->and($document->querySelector('meta[name="description"]')?->getAttribute('content'))->toBe(__('home.description', ['name' => siteName(), ...siteTrialDays()], $language->value))
         ->and($document->querySelector('link[rel="canonical"]')?->getAttribute('href'))->toBe($urls->central($path))
-        ->and($alternates)->toBe(['en' => $urls->central('/'), 'el' => $urls->central('/el'), 'x-default' => $urls->central('/')])
+        ->and($alternates)->toBe(['en' => $urls->central('/en'), 'el' => $urls->central('/'), 'x-default' => $urls->central('/')])
         ->and($document->querySelector('meta[name="robots"]'))->toBeNull();
 })->with([
-    'English' => ['/', SiteLanguage::English],
-    'Greek' => ['/el', SiteLanguage::Greek],
+    'English' => ['/en', SiteLanguage::English],
+    'Greek' => ['/', SiteLanguage::Greek],
 ]);
 
 it('carries the language switch to the same page in the other language, labelled in that language', function (string $path, string $other, SiteLanguage $language) {
@@ -128,8 +144,8 @@ it('carries the language switch to the same page in the other language, labelled
         ->and($switch?->getAttribute('lang'))->toBe($language->value)
         ->and(trim((string) $switch?->textContent))->toBe(__('site.language', [], $language->value));
 })->with([
-    'from English to Greek' => ['/', '/el', SiteLanguage::Greek],
-    'from Greek to English' => ['/el', '/', SiteLanguage::English],
+    'from English to Greek' => ['/en', '/', SiteLanguage::Greek],
+    'from Greek to English' => ['/', '/en', SiteLanguage::English],
 ]);
 
 it('labels the switch to Greek with the language\'s own name, which is no English word', function () {
@@ -144,8 +160,8 @@ it('links the public name to the home in the page\'s language', function (string
     expect($name?->getAttribute('href'))->toBe($urls->central($home))
         ->and(trim((string) $name?->textContent))->toBe(siteName());
 })->with([
-    'English' => ['/', '/'],
-    'Greek' => ['/el', '/el'],
+    'English' => ['/en', '/en'],
+    'Greek' => ['/', '/'],
 ]);
 
 it('lists in the nav and the footer only the site\'s pages the router holds, so a page registered later is linked with no layout edit', function () {
@@ -154,11 +170,9 @@ it('lists in the nav and the footer only the site\'s pages the router holds, so 
     $linksOn = fn (SiteLanguage $language, string $selector): array => siteLinksIn(siteDocument($this->get($urls->central($language->uri('/')))), $selector);
     $held = $pages->names();
 
-    // The nav: the pages SitePages::NAV names that the router holds, in its order; the footer:
-    // every page but the home, in the order they were registered.
     foreach (SiteLanguage::cases() as $language) {
         expect($linksOn($language, 'header .site-nav'))->toBe(siteLinksTo(array_intersect(SitePages::NAV, $held), $language), $language->value)
-            ->and($linksOn($language, 'footer .site-footer-nav'))->toBe(siteLinksTo(array_diff($held, [SitePages::HOME]), $language), $language->value);
+            ->and($linksOn($language, 'footer .site-footer-nav'))->toBe(siteLinksTo(siteFooterPages($held), $language), $language->value);
     }
 
     // Every nav page no route holds yet, then a page no nav names, registered now. No language
@@ -174,12 +188,12 @@ it('lists in the nav and the footer only the site\'s pages the router holds, so 
 
     foreach (SiteLanguage::cases() as $language) {
         expect($linksOn($language, 'header .site-nav'))->toBe(siteLinksTo(SitePages::NAV, $language), $language->value)
-            ->and($linksOn($language, 'footer .site-footer-nav'))->toBe(siteLinksTo([...array_diff($held, [SitePages::HOME]), ...$later], $language), $language->value);
+            ->and($linksOn($language, 'footer .site-footer-nav'))->toBe(siteLinksTo(siteFooterPages([...$held, ...$later]), $language), $language->value);
     }
 });
 
 it('puts the locale back once the page is answered, so the language is the request\'s alone', function () {
-    $this->get(app(TenantUrls::class)->central('/el'))->assertOk();
+    $this->get(app(TenantUrls::class)->central('/'))->assertOk();
 
     expect(app()->getLocale())->toBe(config('app.locale'));
 });

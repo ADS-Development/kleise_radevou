@@ -34,7 +34,9 @@
  * nothing.
  *
  * validation, flashes and refusals are the server's: the pattern's and the day's refusals, and
- * the three writes' toasts.
+ * the three writes' toasts, flashes.hours_cancelled counting the bookings a save of hours cancelled
+ * with it. refusals are the lines over the bookings a save would leave outside the hours,
+ * refusals.outside_hours counting them; Settings' opening hours answer with the same lines.
  */
 
 return [
@@ -114,17 +116,22 @@ return [
         'not_saved' => 'The pattern could not be saved. Check your connection and try again.',
     ],
     'validation' => [
-        'cadence' => 'Repeats is every week or every 2, 3 or 4 weeks.',
-        'starts_on' => 'Starts on needs a date, such as 2026-11-02.',
-        'ends_on' => 'Ends on needs a date on or after Starts on, or none.',
-        'day_list' => 'Send the day\'s windows as a list, an empty one for not working.',
-        'day_times' => 'Each window needs a start and an end, such as 09:00 and 17:00.',
-        'day_order' => 'Each window must start before it ends.',
-        'day_overlap' => 'Two windows of a day must not overlap.',
+        'cadence' => 'Choose how often it repeats, every 1 to 4 weeks.',
+        'starts_on' => 'Choose a start date.',
+        'ends_on' => 'The end date cannot be before the start date. Leave it empty if it does not end.',
+        'day_list' => 'The hours were not sent correctly. Refresh the page and try again.',
+        'day_times' => 'Enter a start and an end time, such as 09:00 and 17:00.',
+        'day_order' => 'The start time must be before the end time.',
+        'day_overlap' => 'Two windows of the day overlap. Change their times.',
     ],
     'flashes' => [
         'pattern_saved' => 'Pattern saved.',
         'day_saved' => 'Day saved.',
         'day_reset' => 'Day back to the pattern.',
+        'hours_cancelled' => '{1} Hours saved, and :count booking cancelled.|[2,*] Hours saved, and :count bookings cancelled.',
+    ],
+    'refusals' => [
+        'outside_hours' => '{1} :count booking falls outside the new hours. Choose what happens to it.|[2,*] :count bookings fall outside the new hours. Choose what happens to them.',
+        'outside_changed' => 'The bookings outside the new hours changed meanwhile. Here they are as they stand now.',
     ],
 ];

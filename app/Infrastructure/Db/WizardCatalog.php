@@ -36,6 +36,7 @@ final readonly class WizardCatalog
         foreach ($connection->table($schema.'.service_staff as link')
             ->join($schema.'.staff as member', 'member.id', '=', 'link.staff_id')
             ->where('member.status', 'active')
+            ->where(BusinessRow::mayServe($schema, 'member'))
             ->orderBy('member.sort')->orderBy('member.id')
             ->get(['link.service_id', 'link.staff_id'])->all() as $link) {
             if (! is_int($link->service_id) || ! is_int($link->staff_id)) {

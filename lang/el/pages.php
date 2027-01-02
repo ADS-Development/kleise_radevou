@@ -42,13 +42,76 @@ return [
         'website' => 'Ιστότοπος',
         'instagram' => 'Instagram',
         'facebook' => 'Facebook',
+        'tiktok' => 'TikTok',
+        'youtube' => 'YouTube',
+        'linkedin' => 'LinkedIn',
+        'maps' => 'Βρείτε μας στο Google Maps',
         'reviews' => 'Διαβάστε τις κριτικές μας',
         'photo' => 'Φωτογραφία :n από :count',
         'map' => 'Χάρτης με την τοποθεσία μας, ανοίγει τις οδηγίες μετάβασης',
+        // The share button, what it says once the link is copied, and what stands before the link
+        // where the browser cannot copy it; and the button on a row of the price list.
+        'share' => 'Κοινοποίηση',
+        'share_copied' => 'Ο σύνδεσμος αντιγράφηκε.',
+        'share_by_hand' => 'Αντιγράψτε τον σύνδεσμο:',
+        'book_service' => 'Κράτηση',
+        // What the owner may add to the page: the menu's name and its short links, the call button, the price list, an offer's last day, :day spelled in full, the
+        // customers' words, the questions, the terms with their page's title, the description a
+        // search engine shows where the owner wrote none, and the contact form with its refusals.
+        'menu' => 'Ενότητες της σελίδας',
+        'menu_prices' => 'Υπηρεσίες',
+        'menu_team' => 'Ομάδα',
+        'menu_praise' => 'Κριτικές',
+        'menu_faq' => 'Ερωτήσεις',
+        'menu_contact' => 'Επικοινωνία',
+        'call' => 'Καλέστε μας',
+        'prices' => 'Υπηρεσίες και τιμές',
+        'offer_until' => 'Ισχύει έως :day.',
+        'praise' => 'Τι λένε οι πελάτες μας',
+        'faq' => 'Συχνές ερωτήσεις',
+        'terms' => 'Όροι χρήσης',
+        'terms_title' => 'Όροι χρήσης - :business',
+        'description' => 'Κλείστε ραντεβού online: :business.',
+        // The consent banner and the cookie notice of a page that measures its visits with the
+        // business's own Google Analytics, and the footer's way back to the choice.
+        'cookies' => [
+            'title' => 'Τα cookies της σελίδας',
+            'page_title' => 'Τα cookies της σελίδας - :business',
+            'label' => 'Επιλογή για τα cookies',
+            'sentence' => 'Η επιχείρηση :business θέλει να χρησιμοποιεί cookies του Google Analytics, για να μετρά τις επισκέψεις σε αυτή τη σελίδα. Αν δεν τα δεχτείτε, δεν αποθηκεύεται κανένα από αυτά.',
+            'notice' => 'Διαβάστε για τα cookies',
+            'accept' => 'Αποδοχή',
+            'reject' => 'Απόρριψη',
+            'settings' => 'Ρυθμίσεις cookies',
+            'text' => "Αυτή η σελίδα χρησιμοποιεί δύο είδη cookies.\n\nΤα απαραίτητα. Με αυτά λειτουργούν η κράτηση και οι φόρμες, και η σελίδα θυμάται την απάντησή σας για τα cookies. Δεν χρειάζονται συγκατάθεση.\n\nΤου Google Analytics, μόνο αν τα δεχτείτε. Είναι το _ga και ένα που αρχίζει από _ga_. Διαρκούν έως δύο χρόνια και δείχνουν στην επιχείρηση :business πόσοι ανοίγουν τη σελίδα και τι διαβάζουν. Τα στοιχεία αυτά τα επεξεργάζεται η Google. Δεν στέλνουμε στο Google Analytics το όνομα, το τηλέφωνο και το email που γράφετε σε μια κράτηση.\n\nΜπορείτε να αλλάξετε γνώμη όποτε θέλετε, από τις «Ρυθμίσεις cookies» στο κάτω μέρος της σελίδας κρατήσεων. Η απάντησή σας ισχύει για 180 ημέρες.",
+        ],
+        'form' => [
+            'title' => 'Στείλτε μας μήνυμα',
+            'name' => 'Το όνομά σας',
+            'contact' => 'Τηλέφωνο ή email',
+            'message' => 'Το μήνυμά σας',
+            'trap' => 'Αφήστε αυτό το πεδίο κενό',
+            'send' => 'Αποστολή',
+            'sent' => 'Το μήνυμά σας στάλθηκε. Θα επικοινωνήσουμε μαζί σας στα στοιχεία που γράψατε.',
+            'too_many' => 'Το μήνυμα δεν στάλθηκε, γιατί έχουν σταλεί πολλά από τη σύνδεσή σας. Δοκιμάστε ξανά σε μία ώρα ή καλέστε μας.',
+            'errors' => [
+                'name' => 'Γράψτε το όνομά σας.',
+                'contact' => 'Γράψτε ένα τηλέφωνο ή email για να σας απαντήσουμε.',
+                'message' => 'Γράψτε το μήνυμά σας.',
+                'long' => 'Γράψτε έως :max χαρακτήρες.',
+            ],
+        ],
     ],
 
     // The mount element's only child on the hosted page, for a browser that runs no script.
     'noscript' => 'Οι ηλεκτρονικές κρατήσεις χρειάζονται JavaScript. Για να κλείσετε ραντεβού, επικοινωνήστε απευθείας μαζί μας.',
+
+    // What stands in the booking's place when its script did not arrive, and the link that loads the
+    // page again.
+    'lost' => [
+        'text' => 'Η κράτηση δεν φορτώθηκε. Ελέγξτε το ίντερνετ σας και δοκιμάστε ξανά.',
+        'again' => 'Δοκιμάστε ξανά',
+    ],
 
     // The page a My bookings link opens: its title naming the business, the sentence above its
     // one button, read as a choice by the session's length in days, :count that length spelled in
@@ -69,7 +132,7 @@ return [
             'signed_out' => 'Αποσυνδεθήκατε.',
         ],
         'refusals' => [
-            'too_many' => 'Πάρα πολλά αιτήματα για αυτή τη διεύθυνση. Περιμένετε ένα λεπτό και δοκιμάστε ξανά.',
+            'too_many' => 'Έγιναν πολλές προσπάθειες μαζί. Περιμένετε ένα λεπτό και δοκιμάστε ξανά.',
         ],
     ],
 
@@ -90,21 +153,21 @@ return [
         'nothing_more' => 'Δεν χρειάζεται να κάνετε τίποτα άλλο εδώ.',
         'closed' => [
             'title' => 'Αυτή η κράτηση δεν μπορεί πια να πληρωθεί ηλεκτρονικά',
-            'held' => 'Ο χρόνος δέσμευσης που απομένει είναι πολύ λίγος για να ανοίξει σελίδα πληρωμής και η δέσμευση δεν μπορεί να παραταθεί. Δεν έγινε καμία χρέωση.',
+            'held' => 'Έμεινε πολύ λίγος χρόνος για να γίνει η πληρωμή. Δεν έγινε καμία χρέωση.',
             'given_back' => 'Η ώρα αποδεσμεύεται όταν λήξει η δέσμευση. Αν τη θέλετε ακόμη, επικοινωνήστε απευθείας με την επιχείρηση.',
         ],
         'ended' => [
-            'title' => 'Αυτή η κράτηση δεν είναι πια δεσμευμένη',
-            'given_back' => 'Η ώρα που είχε δεσμευτεί αποδεσμεύτηκε, οπότε δεν υπάρχει τίποτα να πληρώσετε.',
+            'title' => 'Η ώρα δεν κρατιέται πια',
+            'given_back' => 'Πέρασε ο χρόνος που την κρατούσαμε, οπότε δεν έχετε κάτι να πληρώσετε.',
             'again' => 'Επιστρέψτε στη σελίδα κρατήσεων για να επιλέξετε ξανά ώρα.',
         ],
         'refused' => [
             'title' => 'Αυτός ο σύνδεσμος δεν λειτουργεί',
-            'sentence' => 'Ίσως αλλοιώθηκε στη διαδρομή ή η κράτηση στην οποία αναφερόταν έχει λήξει.',
+            'sentence' => 'Ίσως δεν αντιγράφηκε ολόκληρος ή η κράτηση έχει λήξει.',
         ],
         'unopened' => [
-            'title' => 'Δεν ήταν δυνατό να ανοίξει η σελίδα πληρωμής',
-            'charged' => 'Δεν έγινε καμία χρέωση και η κράτησή σας παραμένει δεσμευμένη.',
+            'title' => 'Η σελίδα πληρωμής δεν άνοιξε',
+            'charged' => 'Δεν έγινε καμία χρέωση και κρατάμε ακόμη την ώρα σας.',
             'again' => 'Δοκιμάστε ξανά τον σύνδεσμο σε λίγο.',
         ],
         'flashes' => [

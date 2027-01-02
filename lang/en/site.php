@@ -12,7 +12,17 @@ return [
     'language' => 'English',
     // The accessible names of the header's nav and the footer's.
     'nav' => 'Main',
+    // The header's two actions, and the accessible name of the button that opens the menu on a phone.
+    'signin' => 'Sign in',
+    'signup' => 'Sign up',
+    'menu' => 'Menu',
     'footer' => 'Site',
+    // The headings over the footer's groups of links.
+    'footer_groups' => [
+        'product' => 'The product',
+        'trades' => 'For every shop',
+        'legal' => 'Legal',
+    ],
     // Each page's link in the nav and the footer, by its route's name after site.; a page is
     // linked once its route exists, and a page served once per key under each of its keys.
     'pages' => [
@@ -20,6 +30,7 @@ return [
         'pricing' => 'Pricing',
         'faq' => 'Questions',
         'contact' => 'Contact',
+        'sign-in' => 'Sign in',
         'terms' => 'Terms of service',
         'privacy' => 'Privacy policy',
         'cookies' => 'Cookie notice',
@@ -41,6 +52,9 @@ return [
     // number; with none configured the line is entity, and no number is ever put in its place.
     'entity' => ':entity, :address',
     'entity_vat' => ':entity, :address, VAT number: :vat',
+    // The copyright notice under the entity line in the footer of every page: the year from
+    // site.rights_since and the legal entity's name from site.entity.
+    'rights' => 'Copyright :year :entity, all rights reserved.',
     // The legal pages' frame: the draft notice each carries at its top while the texts are
     // unreviewed (site.legal_reviewed), and the line naming its version's date.
     'legal' => [

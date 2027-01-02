@@ -10,7 +10,9 @@
  * menu is open and a press closes it, the link past it to the page's content, the first thing the
  * keyboard reaches, the sidebar's button folding it to its icons and opening it again, and the
  * pending count on an entry said in words, a choice by :count. login is the sign-in
- * page and its form, which the console's door renders too, in English. set_password is the
+ * page and its form, which the console's door renders too, in English. forgot_password is the page
+ * that asks for a link, the sign-in page's link to it, and what it says once the form is sent.
+ * set_password is the
  * set-password link's page outside the shell: its title, also its heading, the field, the help with
  * :floor, the button and its busy words, read as the sign-in page's are: with nobody signed in, in
  * the tenant default. top_bar is the bar's controls. banners holds the support session's and the
@@ -18,7 +20,7 @@
  * on the tenant's clock and :zone that clock, and each feature's name and its gone sentences,
  * :billing the Billing screen's name, which the banner sets as a link or as plain text. boundary is
  * the error boundary's two sentences, not_found the 404 page inside the shell, its title, also its
- * heading, and its sentence, toaster the toast's dismiss and the two sentences a refusal reads
+ * heading, and its sentence, toaster the toast's dismiss and the three sentences a refusal or a lost connection reads
  * where the server worded nothing, and copy the copy controls.
  *
  * kit is the shared control set's words: the status chip's nine labels of a booking's status (a
@@ -27,7 +29,8 @@
  * of bookings waiting, the figure formatted by formatCount in the reader's language (1,234 or
  * 1.234) and read as a choice by it, one form in English, the date field's, the month
  * grid's (the day calendar's two turning controls, and the names of its month and year dropdowns
- * where a field reaches years back), the combobox's, the confirm's, the pagination's (:page and
+ * where a field reaches years back), the combobox's, the confirm's, the numbered
+ * table's first head, the pagination's (:page and
  * :last its numbers) and the notice's. shared holds what two later screens read: the weekly
  * editor's words, the image slot's busy labels, a booking's sources and channels, support named
  * for a trail entry, and the help under a closure's reason, which the Calendar's closure dialog
@@ -85,6 +88,19 @@ return [
         'submit' => 'Sign in',
         'submitting' => 'Signing in...',
     ],
+    'forgot_password' => [
+        'link' => 'Forgot your password?',
+        'title' => 'Forgot your password?',
+        'lead' => 'Enter the email you sign in with. We will send you a link to set a new password.',
+        'email' => 'Email',
+        'submit' => 'Send link',
+        'submitting' => 'Sending link...',
+        'sent_title' => 'Check your email',
+        'sent' => 'If this business has an account with that email, you will receive a link to set a new password. The link works for one hour.',
+        'sent_help' => 'Nothing arrived? Look in the spam folder, or ask the owner of the business to check the email on your account.',
+        'again' => 'Send another link',
+        'back' => 'Back to sign in',
+    ],
     'set_password' => [
         'title' => 'Set your password',
         'password' => 'New password',
@@ -115,7 +131,7 @@ return [
         ],
     ],
     'boundary' => [
-        'notice' => 'This screen could not be displayed.',
+        'notice' => 'This screen did not open. Refresh the page and try again.',
         'rest' => 'The rest of the dashboard still works: pick another screen from the menu.',
     ],
     'not_found' => [
@@ -124,8 +140,11 @@ return [
     ],
     'toaster' => [
         'dismiss' => 'Dismiss',
-        'fallback' => 'Something went wrong. Please try again.',
+        'fallback' => 'That was not done. Please try again.',
         'not_done' => 'That could not be done. Please try again.',
+        'offline' => 'There is no connection. Check your internet and try again.',
+        'signed_out' => 'You have been signed out. What you typed is still here: sign in on a new tab, come back and press again.',
+        'sign_in' => 'Sign in on a new tab',
     ],
     'copy' => [
         'copied' => 'Copied to the clipboard.',
@@ -175,6 +194,9 @@ return [
         ],
         'modal' => [
             'close' => 'Close',
+        ],
+        'table' => [
+            'number' => 'No.',
         ],
         'pagination' => [
             'previous' => 'Previous',
@@ -229,13 +251,32 @@ return [
             'moved' => 'Moved',
             'done' => 'Done',
         ],
+        'deactivation' => [
+            'title' => 'This member has coming bookings',
+            'keep' => '{1} Deactivate and keep it|[2,*] Deactivate and keep them',
+            'move' => '{1} Deactivate and give it to another member|[2,*] Deactivate and give them to another member',
+            'cancel' => '{1} Deactivate and cancel :count booking|[2,*] Deactivate and cancel :count bookings',
+            'adding' => 'Deactivating',
+            'note' => 'A booking you keep stays on the Calendar, under this member\'s name or, where no other member is active, the business\'s. The member takes no new ones.',
+        ],
+        'hours' => [
+            'title' => 'There are bookings outside the new hours',
+            'keep' => '{1} Save and keep it|[2,*] Save and keep them',
+            'move' => '{1} Save and move it|[2,*] Save and move them',
+            'cancel' => '{1} Save and cancel :count booking|[2,*] Save and cancel :count bookings',
+            'adding' => 'Saving',
+            'note' => 'A booking you keep stays on the Calendar at the same time, marked as outside the hours.',
+        ],
     ],
     'validation' => [
         'login' => [
             'email_required' => 'Enter the email address you sign in with.',
-            'email_string' => 'Enter the email address as text.',
+            'email_string' => 'Enter the email address you sign in with.',
             'password_required' => 'Enter your password.',
-            'password_string' => 'Enter the password as text.',
+            'password_string' => 'Enter your password.',
+        ],
+        'forgot_password' => [
+            'email' => 'Enter a complete email address, for example name@example.com.',
         ],
         'set_password' => [
             'too_short' => 'Choose a password of at least :floor characters.',
@@ -253,10 +294,10 @@ return [
             'staff_photo_size' => '{1} A staff photo is at most :n megabyte.|[2,*] A staff photo is at most :n megabytes.',
         ],
         'weekly' => [
-            'list' => 'The weekly hours are a list of windows.',
-            'weekday' => 'Each window names a weekday from 1, Monday, to 7, Sunday.',
-            'times' => 'Each window has a start and an end, times of day such as 09:00.',
-            'order' => 'A window starts before it ends.',
+            'list' => 'The hours were not sent correctly. Refresh the page and try again.',
+            'weekday' => 'The hours were not sent correctly. Refresh the page and try again.',
+            'times' => 'Enter a start and an end time, such as 09:00 and 17:00.',
+            'order' => 'The start time must be before the end time.',
         ],
     ],
     'help' => [
@@ -264,12 +305,15 @@ return [
         'unread' => 'Help, a ticket has a new reply',
     ],
     'refusals' => [
-        'sign_in' => 'That email and password do not match an account at this business.',
-        'too_many' => 'Too many sign-in attempts from this address. Please wait a minute and try again.',
-        'support_link' => 'This support link is not valid.',
+        'sign_in' => 'Wrong email or password. Check them and try again.',
+        'inactive' => 'Your account is inactive. Please talk to the manager of the business.',
+        'too_many' => 'Too many tries at once. Please wait a few minutes and try again.',
+        'too_many_links' => 'Too many link requests. Please wait an hour and try again, and look for the emails already sent to you.',
+        'support_link' => 'This support link is not valid. Ask for a new one.',
     ],
     'flashes' => [
         'signed_out' => 'You have signed out.',
+        'not_saved' => 'Your change was not saved. You had been signed out: sign in and make it again.',
         'password_set' => 'Your password is set. Sign in.',
         'link_expired' => 'This link has expired. Ask for a new one.',
     ],

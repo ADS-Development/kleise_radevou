@@ -22,6 +22,7 @@ use App\Application\Payment\PlatformConfiguration;
 use App\Application\Payment\PlatformMode;
 use App\Application\Payment\ProviderRegistry;
 use App\Application\Payment\RegistrationRefused;
+use App\Application\Registry\BusinessRegistry;
 use App\Application\Turnstile\TurnstileCheck;
 use App\Billing\BillingNotConfigured;
 use App\Billing\BillingProvider;
@@ -30,12 +31,19 @@ use App\Billing\EntitlementResolver;
 use App\Billing\SignupCompletion;
 use App\Billing\StoredEntitlementResolver;
 use App\Billing\StripeBillingProvider;
+use App\Health\Heartbeats;
+use App\Http\ConsoleSession;
+use App\Http\Controllers\Admin\ForgotPasswordController;
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Central\SignupController;
 use App\Http\Controllers\Console\LoginController as ConsoleLoginController;
+use App\Http\Controllers\Console\SecondStepController;
 use App\Http\Controllers\MyBookingsController;
+use App\Http\Controllers\ShopMessageController;
 use App\Http\Controllers\Site\ContactController;
 use App\Http\ErrorEnvelope;
+use App\Http\ErrorPage;
+use App\Http\ErrorReference;
 use App\Http\ManagedBooking;
 use App\Http\Middleware\HandleCentralInertiaRequests;
 use App\Http\Middleware\SetTenantLocale;
@@ -47,6 +55,7 @@ use App\Infrastructure\Map\GoogleGeocoder;
 use App\Infrastructure\Map\GoogleStaticMap;
 use App\Infrastructure\Notification\DemoDroppedPlatformMessages;
 use App\Infrastructure\Payment\TellTheProvider;
+use App\Infrastructure\Registry\AadeRegistry;
 use App\Infrastructure\Storage\ImageKind;
 use App\Infrastructure\Storage\ImageLookup;
 use App\Infrastructure\SystemClock;
@@ -69,6 +78,10 @@ use App\Notifications\NagTheBusiness;
 use App\Notifications\RejectToTheCustomer;
 use App\Notifications\RemindTheCustomer;
 use App\Notifications\ThankTheCustomer;
+use App\OwnDomain\CloudflareHostnames;
+use App\OwnDomain\HostnameProvider;
+use App\OwnDomain\LocalHostnames;
+use App\OwnDomain\NoHostnames;
 use App\Platform\ConsoleTime;
 use App\Site\ChromeComposer;
 use App\Tenancy\CurrentTenant;
@@ -76,6 +89,7 @@ use App\Tenancy\Tenant;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Database\ConcurrencyErrorDetector as ConcurrencyErrorDetectorContract;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -130,6 +144,23 @@ class AppServiceProvider extends ServiceProvider
      */
     public const int LOGIN_REQUESTS_PER_MINUTE = 10;
 
+    /** The codes tried at the console for one operator in a quarter of an hour, whatever address they come from. */
+    private const int CONSOLE_CODES_PER_QUARTER = 10;
+
+    /**
+     * The sign-in POST's second limit, on the admin's door and the console's: thirty in fifteen
+     * minutes for one account, the address typed and the host, wherever the requests come from.
+     */
+    public const int LOGIN_REQUESTS_PER_ACCOUNT = 30;
+
+    public const int LOGIN_ACCOUNT_MINUTES = 15;
+
+    /**
+     * The forgotten password POST's limit for one mailbox of one tenant: five an hour, since each
+     * may mail somebody. The client's own count is the sign-in's, LOGIN_REQUESTS_PER_MINUTE.
+     */
+    public const int FORGOT_PASSWORD_REQUESTS_PER_HOUR = 5;
+
     /**
      * The admin's three billing writes, the plan change, the portal and the way back's checkout,
      * each a call to the provider: 10 a minute per address and tenant, counted across the three,
@@ -143,6 +174,9 @@ class AppServiceProvider extends ServiceProvider
      * The section's other writes ask the provider nothing and carry no limit.
      */
     public const int PAYMENT_CHECK_REQUESTS_PER_MINUTE = 10;
+
+    /** The own domain's connect and check, counted across the two per address and tenant. */
+    public const int DOMAIN_CHECK_REQUESTS_PER_MINUTE = 6;
 
     /**
      * The My bookings link POST's own limit: five a minute per address asked for, on one
@@ -184,6 +218,10 @@ class AppServiceProvider extends ServiceProvider
         // cause and the customer's listeners read it inside the same call, for one request only.
         $this->app->scoped(ClosureCauses::class);
 
+        // And for the code a failure is known by: the log line, the error page and the envelope of
+        // one request name the same one.
+        $this->app->scoped(ErrorReference::class);
+
         // The one clock outside a test. A use case that needs the current instant takes the
         // port, and a test binds an instant of its own in its place.
         $this->app->bind(Clock::class, SystemClock::class);
@@ -196,10 +234,23 @@ class AppServiceProvider extends ServiceProvider
         // resolved per use so a test that binds its own check is read.
         $this->app->bind(TurnstileCheck::class, HttpTurnstileCheck::class);
 
+        // The business registry asked about a signup's tax number: AADE's service over the
+        // framework's client, off while the server holds no codes for it, resolved per use so a
+        // test that binds its own is read.
+        $this->app->bind(BusinessRegistry::class, AadeRegistry::class);
+
         // The business page's map: Google's Geocoding and Static Maps APIs over the framework's
         // client, resolved per use so a test that binds its own is read.
         $this->app->bind(Geocoder::class, GoogleGeocoder::class);
         $this->app->bind(StaticMap::class, GoogleStaticMap::class);
+
+        // Who connects a business's own domain, named by configuration and resolved per use; the
+        // one that asks nobody is for a copy on one computer and never for production.
+        $this->app->bind(HostnameProvider::class, fn (Application $app): HostnameProvider => match ($app->make('config')->get('own_domains.provider')) {
+            'cloudflare' => $app->make(CloudflareHostnames::class),
+            'local' => $app->environment('production') ? new NoHostnames : new LocalHostnames,
+            default => new NoHostnames,
+        });
 
         // The payment providers a tenant may connect: every adapter config/payments.php names,
         // registered in that order, and the one the environment names beside them, which is the
@@ -334,6 +385,9 @@ class AppServiceProvider extends ServiceProvider
         // cancelled.
         Event::listen(TransitionEvent::class, [TellTheProvider::class, 'handle']);
 
+        // What /up looks at: the database, the scheduler and the queue's worker.
+        Event::listen(DiagnosingHealth::class, [Heartbeats::class, 'check']);
+
         // The admin's bundle is linked root-relative, so it loads from the tenant's own origin
         // whatever root URL the application is configured or forced to: a module script from
         // another origin is a cross-origin request the page would have to be granted.
@@ -345,14 +399,30 @@ class AppServiceProvider extends ServiceProvider
         // root.
         View::composer(['site.layout', HandleCentralInertiaRequests::ROOT_VIEW], ChromeComposer::class);
 
-        RateLimiter::for('login', fn (Request $request): Limit => Limit::perMinute(self::LOGIN_REQUESTS_PER_MINUTE)
-            ->by((string) $request->ip())
-            ->response(LoginController::tooMany(...)));
+        // The error pages read their words, their shop and their one button off the request.
+        View::composer(ErrorPage::VIEW, ErrorPage::class);
+
+        RateLimiter::for('login', fn (Request $request): array => [
+            Limit::perMinute(self::LOGIN_REQUESTS_PER_MINUTE)->by((string) $request->ip())->response(LoginController::tooMany(...)),
+            self::perAccount($request)->response(LoginController::tooMany(...)),
+        ]);
+        // Counted for every address alike, a user's or nobody's, so the limit tells neither.
+        RateLimiter::for('forgot-password', fn (Request $request): array => [
+            Limit::perMinute(self::LOGIN_REQUESTS_PER_MINUTE)->by((string) $request->ip())->response(ForgotPasswordController::tooMany(...)),
+            Limit::perHour(self::FORGOT_PASSWORD_REQUESTS_PER_HOUR)->by(self::addressAskedFor($request).'|'.$request->getHost())->response(ForgotPasswordController::tooMany(...)),
+        ]);
         // The console's door: a budget of its own, keyed on the address as the admin's door is,
         // and past it the console's form at 429.
-        RateLimiter::for('console-login', fn (Request $request): Limit => Limit::perMinute(self::LOGIN_REQUESTS_PER_MINUTE)
-            ->by((string) $request->ip())
-            ->response(ConsoleLoginController::tooMany(...)));
+        RateLimiter::for('console-login', fn (Request $request): array => [
+            Limit::perMinute(self::LOGIN_REQUESTS_PER_MINUTE)->by((string) $request->ip())->response(ConsoleLoginController::tooMany(...)),
+            self::perAccount($request)->response(ConsoleLoginController::tooMany(...)),
+        ]);
+        // The console's code: counted for the address and, across addresses, for the operator whose
+        // password was just taken.
+        RateLimiter::for('console-code', fn (Request $request): array => [
+            Limit::perMinute(self::LOGIN_REQUESTS_PER_MINUTE)->by((string) $request->ip())->response(SecondStepController::tooMany(...)),
+            Limit::perMinutes(15, self::CONSOLE_CODES_PER_QUARTER)->by('operator|'.(app(ConsoleSession::class)->awaiting($request)->id ?? 'none|'.$request->ip()))->response(SecondStepController::tooMany(...)),
+        ]);
         RateLimiter::for('signup', fn (Request $request): Limit => Limit::perMinute(self::LOGIN_REQUESTS_PER_MINUTE)
             ->by((string) $request->ip())
             ->response(SignupController::tooMany(...)));
@@ -362,6 +432,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('contact', fn (Request $request): Limit => Limit::perHour(self::CONTACT_MESSAGES_PER_HOUR)
             ->by((string) $request->ip())
             ->response(ContactController::tooMany(...)));
+        // A business's contact form: five messages an hour from one address to one business, whose
+        // mailbox each of them reaches. Past it the page again with its refusal above the form.
+        RateLimiter::for('shop-message', fn (Request $request): Limit => Limit::perHour(self::CONTACT_MESSAGES_PER_HOUR)
+            ->by($request->ip().'|'.$request->getHost())
+            ->response(ShopMessageController::tooMany(...)));
         // The API's limits answer the envelope at 429 in the request's language, which
         // tooManyEnvelope reads before tenant resolution has run.
         RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute(self::API_REQUESTS_PER_MINUTE)->by((string) $request->ip())
@@ -388,6 +463,10 @@ class AppServiceProvider extends ServiceProvider
         // The billing writes' shape for the Payments section's two live calls: the address and the
         // host, past it the envelope at 429, which the section shows as the refusal's sentence.
         RateLimiter::for('payment-checks', fn (Request $request): Limit => Limit::perMinute(self::PAYMENT_CHECK_REQUESTS_PER_MINUTE)
+            ->by($request->ip().'|'.$request->getHost())
+            ->response(self::tooManyEnvelope(...)));
+        // The own domain's two writes that ask the provider and open the domain, in the same shape.
+        RateLimiter::for('domain-checks', fn (Request $request): Limit => Limit::perMinute(self::DOMAIN_CHECK_REQUESTS_PER_MINUTE)
             ->by($request->ip().'|'.$request->getHost())
             ->response(self::tooManyEnvelope(...)));
         // Keyed on the address the form asks for, lower-cased and trimmed as citext would compare
@@ -421,7 +500,15 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * The address a My bookings request names, as the limiter counts it: lower-cased and trimmed,
+     * The sign-in's limit for one account of the host, LOGIN_REQUESTS_PER_ACCOUNT.
+     */
+    private static function perAccount(Request $request): Limit
+    {
+        return Limit::perMinutes(self::LOGIN_ACCOUNT_MINUTES, self::LOGIN_REQUESTS_PER_ACCOUNT)->by(self::addressAskedFor($request).'|'.$request->getHost());
+    }
+
+    /**
+     * The address a request's email field names, as the limiters count it: lower-cased and trimmed,
      * and the empty string for no address at all, which is one count of its own.
      */
     private static function addressAskedFor(Request $request): string

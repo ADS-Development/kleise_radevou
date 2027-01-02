@@ -3,6 +3,7 @@
     "name": "kleise-radevou/app",
     "type": "project",
     "description": "Multi-tenant appointment booking.",
+    "license": "proprietary",
     "require": {
         "php": "^8.4.1",
         "ext-gd": "*",

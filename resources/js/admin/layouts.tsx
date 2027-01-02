@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { HelpBubble } from './help/HelpBubble';
 import { LanguageControl } from './shell/LanguageControl';
 import { NarrowedBanner } from './shell/NarrowedBanner';
@@ -16,7 +16,8 @@ import { clockOf } from '@/lib/format';
 import { useShell } from '@/lib/strings';
 import { cn } from '@/lib/utils';
 import { useWide } from '@/lib/viewport';
-import { NOT_DONE, owningFailure } from '@/lib/visits';
+import { SIGNED_OUT_SENTENCE } from '@/lib/sentence';
+import { isOwned, NOT_DONE, OFFLINE, owningFailure, wasSignedOut } from '@/lib/visits';
 import { NewBookingProvider, useNewBooking } from './wizard/NewBooking';
 
 /*
@@ -58,8 +59,8 @@ const CONSOLE_LOGOUT_URL = '/logout';
 /** The class that takes the brand's primary into the admin's tokens inside it, app.css. */
 const BRAND_SCOPE = 'brand-scope';
 
-/** The console's door, which renders outside the console's shell. */
-const CONSOLE_DOOR = 'console/Login';
+/** The console's door, its second step and the codes shown once after it, outside the console's shell. */
+const CONSOLE_DOORS: readonly string[] = ['console/Login', 'console/SecondStep', 'console/RecoveryCodes'];
 
 /** The console's first row names its clock once for every instant on the screen. */
 export function consoleZoneLine(zone: string): string {
@@ -118,6 +119,53 @@ function useLanguageChoice(): [string | null, (language: string) => void] {
     return [choosing, choose];
 }
 
+/**
+ * Says that a visit got no answer where no screen answers for it: a menu link pressed or a form
+ * sent with no connection did nothing at all before, and the page looked broken. A visit a screen
+ * owns is left to it.
+ */
+function useLostConnection(): void {
+    const toasts = useToasts();
+    const shell = useShell();
+    const say = useRef(() => {});
+    say.current = () => toasts.push('error', shell.text(OFFLINE));
+
+    useEffect(
+        () =>
+            router.on('exception', (event) => {
+                if (!isOwned()) {
+                    event.preventDefault();
+                    say.current();
+                }
+            }),
+        [],
+    );
+}
+
+/**
+ * Says that the session ended meanwhile where a write was refused for it, whoever sent the write.
+ * The page stays as it is, so nothing typed is lost, and the toast carries the way to sign in on
+ * another tab. A screen that words its own refusals says the same sentence, and the toaster shows
+ * one of the two.
+ */
+function useSignedOut(): void {
+    const toasts = useToasts();
+    const shell = useShell();
+    const say = useRef(() => {});
+    say.current = () => toasts.push('error', shell.text(SIGNED_OUT_SENTENCE));
+
+    useEffect(
+        () =>
+            router.on('invalid', (event) => {
+                if (wasSignedOut(event)) {
+                    event.preventDefault();
+                    say.current();
+                }
+            }),
+        [],
+    );
+}
+
 function useTheme(): [Theme, () => void] {
     const [theme, setTheme] = useState<Theme>(() => readTheme(localStorageOf));
 
@@ -157,6 +205,8 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     const languages = page.props.languages;
     useDocumentLanguage(page.props.language);
     useColourTheme(page.props.theme);
+    useLostConnection();
+    useSignedOut();
 
     const signOut = () => {
         router.post(LOGOUT_URL, {}, { onStart: () => setSigningOut(true), onFinish: () => setSigningOut(false) });
@@ -205,6 +255,7 @@ function GuestLayout({ branded, children }: { branded: boolean; children: ReactN
     // is read as possibly absent here.
     const props: Partial<GuestProps> = usePage().props;
     useDocumentLanguage(props.language);
+    useLostConnection();
 
     return (
         <>
@@ -228,6 +279,7 @@ export function ConsoleLayout({ children }: { children: ReactNode }) {
     const [theme, toggleTheme] = useTheme();
     const [signingOut, setSigningOut] = useState(false);
     const operator = page.props.operator;
+    useLostConnection();
 
     const signOut = () => {
         router.post(CONSOLE_LOGOUT_URL, {}, { onStart: () => setSigningOut(true), onFinish: () => setSigningOut(false) });
@@ -261,7 +313,7 @@ export function ConsoleLayout({ children }: { children: ReactNode }) {
  * and every other page inside the admin's.
  */
 export function pageLayout(name: string): (page: ReactNode) => ReactNode {
-    if (name === CONSOLE_DOOR || name.startsWith('signup/')) {
+    if (CONSOLE_DOORS.includes(name) || name.startsWith('signup/')) {
         return (page) => <GuestLayout branded>{page}</GuestLayout>;
     }
 

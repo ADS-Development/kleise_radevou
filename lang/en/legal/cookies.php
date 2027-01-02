@@ -48,7 +48,7 @@ return [
                     '_ga_ followed by the code of this site\'s Analytics property, which keeps the state of your current visit.',
                 ],
                 'Google sets each of them to last up to two years from your last visit. If you reject, or later withdraw your consent, both are deleted from this site and Google Analytics stops.',
-                'Google Analytics never runs on a business\'s booking page, in its booking form on another website or in its admin. While this site uses no analytics, it shows no banner and sets none of these cookies.',
+                'Our Google Analytics never runs on a business\'s booking page, in its booking form on another website or in its admin. While this site uses no analytics, it shows no banner and sets none of these cookies.',
             ],
         ],
         'other' => [
@@ -69,7 +69,7 @@ return [
         'businesses' => [
             'heading' => 'On a business\'s own address',
             'body' => [
-                'This notice covers this site. Each business on :name has its booking page and its admin at an address of its own under :name, and no analytics or advertising cookie is set there.',
+                'This notice covers this site. Each business on :name has its booking page and its admin at an address of its own under :name, and we set no analytics or advertising cookie there. A business may add its own Google Analytics to its booking page; its cookies are then set only after you accept them on that page, which has a cookie notice of its own.',
             ],
         ],
     ],

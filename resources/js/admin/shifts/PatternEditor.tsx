@@ -1,4 +1,3 @@
-import { router } from '@inertiajs/react';
 import { type ReactNode, useState } from 'react';
 import { Plus } from '@/components/glyphs';
 import { Button } from '@/components/ui/button';
@@ -12,6 +11,7 @@ import { TimeField } from '@/components/ui/time-field';
 import { formatCount, type TenantClock } from '@/lib/format';
 import { weekdayName } from '@/lib/names';
 import { placed, useShell } from '@/lib/strings';
+import { ChangeDialog } from '@/staff/BookingsInside';
 import { DEFAULT_WINDOW, type ShiftMember, type ShiftPattern, type WeeklyWindow, windowAfter, windowMinutes } from './model';
 import { useShiftWrite } from './useShiftWrite';
 import { hoursLine, hoursOf, MOST_WINDOWS, type ShiftWords } from './words';
@@ -197,13 +197,13 @@ export function PatternEditor({ member, pattern, weekdays, weekFrom, clock, week
     const [ends, setEnds] = useState<Ends>(pattern?.ends_on == null ? 'never' : 'on');
     const [endsOn, setEndsOn] = useState<string>(pattern?.ends_on ?? '');
     const [windows, setWindows] = useState<WeeklyWindow[]>(() => (pattern?.windows ?? []).map((window) => ({ ...window })));
-    const { pending, write } = useShiftWrite<'save'>(words.text('pattern.not_saved'), onClose);
+    const { pending, write, asking } = useShiftWrite<'save'>(words.text('pattern.not_saved'), onClose);
     const busy = pending !== null;
 
     const save = () => {
         const ordered = weekdays.flatMap((weekday) => windows.filter((window) => window.weekday === weekday));
 
-        write('save', (options) => router.put(patternPath(member.id), { cadence_weeks: cadence, starts_on: startsOn, ends_on: ends === 'on' ? endsOn : null, windows: ordered }, options));
+        write('save', { method: 'put', path: patternPath(member.id), body: { cadence_weeks: cadence, starts_on: startsOn, ends_on: ends === 'on' ? endsOn : null, windows: ordered } });
     };
 
     const tick = (weekday: number, on: boolean) =>
@@ -214,6 +214,10 @@ export function PatternEditor({ member, pattern, weekdays, weekFrom, clock, week
     const add = (first: WeeklyWindow) => setWindows((current) => [...current, { weekday: first.weekday, ...windowAfter(first) }]);
 
     const remove = (at: WeeklyWindow) => setWindows((current) => current.filter((window) => window !== at));
+
+    if (asking.asked !== null || asking.toMove !== null) {
+        return <ChangeDialog asking={asking} change="hours" clock={clock} weekStart={weekStart} />;
+    }
 
     const footer = (
         <div className="flex w-full flex-wrap justify-end gap-2">

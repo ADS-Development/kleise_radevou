@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http;
 
-use App\Billing\EntitlementResolver;
-use App\Billing\Feature;
 use App\Domain\Availability\CalendarDay;
 use App\Infrastructure\Db\StaffRecords;
 use App\Tenancy\Tenant;
@@ -15,15 +13,15 @@ use App\Tenancy\Tenant;
  * business page's hours table and the Calendar's closed days share, so the two never disagree on
  * when the business opens.
  *
- * The windows of the implicit member's pattern count where the staff feature is absent or the
- * roster holds no other active row, else the active members' do, each day's windows merged where
- * they overlap or touch. The overrides and the cadence are not read: this is the week a customer
+ * The windows of the implicit member's pattern count where the roster holds no other active row,
+ * else the other active members' alone do, as the times offered are (BusinessRow), each day's
+ * windows merged where they overlap or touch. The overrides and the cadence are not read: this is the week a customer
  * can expect, the times offered the resolver's. A pattern whose end is before the tenant's today
  * is left out, since nothing is offered from it from today on; one that starts later is kept.
  */
 final readonly class OpeningWeek
 {
-    public function __construct(private StaffRecords $staff, private EntitlementResolver $entitlements) {}
+    public function __construct(private StaffRecords $staff) {}
 
     /**
      * The week from the roster as it stands, read here.
@@ -32,7 +30,7 @@ final readonly class OpeningWeek
      */
     public function read(Tenant $tenant, string $today): array
     {
-        return $this->of($tenant, $this->staff->patterned($tenant), $today);
+        return $this->of($this->staff->patterned($tenant), $today);
     }
 
     /**
@@ -41,16 +39,15 @@ final readonly class OpeningWeek
      * @param  list<array{status: string, is_implicit: bool, pattern: array{ends_on: string|null, windows: list<array{weekday: int, start: string, end: string}>}|null}>  $members
      * @return array<int, list<array{0: string, 1: string}>>
      */
-    public function of(Tenant $tenant, array $members, string $today): array
+    public function of(array $members, string $today): array
     {
-        $active = array_filter($members, fn (array $member): bool => ! $member['is_implicit'] && $member['status'] === 'active');
-        $floor = $active === [] || ! $this->entitlements->resolve($tenant)->allows(Feature::Staff);
+        $team = array_any($members, fn (array $member): bool => ! $member['is_implicit'] && $member['status'] === 'active');
         $week = [];
 
         foreach ($members as $member) {
             $pattern = $member['pattern'];
 
-            if ($pattern !== null && ($pattern['ends_on'] === null || $pattern['ends_on'] >= $today) && ($floor ? $member['is_implicit'] : $member['status'] === 'active')) {
+            if ($pattern !== null && ($pattern['ends_on'] === null || $pattern['ends_on'] >= $today) && $member['is_implicit'] !== $team && ($member['is_implicit'] || $member['status'] === 'active')) {
                 foreach ($pattern['windows'] as $window) {
                     $week[$window['weekday']][] = [$window['start'], $window['end']];
                 }

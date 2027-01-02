@@ -38,8 +38,10 @@ export function useCopy(failure: string, records: boolean): Copy {
     const [outcome, setOutcome] = useState<'copied' | 'failed' | null>(null);
 
     const copy = (text: string) => {
-        navigator.clipboard
-            .writeText(text)
+        // A page not served over https has no clipboard at all, which is a failure to say and not one to throw.
+        const clipboard: Clipboard | undefined = navigator.clipboard;
+
+        (clipboard?.writeText(text) ?? Promise.reject(new Error('No clipboard.')))
             .then(() => {
                 setOutcome('copied');
 

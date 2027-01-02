@@ -35,6 +35,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Whether the plans are sold
+    |--------------------------------------------------------------------------
+    |
+    | Off, the default, the whole product is free: a signup's account opens with every feature, any
+    | number of staff, no trial and no end, and nothing freezes or closes an account over a payment.
+    | The one thing charged for is a business's own domain, config/own_domains.php. On, a signup
+    | starts a trial and the plans below are sold. tenant:free moves the accounts of the time it
+    | was on to the free shape.
+    |
+    */
+
+    'plans_sold' => (bool) env('BILLING_PLANS_SOLD', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Grace
     |--------------------------------------------------------------------------
     |

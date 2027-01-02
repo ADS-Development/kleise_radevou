@@ -2,9 +2,16 @@
 
 use App\Application\Notification\PlatformMessage;
 use App\Application\Notification\PlatformMessageKind;
+use App\Infrastructure\Db\BookingReader;
+use App\Infrastructure\Notification\LaterTries;
 use App\Infrastructure\Notification\MailedPlatformMessages;
+use Illuminate\Bus\Dispatcher;
+use Illuminate\Container\Container;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Contracts\View\Factory as ViewFactory;
+use Illuminate\Database\Connectors\ConnectionFactory;
+use Illuminate\Database\DatabaseManager;
+use Illuminate\Foundation\Application;
 use Illuminate\Mail\Mailer;
 use Illuminate\Mail\Transport\ArrayTransport;
 use Psr\Log\NullLogger;
@@ -97,7 +104,7 @@ function platformMailViews(): ViewFactory
  */
 function platformAdapterOver(ArrayTransport $transport): MailedPlatformMessages
 {
-    return new MailedPlatformMessages(new Mailer('array', platformMailViews(), $transport), new NullLogger, 'hello@kleiseradevou.test', 'Example Bookings');
+    return new MailedPlatformMessages(new Mailer('array', platformMailViews(), $transport), new NullLogger, new LaterTries(new Dispatcher(new Container), new NullLogger, new BookingReader(new DatabaseManager(new Application, new ConnectionFactory(new Container))), 'sync'), 'hello@kleiseradevou.test', 'Example Bookings');
 }
 
 /**

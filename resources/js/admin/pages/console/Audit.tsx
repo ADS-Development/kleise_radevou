@@ -1,6 +1,6 @@
 import { Head, usePage } from '@inertiajs/react';
 import { ScrollText } from 'lucide-react';
-import { Pagination } from '@/components/pagination';
+import { firstNumber, Pagination } from '@/components/pagination';
 import { SettledList } from '@/components/settled-list';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -24,10 +24,10 @@ import type { ConsoleProps } from '@/types';
  */
 
 /** The vocabulary of App\Platform\PlatformAuditAction, as the server sends each row's action. */
-type AuditAction = 'sign_in' | 'sign_out' | 'tenant_suspended' | 'tenant_resumed' | 'tenant_created' | 'features_changed' | 'password_link_sent' | 'support_opened' | 'support_ended' | 'contact_archived' | 'tenant_closed' | 'tenant_reopened' | 'help_ticket_replied' | 'help_ticket_closed' | 'help_ticket_reopened';
+type AuditAction = 'sign_in' | 'sign_out' | 'tenant_suspended' | 'tenant_resumed' | 'tenant_created' | 'features_changed' | 'password_link_sent' | 'support_opened' | 'support_ended' | 'contact_archived' | 'tenant_closed' | 'tenant_reopened' | 'help_ticket_replied' | 'help_ticket_closed' | 'help_ticket_reopened' | 'own_domain_changed' | 'business_reviewed' | 'business_rechecked' | 'activity_added' | 'activity_removed';
 
 /** The key list of App\Platform\PlatformAuditKey. */
-type AuditKey = 'reason' | 'features' | 'user' | 'message' | 'ticket';
+type AuditKey = 'reason' | 'features' | 'user' | 'message' | 'ticket' | 'own_domain' | 'activity';
 
 type Scalar = string | number | boolean;
 
@@ -77,6 +77,11 @@ export const ACTION_WORDS: Record<AuditAction, string> = {
     help_ticket_replied: 'Replied to a help ticket',
     help_ticket_closed: 'Closed a help ticket',
     help_ticket_reopened: 'Reopened a help ticket',
+    own_domain_changed: 'Changed the own-domain add-on',
+    business_reviewed: 'Let a flagged business be',
+    business_rechecked: 'Had the registry asked again',
+    activity_added: 'Added a relevant activity',
+    activity_removed: 'Removed a relevant activity',
 };
 
 /** Each payload key in words, one per case of the key list. */
@@ -86,6 +91,8 @@ const FACT_WORDS: Record<AuditKey, string> = {
     user: 'User',
     message: 'Message',
     ticket: 'Ticket',
+    own_domain: 'Own domain',
+    activity: 'Activity code',
 };
 
 const WHEN_HEADING = 'When';
@@ -187,7 +194,7 @@ export default function Audit() {
                                 {rows.length} of {props.entries.total}
                             </p>
                         </header>
-                        <Table>
+                        <Table numberedFrom={firstNumber(props.entries.page, props.entries.page_size)}>
                             <TableHead>
                                 <TableRow>
                                     <Th>{WHEN_HEADING}</Th>

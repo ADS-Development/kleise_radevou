@@ -143,17 +143,18 @@ final class ChainUnavailable extends RuntimeException
     }
 
     /**
-     * A move whose segment names a member who no longer performs its service, whether because
+     * A segment whose member no longer performs its service, whether because
      * they were deactivated or because the assignment was taken away. The sold member is kept
      * rather than re-picked, so there is nobody else to place the segment on and the move is
-     * refused rather than quietly handed to a stranger.
+     * refused rather than quietly handed to a stranger. Under the lock, a hold as well as a move
+     * is refused so for a member deactivated since it was planned.
      *
      * @param  int  $segment  zero-based, the item's position in the chain
      */
     public static function staffGone(int $segment, int $staffId): self
     {
         return new self(self::zeroBased($segment), self::STAFF_GONE, sprintf(
-            'Segment %d was sold to staff member %d, who no longer performs its service, so the booking cannot be moved.',
+            'Segment %d is with staff member %d, who no longer performs its service, so it cannot be placed.',
             $segment,
             $staffId,
         ));

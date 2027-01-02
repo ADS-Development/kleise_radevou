@@ -47,7 +47,7 @@ function dialog(actions: string[], onAct: Act, options: { busy?: string | null; 
     view.render(
         <WithBookings>
             <BookingDialog
-                state={{ kind: 'detail', detail: { state: 'found', booking: BOOKING, note: null, trail: [], actions } }}
+                state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: BOOKING, note: null, trail: [], actions } }}
                 staffShown
                 clock={CLOCK}
                 onClose={options.onClose ?? (() => {})}
@@ -92,6 +92,9 @@ describe('the action bar', () => {
         dialog(['cancel', 'complete', 'no-show'], onAct);
         expect(buttons()).toEqual([words.text('actions.cancel'), words.text('actions.complete'), words.text('actions.no_show')]);
 
+        dialog(['reopen'], onAct);
+        expect(buttons()).toEqual([words.text('actions.reopen')]);
+
         // A name the client does not know is still the server's decision, rendered verbatim.
         dialog(['refund'], onAct);
         expect(buttons()).toEqual(['refund']);
@@ -105,7 +108,7 @@ describe('the action bar', () => {
 
         view.render(
             <WithBookings>
-                <BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: { ...BOOKING, movable: true }, note: null, trail: [], actions: ['approve', 'reject'] } }} staffShown clock={CLOCK} onClose={() => {}} onAct={onAct} />
+                <BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: { ...BOOKING, movable: true }, note: null, trail: [], actions: ['approve', 'reject'] } }} staffShown clock={CLOCK} onClose={() => {}} onAct={onAct} />
             </WithBookings>,
         );
 

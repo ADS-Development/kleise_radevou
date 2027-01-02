@@ -1,7 +1,8 @@
 import { Link } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
+import { Confirm } from '@/components/ui/confirm';
 import { CHECK_CARDS, CheckCard } from '@/components/ui/check-card';
 import { CheckField } from '@/components/ui/check-field';
 import { Combobox } from '@/components/ui/combobox';
@@ -14,6 +15,7 @@ import { Section } from '@/components/ui/section';
 import { Select } from '@/components/ui/select';
 import { StatusChip } from '@/components/ui/status-chip';
 import type { TenantClock } from '@/lib/format';
+import { intoView } from '@/lib/into-view';
 import { BIO_LIMIT, canSave, type CatalogService, characters, type Form, patternLine, type StaffPattern, STATUSES, statusWord, type TenantUser, TITLE_LIMIT, userOptions } from './model';
 import { type StaffKey, type StaffWords, useStaff } from './words';
 
@@ -38,6 +40,11 @@ export const SHIFTS_PATH = '/admin/shifts';
  * member has no Title and no Bio either, which show nowhere for that row and which the server
  * ignores for it; its Offered online help says instead what unticking does to the
  * business's own row.
+ *
+ * A new member's form offers the viewer, while no member is linked to them, to add themselves:
+ * their name, address and user filled in, their rights untouched, and while no member is active
+ * says what the first one starts with. The business's own row says,
+ * while the team has an active member, that it takes no bookings.
  *
  * Every word is a key of the staff section, read through the screen's words; the constants below
  * hold keys and keep their names.
@@ -85,6 +92,10 @@ type Props = {
     creating: boolean;
     /** Whether the member is the implicit one, which renders no Title and no Bio. */
     implicit: boolean;
+    /** Whether the team has an active member, so the business's own row takes no bookings and a new member is not the first. */
+    aside: boolean;
+    /** The viewer's own user where no member is linked to it, for a new member's form to offer; null otherwise. */
+    me: TenantUser | null;
     title: string;
     status: string | null;
     users: readonly TenantUser[];
@@ -126,7 +137,7 @@ export function PatternSummary({ pattern, clock }: { pattern: StaffPattern | nul
     );
 }
 
-export function StaffForm({ form, onChange, creating, implicit, title, status, users, services, clock, pattern, busy, wait, photo, photoLimit, onSave, onBack, listHref, exceptions, danger, copyLink }: Props) {
+export function StaffForm({ form, onChange, creating, implicit, aside, me, title, status, users, services, clock, pattern, busy, wait, photo, photoLimit, onSave, onBack, listHref, exceptions, danger, copyLink }: Props) {
     const words = useStaff();
     const set = <K extends keyof Form>(key: K) => (value: Form[K]) => onChange({ ...form, [key]: value });
     const tick = (id: number, ticked: boolean) => set('service_ids')(ticked ? [...form.service_ids, id] : form.service_ids.filter((linked) => linked !== id));
@@ -149,6 +160,21 @@ export function StaffForm({ form, onChange, creating, implicit, title, status, u
                     onSave();
                 }}
             >
+                {implicit && aside && (
+                    <Notice kind="info" className="admin-staff-aside">
+                        {words.text('form.implicit_aside')}
+                    </Notice>
+                )}
+                {creating && !aside && <p className="admin-staff-first text-sm text-muted-foreground">{words.text('form.first')}</p>}
+                {creating && me !== null && form.user_id !== me.id && (
+                    <Notice kind="info" className="admin-staff-me">
+                        {words.text('form.me_ask')}{' '}
+                        <Button variant="link" className="admin-staff-me__add" onClick={() => onChange({ ...form, name: me.name, email: me.email, user_id: me.id })}>
+                            {words.text('form.me_add')}
+                        </Button>
+                    </Notice>
+                )}
+
                 <Basics form={form} set={set} users={users} implicit={implicit} photo={photo} photoLimit={photoLimit} />
 
                 <Section id="services" title={words.text('form.services')} wide>
@@ -248,11 +274,14 @@ function Basics({ form, set, users, implicit, photo, photoLimit }: BasicsProps) 
 }
 
 type DangerProps = {
+    /** The saved name of what would be deleted, which the question says. */
+    name: string;
     implicit: boolean;
     conflict: string | null;
     deleting: boolean;
     deactivating: boolean;
-    onDelete: () => void;
+    /** Deletes, and runs what it is given once the visit has finished. */
+    onDelete: (done: () => void) => void;
     onDeactivate: () => void;
 };
 
@@ -260,14 +289,15 @@ type DangerProps = {
 const IMPLICIT_KEPT = 'refusals.implicit' satisfies StaffKey;
 
 /**
- * The Danger zone: Delete, and beside it, only once a delete earned the referenced conflict,
+ * The Danger zone: Delete, which asks first, and beside it, only once a delete earned the referenced conflict,
  * the inline warning with Deactivate them instead, which patches the status and then leaves for
  * the list. The implicit member, the one row that stands for the business, is never deleted:
  * its zone carries the sentence and no Delete, and the server refuses the request whatever the
  * page offers.
  */
-export function StaffDangerZone({ implicit, conflict, deleting, deactivating, onDelete, onDeactivate }: DangerProps) {
+export function StaffDangerZone({ implicit, name, conflict, deleting, deactivating, onDelete, onDeactivate }: DangerProps) {
     const words = useStaff();
+    const [asking, setAsking] = useState(false);
 
     if (implicit) {
         return (
@@ -280,16 +310,31 @@ export function StaffDangerZone({ implicit, conflict, deleting, deactivating, on
     return (
         <Section id="danger" title={words.text('danger.title')} wide danger>
             <div className="flex flex-col gap-3">
-                <Button destructive wrap className="admin-staff-delete self-start" busy={deleting} busyLabel={words.text('danger.deleting')} onClick={onDelete}>
+                <Button destructive wrap className="admin-staff-delete self-start" busy={deleting} busyLabel={words.text('danger.deleting')} onClick={() => setAsking(true)}>
                     {words.text('danger.delete')}
                 </Button>
-                {conflict !== null && (
-                    <Notice kind="warning" className="admin-staff-conflict">
-                        {conflict}{' '}
-                        <Button variant="link" className="admin-staff-deactivate" busy={deactivating} busyLabel={words.text('danger.deactivating')} onClick={onDeactivate}>
-                            {words.text('danger.deactivate')}
-                        </Button>
-                    </Notice>
+                <Confirm
+                    open={asking}
+                    title={words.text('danger.ask', { name })}
+                    name="admin-staff-delete-prompt"
+                    confirmLabel={words.text('danger.delete')}
+                    busyLabel={words.text('danger.deleting')}
+                    pending={words.text('danger.pending')}
+                    busy={deleting}
+                    onConfirm={() => onDelete(() => setAsking(false))}
+                    onDismiss={() => setAsking(false)}
+                >
+                    <p>{words.text('danger.warning')}</p>
+                </Confirm>
+                {conflict !== null && !asking && (
+                    <div ref={intoView}>
+                        <Notice kind="warning" className="admin-staff-conflict">
+                            {conflict}{' '}
+                            <Button variant="link" className="admin-staff-deactivate" busy={deactivating} busyLabel={words.text('danger.deactivating')} onClick={onDeactivate}>
+                                {words.text('danger.deactivate')}
+                            </Button>
+                        </Notice>
+                    </div>
                 )}
             </div>
         </Section>

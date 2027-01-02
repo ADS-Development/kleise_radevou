@@ -1,4 +1,4 @@
-import { act } from 'react';
+import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KEYED_SHELL, keyedShell, WithShell } from '@/testing/keyed';
@@ -20,6 +20,11 @@ const inertia = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
 
 vi.mock('@inertiajs/react', () => ({
     Head: ({ title }: { title: string }) => <title>{title}</title>,
+    Link: ({ href, className, children }: { href: string; className?: string; children: ReactNode }) => (
+        <a href={href} className={className}>
+            {children}
+        </a>
+    ),
     usePage: () => ({ props: inertia.props }),
     useForm: (data: Record<string, string>) => ({ data, errors: {}, processing: false, setData: () => {}, post: () => {}, reset: () => {} }),
 }));

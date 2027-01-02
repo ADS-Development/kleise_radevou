@@ -9,7 +9,9 @@ import { Activity, Awaiting, type HomeActivityRow, type HomeBooking, NextUp } fr
 import { type RangeFigures, RangeRow, Tiles, TopTables } from '@/home/figures';
 import { ToMark, type ToMarkList } from '@/home/ToMark';
 import { type HomeWords, homeWordsOf } from '@/home/words';
+import { DomainOffer, type DomainOfferProps } from '@/components/DomainOffer';
 import { Card } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { PageHeader } from '@/components/ui/page-header';
 import { isoWeekday } from '@/lib/day';
 import { clockOf, formatCount } from '@/lib/format';
@@ -22,12 +24,12 @@ import { CALENDAR_PATH } from '@/pages/Calendar';
 import type { Setup } from '@/setup/model';
 import { SetupOnHome } from '@/setup/SetupOnHome';
 import type { SetupStrings } from '@/setup/words';
-import type { BookingsStrings, HomeStrings, SharedProps } from '@/types';
+import type { BookingsStrings, DomainStrings, HomeStrings, SharedProps } from '@/types';
 
 /*
  * Home, the landing of every viewer holding viewBookings. Above it all, for an owner Home's
  * answer carries setup to, the setup banner and the setup wizard over the page. The title reads
- * Home; then, in order: Awaiting approval beside Next up; To mark, the confirmed bookings whose
+ * Home; then, where the answer carries it, the own-domain offer in one line; then, in order: Awaiting approval beside Next up; To mark, the confirmed bookings whose
  * time is over, marked from the card one at a time or in bulk by a viewer holding manageBookings;
  * the range row, a choice of range being a visit to Home with the range in the address (none for
  * this week) that keeps the scroll and reads range_figures alone, the row busy while it reads and
@@ -57,7 +59,7 @@ import type { BookingsStrings, HomeStrings, SharedProps } from '@/types';
 export type HomeDay = { date: string; confirmed: number; awaiting: number };
 
 type Props = SharedProps & {
-    strings: SharedProps['strings'] & { home?: HomeStrings; bookings?: BookingsStrings; setup?: SetupStrings };
+    strings: SharedProps['strings'] & { home?: HomeStrings; bookings?: BookingsStrings; setup?: SetupStrings; domain?: DomainStrings };
     range_figures: RangeFigures;
     days: HomeDay[];
     to_mark: ToMarkList;
@@ -66,11 +68,15 @@ type Props = SharedProps & {
     activity: HomeActivityRow[];
     /** How many staff rows the tenant has, the rows half of the one-value rule. */
     members: number;
+    /** Whether the viewer owns a business that has given no tax number. */
+    tax_id_missing: boolean;
     detail: Detail | null;
     /** Setup while it is open, to an owner it is offered to; absent for everybody else. */
     setup?: Setup;
     /** On the one answer that recorded setup as finished, and on no other. */
     setup_finished?: true;
+    /** The own-domain add-on's price, where the viewer is offered it. */
+    domain_offer?: DomainOfferProps['price'];
 };
 
 /** A row of cards: one column, the gap the screen's own. */
@@ -182,6 +188,15 @@ export default function Home() {
             <div className="admin-home-screen @container flex flex-col gap-4.5 max-wide:gap-3.5">
                 <SetupOnHome setup={props.setup} strings={props.strings.setup} finished={props.setup_finished === true} />
                 <PageHeader title={words.text('title')} />
+                <DomainOffer price={props.domain_offer} strings={props.strings.domain} size="strip" />
+                {props.tax_id_missing && (
+                    <Notice kind="info" className="admin-home-tax-id">
+                        {words.text('tax_id.text')}{' '}
+                        <Link href="/admin/settings/business" className="font-semibold underline">
+                            {words.text('tax_id.link')}
+                        </Link>
+                    </Notice>
+                )}
                 <div className={ROW}>
                     <Awaiting rows={props.awaiting} clock={clock} words={words} staffShown={shown} onOpen={opening.open} pending={pending} />
                     <NextUp rows={props.next_up} clock={clock} words={words} staffShown={shown} onOpen={opening.open} />

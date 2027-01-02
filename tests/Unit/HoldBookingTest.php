@@ -60,6 +60,9 @@ final class HoldBookingTestWriter implements BookingWriter
     /** @var list<array<mixed>> */
     public array $calls = [];
 
+    /** @var list<int> the members deactivated since the chain was planned */
+    public array $gone = [];
+
     public ?NewHold $inserted = null;
 
     /**
@@ -97,6 +100,11 @@ final class HoldBookingTestWriter implements BookingWriter
         throw new LogicException('A hold blocks its items; the reap is what unblocks any.');
     }
 
+    public function blockItems(): void
+    {
+        throw new LogicException('A hold blocks its items; the reap is what unblocks any.');
+    }
+
     public function deleteItems(): void
     {
         throw new LogicException('A hold has no items to delete; it is inserting them.');
@@ -125,6 +133,11 @@ final class HoldBookingTestWriter implements BookingWriter
         $this->calls[] = ['overlap', $block->staffId, $block->start->format('H:i'), $block->end->format('H:i')];
 
         return in_array($segment, $this->conflicting, true);
+    }
+
+    public function activeStaff(array $staffIds): array
+    {
+        return array_values(array_diff($staffIds, $this->gone));
     }
 
     public function availability(): AvailabilityRepository

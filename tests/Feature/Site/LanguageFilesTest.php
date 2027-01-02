@@ -303,7 +303,7 @@ it('renders every Greek page of the site and the Greek 404 with every placeholde
         }
     }
 
-    $walk[centralUrl('/el/nowhere')] = 404;
+    $walk[centralUrl('/nowhere')] = 404;
 
     foreach ($walk as $url => $status) {
         $response = $this->get($url);

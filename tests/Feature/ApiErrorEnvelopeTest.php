@@ -12,9 +12,11 @@ use App\Domain\Booking\StaffBlock;
 use App\Domain\Booking\TransitionRefusal;
 use App\Domain\Enum\BookingStatus;
 use App\Http\ErrorEnvelope;
+use App\Http\ErrorReference;
 use App\Infrastructure\Db\Busy;
 use App\Infrastructure\Db\ExclusionViolation;
 use App\Providers\AppServiceProvider;
+use App\Site\SiteLanguage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -111,7 +113,7 @@ it('renders a 500 as the envelope with a fixed sentence and nothing from the exc
 
     $this->getJson(tenantUrl('acme', '/api/v1/_throws'))
         ->assertStatus(500)
-        ->assertExactJson(envelope('server_error', 500, apiSentence(ErrorEnvelope::SERVER_ERROR_DETAIL)))
+        ->assertExactJson(envelope('server_error', 500, apiSentence(ErrorEnvelope::SERVER_ERROR_DETAIL).' '.siteSentence(ErrorEnvelope::REFERENCE_DETAIL, SiteLanguage::English, ['code' => app(ErrorReference::class)->code()])))
         ->assertDontSee('secret')
         ->assertDontSee('RuntimeException');
 });
@@ -263,7 +265,7 @@ it('answers a lock timeout 503 busy with a Retry-After of one second, and a prot
         ->assertDontSee('staff_days');
 
     $this->getJson(tenantUrl('acme', '/api/v1/_hole'))->assertStatus(500)
-        ->assertExactJson(envelope('server_error', 500, apiSentence(ErrorEnvelope::SERVER_ERROR_DETAIL)))
+        ->assertExactJson(envelope('server_error', 500, apiSentence(ErrorEnvelope::SERVER_ERROR_DETAIL).' '.siteSentence(ErrorEnvelope::REFERENCE_DETAIL, SiteLanguage::English, ['code' => app(ErrorReference::class)->code()])))
         ->assertDontSee('exclusion')
         ->assertDontSee('tenant_acme');
 });

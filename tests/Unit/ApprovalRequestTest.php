@@ -88,7 +88,7 @@ function requestApprovalLinks(): ApprovalLinks
     );
 }
 
-function requestMessage(?Recipient $to = null, ?ApprovalLinks $links = null, ?BookingSnapshot $booking = null, bool $stillWaiting = true, ?string $note = null): Message
+function requestMessage(?Recipient $to = null, ?ApprovalLinks $links = null, ?BookingSnapshot $booking = null, bool $stillWaiting = true, ?string $note = null, bool $blockedPhone = false): Message
 {
     return ApprovalRequest::of(
         $booking ?? requestedBooking(),
@@ -98,6 +98,7 @@ function requestMessage(?Recipient $to = null, ?ApprovalLinks $links = null, ?Bo
         $links ?? requestApprovalLinks(),
         $stillWaiting,
         $note,
+        $blockedPhone,
     );
 }
 
@@ -288,4 +289,12 @@ it('is ASCII, like every template', function () {
 
     expect(preg_match('/\A[\x09\x0a\x20-\x7e]+\z/', $message->body))->toBe(1)
         ->and(preg_match('/\A[\x20-\x7e]+\z/', $message->subject))->toBe(1);
+});
+
+it('says that the phone is a blocked customer\'s to a reader who manages bookings, and to nobody else', function () {
+    $line = 'Same phone as a customer you blocked.';
+
+    expect(requestMessage(blockedPhone: true)->body)->toContain($line)
+        ->and(requestMessage()->body)->not->toContain($line)
+        ->and(requestMessage(to: new Recipient('elena@luna.example', 9, false), blockedPhone: true)->body)->not->toContain($line);
 });

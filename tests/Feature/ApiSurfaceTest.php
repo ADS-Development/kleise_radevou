@@ -19,23 +19,31 @@ use App\Http\Requests\AdminWriteRequest;
 use App\Http\Requests\AvailabilityRequest;
 use App\Http\Requests\BlackoutRequest;
 use App\Http\Requests\BookingListRequest;
+use App\Http\Requests\BusinessDetailsRequest;
 use App\Http\Requests\CalendarRequest;
 use App\Http\Requests\ChangePlanRequest;
 use App\Http\Requests\CheckoutRequest;
+use App\Http\Requests\CloseAccountRequest;
 use App\Http\Requests\CloseRequest;
 use App\Http\Requests\ColourByRequest;
 use App\Http\Requests\ConsoleAuditRequest;
 use App\Http\Requests\ConsoleMessagesRequest;
+use App\Http\Requests\ConsolePaymentsRequest;
 use App\Http\Requests\ConsoleTenantsRequest;
 use App\Http\Requests\ConsoleTicketReplyRequest;
 use App\Http\Requests\ConsoleTicketsRequest;
 use App\Http\Requests\ContactRequest;
 use App\Http\Requests\CoverRequest;
 use App\Http\Requests\CustomerBlockRequest;
+use App\Http\Requests\CustomerContactRequest;
+use App\Http\Requests\CustomerFileRequest;
+use App\Http\Requests\CustomerMergeRequest;
 use App\Http\Requests\CustomerNoteRequest;
 use App\Http\Requests\CustomerProfileRequest;
 use App\Http\Requests\CustomerRequest;
 use App\Http\Requests\DecisionRequest;
+use App\Http\Requests\DropDayRequest;
+use App\Http\Requests\ForgotPasswordRequest;
 use App\Http\Requests\GalleryPhotoRequest;
 use App\Http\Requests\HelpReplyRequest;
 use App\Http\Requests\HelpTicketRequest;
@@ -48,13 +56,16 @@ use App\Http\Requests\MoveRequest;
 use App\Http\Requests\MyBookingsLinkRequest;
 use App\Http\Requests\NewBookingRequest;
 use App\Http\Requests\NewHoldRequest;
+use App\Http\Requests\NewsChoiceRequest;
 use App\Http\Requests\NewTenantRequest;
 use App\Http\Requests\OpeningHoursRequest;
 use App\Http\Requests\OperatorReasonRequest;
+use App\Http\Requests\OwnDomainRequest;
 use App\Http\Requests\PaymentCredentialsRequest;
 use App\Http\Requests\PlatformConnectRequest;
 use App\Http\Requests\PublicAvailabilityRequest;
 use App\Http\Requests\RejectRequest;
+use App\Http\Requests\RelevantActivityRequest;
 use App\Http\Requests\ReportRequest;
 use App\Http\Requests\RescheduleRequest;
 use App\Http\Requests\ServiceRequest;
@@ -63,6 +74,8 @@ use App\Http\Requests\SettingsRequest;
 use App\Http\Requests\SetupProfileRequest;
 use App\Http\Requests\ShiftDayRequest;
 use App\Http\Requests\ShiftPatternRequest;
+use App\Http\Requests\ShopMessageRequest;
+use App\Http\Requests\ShopPageRequest;
 use App\Http\Requests\SignupRequest;
 use App\Http\Requests\StaffColourRequest;
 use App\Http\Requests\StaffPhotoRequest;
@@ -95,7 +108,7 @@ use Illuminate\Support\Facades\Route;
  * decision-link, for the two pages an approver reaches with a signed link and nothing else, and
  * pay-link, for the page and the act the approved message's payment link reaches with its
  * signature and nothing else. Under the admin prefix a route declares the one permission it
- * needs, the door, the set-password link's page and the support session's link alone are public,
+ * needs, the door, the forgotten password, the set-password link's page and the support session's link alone are public,
  * and the 404 page inside the shell declares signed-in. The rule is one declaration on the route
  * and never on a group; a declaration may name more than one permission, as the one admin JSON
  * endpoint's does, and the middleware admits a user holding any of them. The walk below fails on
@@ -163,6 +176,15 @@ it('names the public surface, the routes behind the manage token and the pages b
         'hosted' => [PublicRoute::NAME],
         'en.hosted' => [PublicRoute::NAME],
         'el.hosted' => [PublicRoute::NAME],
+        'terms' => [PublicRoute::NAME],
+        'cookies' => [PublicRoute::NAME],
+        'message' => [PublicRoute::NAME],
+        'en.terms' => [PublicRoute::NAME],
+        'en.cookies' => [PublicRoute::NAME],
+        'en.message' => [PublicRoute::NAME],
+        'el.terms' => [PublicRoute::NAME],
+        'el.cookies' => [PublicRoute::NAME],
+        'el.message' => [PublicRoute::NAME],
         'embed' => [PublicRoute::NAME],
         'logo' => [PublicRoute::NAME],
         'images' => [PublicRoute::NAME],
@@ -213,6 +235,8 @@ it('names the public surface, the routes behind the manage token and the pages b
         'admin.login' => [PublicRoute::NAME],
         'admin.login.attempt' => [PublicRoute::NAME],
         'admin.logout' => [PublicRoute::NAME],
+        'admin.forgot-password' => [PublicRoute::NAME],
+        'admin.forgot-password.store' => [PublicRoute::NAME],
         'admin.set-password' => [PublicRoute::NAME],
         'admin.set-password.malformed' => [PublicRoute::NAME],
         'admin.set-password.store' => [PublicRoute::NAME],
@@ -230,6 +254,7 @@ it('names the public surface, the routes behind the manage token and the pages b
         'admin.bookings.cancel' => ['permission:manageBookings'],
         'admin.bookings.no-show' => ['permission:manageBookings'],
         'admin.bookings.complete' => ['permission:manageBookings'],
+        'admin.bookings.reopen' => ['permission:manageBookings'],
         'admin.bookings.mark' => ['permission:manageBookings'],
         'admin.bookings.move' => ['permission:manageBookings'],
         'admin.api.bookings.move' => ['permission:manageBookings'],
@@ -259,9 +284,18 @@ it('names the public surface, the routes behind the manage token and the pages b
         'admin.shifts.days.destroy' => ['permission:manageSettings'],
         'admin.customers' => ['permission:manageBookings'],
         'admin.customers.csv' => ['permission:manageBookings'],
+        'admin.customers.store' => ['permission:manageBookings'],
+        'admin.customers.import' => ['permission:manageBookings'],
+        'admin.customers.import.store' => ['permission:manageBookings'],
+        'admin.customers.import.read' => ['permission:manageBookings'],
+        'admin.customers.import.check' => ['permission:manageBookings'],
+        'admin.customers.import.undo' => ['permission:manageBookings'],
         'admin.customers.show' => ['permission:manageBookings'],
         'admin.customers.export' => ['permission:manageBookings'],
         'admin.customers.erase' => ['permission:manageBookings'],
+        'admin.customers.contact' => ['permission:manageBookings'],
+        'admin.customers.merge' => ['permission:manageBookings'],
+        'admin.api.customers' => ['permission:manageBookings'],
         'admin.customers.profile' => ['permission:manageBookings'],
         'admin.customers.notes.store' => ['permission:manageBookings'],
         'admin.customers.notes.destroy' => ['permission:manageBookings'],
@@ -275,8 +309,20 @@ it('names the public surface, the routes behind the manage token and the pages b
         'admin.team.destroy' => ['permission:manageBilling'],
         'admin.team.link' => ['permission:manageBilling'],
         'admin.settings' => ['permission:manageSettings'],
-        'admin.settings.export' => ['permission:manageSettings'],
-        'admin.settings.close' => ['permission:manageSettings'],
+        'admin.settings.page' => ['permission:manageSettings'],
+        'admin.settings.page.update' => ['permission:manageSettings'],
+        'admin.settings.domain' => ['permission:manageSettings'],
+        'admin.settings.domain.store' => ['permission:manageSettings'],
+        'admin.settings.domain.check' => ['permission:manageSettings'],
+        'admin.settings.domain.destroy' => ['permission:manageSettings'],
+        'admin.settings.domain.buy' => ['permission:manageBilling'],
+        'admin.settings.domain.payment' => ['permission:manageBilling'],
+        'admin.settings.domain.offer.close' => ['permission:manageBilling'],
+        'admin.settings.business' => ['permission:manageBilling'],
+        'admin.settings.business.update' => ['permission:manageBilling'],
+        'admin.settings.business.news' => ['permission:manageBilling'],
+        'admin.settings.export' => ['permission:manageBilling'],
+        'admin.settings.close' => ['permission:manageBilling'],
         'admin.settings.update' => ['permission:manageSettings'],
         'admin.settings.colour-by' => ['permission:manageSettings'],
         'admin.opening-hours.update' => ['permission:manageSettings'],
@@ -299,14 +345,14 @@ it('names the public surface, the routes behind the manage token and the pages b
         'admin.setup.payments.back' => ['permission:viewBookings,viewOwnCalendar'],
         'admin.settings.links.page' => ['permission:manageSettings'],
         'admin.settings.links.show' => ['permission:manageSettings'],
-        'admin.settings.payments.store' => ['permission:manageSettings'],
-        'admin.settings.payments.platform' => ['permission:manageSettings'],
-        'admin.settings.payments.platform.resume' => ['permission:manageSettings'],
-        'admin.settings.payments.test' => ['permission:manageSettings'],
-        'admin.settings.payments.rotate' => ['permission:manageSettings'],
-        'admin.settings.payments.disable' => ['permission:manageSettings'],
-        'admin.settings.payments.enable' => ['permission:manageSettings'],
-        'admin.settings.payments.destroy' => ['permission:manageSettings'],
+        'admin.settings.payments.store' => ['permission:manageBilling'],
+        'admin.settings.payments.platform' => ['permission:manageBilling'],
+        'admin.settings.payments.platform.resume' => ['permission:manageBilling'],
+        'admin.settings.payments.test' => ['permission:manageBilling'],
+        'admin.settings.payments.rotate' => ['permission:manageBilling'],
+        'admin.settings.payments.disable' => ['permission:manageBilling'],
+        'admin.settings.payments.enable' => ['permission:manageBilling'],
+        'admin.settings.payments.destroy' => ['permission:manageBilling'],
         'admin.billing' => ['permission:manageBilling'],
         'admin.billing.plan' => ['permission:manageBilling'],
         'admin.billing.portal' => ['permission:manageBilling'],
@@ -362,7 +408,7 @@ function adminRoutes(): array
     return $routes;
 }
 
-it('declares on every admin route one declaration naming one permission or more, or public on the door, the set-password link and the support link alone, or signed-in on the language write, the help tickets, the retired My calendar address and the 404 page, names permissions that exist, and reads them back as declared', function () {
+it('declares on every admin route one declaration naming one permission or more, or public on the door, the forgotten password, the set-password link and the support link alone, or signed-in on the language write, the help tickets, the retired My calendar address and the 404 page, names permissions that exist, and reads them back as declared', function () {
     $routes = adminRoutes();
 
     expect($routes)->not->toBeEmpty();
@@ -386,13 +432,13 @@ it('declares on every admin route one declaration naming one permission or more,
     }
 
     expect(array_keys(array_filter($routes, fn (array $route): bool => in_array(PublicRoute::NAME, $route['middleware'], true))))
-        ->toBe(['admin.login', 'admin.login.attempt', 'admin.logout', 'admin.set-password', 'admin.set-password.malformed', 'admin.set-password.store', 'admin.support.open', 'admin.support.malformed']);
+        ->toBe(['admin.login', 'admin.login.attempt', 'admin.logout', 'admin.forgot-password', 'admin.forgot-password.store', 'admin.set-password', 'admin.set-password.malformed', 'admin.set-password.store', 'admin.support.open', 'admin.support.malformed']);
 });
 
-it('names GET /admin/api/availability and the move\'s read as the two routes under /admin/api, and refuses a third', function () {
+it('names GET /admin/api/availability, the move\'s read and the customers offered as the three routes under /admin/api, and refuses a fourth', function () {
     $json = array_filter(adminRoutes(), fn (array $route, string $name): bool => str_starts_with((string) Route::getRoutes()->getByName($name)?->uri(), 'admin/api/'), ARRAY_FILTER_USE_BOTH);
 
-    expect(array_keys($json))->toBe(['admin.api.availability', 'admin.api.bookings.move'])
+    expect(array_keys($json))->toBe(['admin.api.availability', 'admin.api.bookings.move', 'admin.api.customers'])
         ->and($json['admin.api.availability']['methods'])->toBe(['GET', 'HEAD'])
         ->and($json['admin.api.availability']['middleware'])->toContain('permission:manageBookings,viewOwnCalendar')
         ->and($json['admin.api.availability']['gated'])->toBeFalse()
@@ -419,7 +465,8 @@ it('gates every configuration write of the catalog by the subscription, each und
         'admin.staff.store' => ['POST'], 'admin.staff.update' => ['PUT'], 'admin.staff.destroy' => ['DELETE'], 'admin.staff.photo.store' => ['POST'], 'admin.staff.photo.destroy' => ['DELETE'], 'admin.staff.colour' => ['PUT'],
         'admin.staff.blackouts.store' => ['POST'], 'admin.staff.blackouts.destroy' => ['DELETE'], 'admin.blackouts.store' => ['POST'], 'admin.blackouts.destroy' => ['DELETE'],
         'admin.shifts.pattern' => ['PUT'], 'admin.shifts.days.update' => ['PUT'], 'admin.shifts.days.destroy' => ['DELETE'],
-        'admin.settings.update' => ['PUT'], 'admin.settings.colour-by' => ['PUT'], 'admin.opening-hours.update' => ['PUT'], 'admin.settings.logo.store' => ['POST'], 'admin.settings.logo.destroy' => ['DELETE'],
+        'admin.settings.domain.store' => ['POST'], 'admin.settings.domain.check' => ['POST'], 'admin.settings.domain.destroy' => ['DELETE'],
+        'admin.settings.page.update' => ['PUT'], 'admin.settings.update' => ['PUT'], 'admin.settings.colour-by' => ['PUT'], 'admin.opening-hours.update' => ['PUT'], 'admin.settings.logo.store' => ['POST'], 'admin.settings.logo.destroy' => ['DELETE'],
         'admin.settings.cover.store' => ['POST'], 'admin.settings.cover.destroy' => ['DELETE'], 'admin.settings.gallery.store' => ['POST'], 'admin.settings.gallery.destroy' => ['DELETE'],
         'admin.settings.payments.store' => ['POST'], 'admin.settings.payments.platform' => ['POST'], 'admin.settings.payments.platform.resume' => ['POST'], 'admin.settings.payments.test' => ['POST'], 'admin.settings.payments.rotate' => ['POST'],
         'admin.settings.payments.disable' => ['POST'], 'admin.settings.payments.enable' => ['POST'], 'admin.settings.payments.destroy' => ['DELETE'],
@@ -436,7 +483,7 @@ it('gates every configuration write of the catalog by the subscription, each und
 
 it('gates none of the booking lifecycle by the subscription, and posts each action under its own name', function () {
     $routes = adminRoutes();
-    $lifecycle = ['admin.bookings.store', 'admin.bookings.approve', 'admin.bookings.reject', 'admin.bookings.cancel', 'admin.bookings.no-show', 'admin.bookings.complete', 'admin.bookings.mark', 'admin.bookings.move'];
+    $lifecycle = ['admin.bookings.store', 'admin.bookings.approve', 'admin.bookings.reject', 'admin.bookings.cancel', 'admin.bookings.no-show', 'admin.bookings.complete', 'admin.bookings.reopen', 'admin.bookings.mark', 'admin.bookings.move'];
 
     foreach ($lifecycle as $name) {
         expect($routes)->toHaveKey($name)
@@ -495,7 +542,7 @@ function adminAccess(string $access, bool $gated = false): array
     return ['access' => $access, 'gated' => $gated];
 }
 
-it('spells the admin surface under the prefix, verb by path: the door, the set-password link and the support link public, every page and action under its one permission, the configuration writes alone behind the subscription gate, and the language write, the help tickets, the retired My calendar address and the 404 page signed-in', function () {
+it('spells the admin surface under the prefix, verb by path: the door, the forgotten password, the set-password link and the support link public, every page and action under its one permission, the configuration writes alone behind the subscription gate, and the language write, the help tickets, the retired My calendar address and the 404 page signed-in', function () {
     $public = adminAccess(PublicRoute::NAME);
     $viewBookings = adminAccess('permission:viewBookings');
     $manageBookings = adminAccess('permission:manageBookings');
@@ -506,7 +553,10 @@ it('spells the admin surface under the prefix, verb by path: the door, the set-p
         'GET /admin/login' => $public,
         'POST /admin/login' => $public,
         'POST /admin/logout' => $public,
-        // The set-password link the console mails a user: public, the token the credential, and
+        // The forgotten password's page and its form: public, and never behind the gate.
+        'GET /admin/forgot-password' => $public,
+        'POST /admin/forgot-password' => $public,
+        // The set-password link a user is mailed: public, the token the credential, and
         // never behind the gate.
         'GET /admin/set-password/{token}' => $public,
         'GET /admin/set-password/{malformed}' => $public,
@@ -530,6 +580,7 @@ it('spells the admin surface under the prefix, verb by path: the door, the set-p
         'POST /admin/bookings/{uuid}/cancel' => $manageBookings,
         'POST /admin/bookings/{uuid}/no-show' => $manageBookings,
         'POST /admin/bookings/{uuid}/complete' => $manageBookings,
+        'POST /admin/bookings/{uuid}/reopen' => $manageBookings,
         // Home's To mark, the same two outcomes for a selection at once.
         'POST /admin/bookings/mark' => $manageBookings,
         // The business's move and its read: whoever may cancel may move, never behind the gate,
@@ -568,19 +619,30 @@ it('spells the admin surface under the prefix, verb by path: the door, the set-p
         'DELETE /admin/shifts/{id}/days/{date}' => $configures,
         'GET /admin/customers' => $manageBookings,
         'GET /admin/customers/csv' => $manageBookings,
-        'GET /admin/customers/{email}' => $manageBookings,
+        // A customer written down by the business, by hand or from a file, and the customers the
+        // screens offer while one is typed: what it keeps about its customers, never behind the gate.
+        'POST /admin/customers' => $manageBookings,
+        'GET /admin/customers/import' => $manageBookings,
+        'POST /admin/customers/import' => $manageBookings,
+        'POST /admin/customers/import/read' => $manageBookings,
+        'POST /admin/customers/import/check' => $manageBookings,
+        'POST /admin/customers/import/{import}/undo' => $manageBookings,
+        'GET /admin/customers/{customer}' => $manageBookings,
         // The export and the erasure of a customer: data rights and no configuration, so never
         // behind the gate.
-        'GET /admin/customers/{email}/export' => $manageBookings,
-        'POST /admin/customers/{email}/erase' => $manageBookings,
+        'GET /admin/customers/{customer}/export' => $manageBookings,
+        'POST /admin/customers/{customer}/erase' => $manageBookings,
+        'PUT /admin/customers/{customer}/contact' => $manageBookings,
+        'POST /admin/customers/{customer}/merge' => $manageBookings,
+        'GET /admin/api/customers' => $manageBookings,
         // A customer's profile: what the business keeps about its customer, no configuration of
         // the product, so never behind the gate.
-        'PUT /admin/customers/{email}/profile' => $manageBookings,
+        'PUT /admin/customers/{customer}/profile' => $manageBookings,
         // A customer's notes and the block on their online booking, the same reason.
-        'POST /admin/customers/{email}/notes' => $manageBookings,
-        'DELETE /admin/customers/{email}/notes/{id}' => $manageBookings,
-        'PUT /admin/customers/{email}/block' => $manageBookings,
-        'DELETE /admin/customers/{email}/block' => $manageBookings,
+        'POST /admin/customers/{customer}/notes' => $manageBookings,
+        'DELETE /admin/customers/{customer}/notes/{id}' => $manageBookings,
+        'PUT /admin/customers/{customer}/block' => $manageBookings,
+        'DELETE /admin/customers/{customer}/block' => $manageBookings,
         'GET /admin/reports' => $viewBookings,
         // Reports' Download CSV: the screen under its filters as a file, a read like the page.
         'GET /admin/reports/csv' => $viewBookings,
@@ -592,12 +654,28 @@ it('spells the admin surface under the prefix, verb by path: the door, the set-p
         'DELETE /admin/team/{id}' => adminAccess('permission:manageBilling'),
         'POST /admin/team/{id}/link' => adminAccess('permission:manageBilling'),
         'GET /admin/settings' => adminAccess('permission:manageSettings'),
+        // The business page's layout, parts and texts, a screen of its own.
+        'GET /admin/settings/page' => adminAccess('permission:manageSettings'),
+        'PUT /admin/settings/page' => $configures,
+        // The business's own domain.
+        'GET /admin/settings/domain' => adminAccess('permission:manageSettings'),
+        'POST /admin/settings/domain' => $configures,
+        'POST /admin/settings/domain/check' => $configures,
+        'DELETE /admin/settings/domain' => $configures,
+        'POST /admin/settings/domain/buy' => adminAccess('permission:manageBilling'),
+        'POST /admin/settings/domain/payment' => adminAccess('permission:manageBilling'),
+        'POST /admin/settings/domain/offer/close' => adminAccess('permission:manageBilling'),
+        // Who the business is to the tax office, and the platform's news: neither configures the
+        // salon, and a no to the news must always be taken, so never behind the gate.
+        'GET /admin/settings/business' => adminAccess('permission:manageBilling'),
+        'PUT /admin/settings/business' => adminAccess('permission:manageBilling'),
+        'PUT /admin/settings/business/news' => adminAccess('permission:manageBilling'),
         // The Danger zone's export of everything the tenant holds: a data right and no
         // configuration, so never behind the gate.
-        'GET /admin/settings/export' => adminAccess('permission:manageSettings'),
+        'GET /admin/settings/export' => adminAccess('permission:manageBilling'),
         // The Danger zone's close of the account: a closing configures nothing, and its way back
         // must stay open to a lapsed owner, so never behind the gate.
-        'POST /admin/settings/close' => adminAccess('permission:manageSettings'),
+        'POST /admin/settings/close' => adminAccess('permission:manageBilling'),
         'PUT /admin/settings' => $configures,
         'PUT /admin/settings/colour-by' => $configures,
         'PUT /admin/opening-hours' => $configures,
@@ -631,14 +709,14 @@ it('spells the admin surface under the prefix, verb by path: the door, the set-p
         'GET /admin/settings/links/{kind}/{id}.svg' => adminAccess('permission:manageSettings'),
         // The Payments section, present on every plan, each write a configuration write under
         // the settings permission and the gate.
-        'POST /admin/settings/payments' => $configures,
-        'POST /admin/settings/payments/platform' => $configures,
-        'POST /admin/settings/payments/platform/resume' => $configures,
-        'POST /admin/settings/payments/test' => $configures,
-        'POST /admin/settings/payments/rotate' => $configures,
-        'POST /admin/settings/payments/disable' => $configures,
-        'POST /admin/settings/payments/enable' => $configures,
-        'DELETE /admin/settings/payments' => $configures,
+        'POST /admin/settings/payments' => adminAccess('permission:manageBilling', gated: true),
+        'POST /admin/settings/payments/platform' => adminAccess('permission:manageBilling', gated: true),
+        'POST /admin/settings/payments/platform/resume' => adminAccess('permission:manageBilling', gated: true),
+        'POST /admin/settings/payments/test' => adminAccess('permission:manageBilling', gated: true),
+        'POST /admin/settings/payments/rotate' => adminAccess('permission:manageBilling', gated: true),
+        'POST /admin/settings/payments/disable' => adminAccess('permission:manageBilling', gated: true),
+        'POST /admin/settings/payments/enable' => adminAccess('permission:manageBilling', gated: true),
+        'DELETE /admin/settings/payments' => adminAccess('permission:manageBilling', gated: true),
         // manageBilling on all three and deliberately never the subscription gate: this is
         // the way back.
         'GET /admin/billing' => adminAccess('permission:manageBilling'),
@@ -686,13 +764,22 @@ function tenantRouteLimits(): array
     return $limits;
 }
 
-it('counts every API route under a limit and counts one page alone, the My bookings link POST, under a limit of its own', function () {
+it('counts every API route under a limit and counts two posts of the pages alone, the My bookings link and the business page\'s message, each under a limit of its own', function () {
     expect(tenantRouteLimits())->toBe([
         'probe' => [],
-        // A page's twins under /en and /el carry its bare route's limit, the link POST's alone.
+        // A page's twins under /en and /el carry its bare route's limit, the link POST's and the message's alone.
         'hosted' => [],
         'en.hosted' => [],
         'el.hosted' => [],
+        'terms' => [],
+        'cookies' => [],
+        'message' => ['throttle:shop-message'],
+        'en.terms' => [],
+        'en.cookies' => [],
+        'en.message' => ['throttle:shop-message'],
+        'el.terms' => [],
+        'el.cookies' => [],
+        'el.message' => ['throttle:shop-message'],
         'embed' => [],
         'logo' => [],
         'images' => [],
@@ -743,6 +830,8 @@ it('counts every API route under a limit and counts one page alone, the My booki
         'admin.login' => [],
         'admin.login.attempt' => ['throttle:login'],
         'admin.logout' => [],
+        'admin.forgot-password' => [],
+        'admin.forgot-password.store' => ['throttle:forgot-password'],
         'admin.set-password' => [],
         'admin.set-password.malformed' => [],
         'admin.set-password.store' => [],
@@ -760,6 +849,7 @@ it('counts every API route under a limit and counts one page alone, the My booki
         'admin.bookings.cancel' => [],
         'admin.bookings.no-show' => [],
         'admin.bookings.complete' => [],
+        'admin.bookings.reopen' => [],
         'admin.bookings.mark' => [],
         'admin.bookings.move' => [],
         'admin.api.bookings.move' => [],
@@ -789,9 +879,18 @@ it('counts every API route under a limit and counts one page alone, the My booki
         'admin.shifts.days.destroy' => [],
         'admin.customers' => [],
         'admin.customers.csv' => [],
+        'admin.customers.store' => [],
+        'admin.customers.import' => [],
+        'admin.customers.import.store' => [],
+        'admin.customers.import.read' => [],
+        'admin.customers.import.check' => [],
+        'admin.customers.import.undo' => [],
         'admin.customers.show' => [],
         'admin.customers.export' => [],
         'admin.customers.erase' => [],
+        'admin.customers.contact' => [],
+        'admin.customers.merge' => [],
+        'admin.api.customers' => [],
         'admin.customers.profile' => [],
         'admin.customers.notes.store' => [],
         'admin.customers.notes.destroy' => [],
@@ -805,8 +904,20 @@ it('counts every API route under a limit and counts one page alone, the My booki
         'admin.team.destroy' => [],
         'admin.team.link' => [],
         'admin.settings' => [],
+        'admin.settings.page' => [],
+        'admin.settings.page.update' => [],
+        'admin.settings.domain' => [],
+        'admin.settings.domain.store' => ['throttle:domain-checks'],
+        'admin.settings.domain.check' => ['throttle:domain-checks'],
+        'admin.settings.domain.destroy' => [],
+        'admin.settings.domain.buy' => ['throttle:billing'],
+        'admin.settings.domain.payment' => ['throttle:billing'],
+        'admin.settings.domain.offer.close' => [],
+        'admin.settings.business' => [],
+        'admin.settings.business.update' => [],
+        'admin.settings.business.news' => [],
         'admin.settings.export' => [],
-        'admin.settings.close' => [],
+        'admin.settings.close' => ['throttle:billing'],
         'admin.settings.update' => [],
         'admin.settings.colour-by' => [],
         'admin.opening-hours.update' => [],
@@ -906,13 +1017,14 @@ function adminWriteRequests(): array
     return $writes;
 }
 
-it('takes every admin write\'s form request from the house\'s admin write request, the sign-in\'s and the set-password link\'s alone excepted, whether the action names it or resolves it', function () {
+it('takes every admin write\'s form request from the house\'s admin write request, the sign-in\'s, the forgotten password\'s and the set-password link\'s alone excepted, whether the action names it or resolves it', function () {
     $writes = adminWriteRequests();
-    $plain = array_filter(array_merge(...array_values(array_diff_key($writes, ['admin.login.attempt' => true, 'admin.set-password.store' => true]))), fn (string $request): bool => ! is_subclass_of($request, AdminWriteRequest::class));
+    $plain = array_filter(array_merge(...array_values(array_diff_key($writes, ['admin.login.attempt' => true, 'admin.forgot-password.store' => true, 'admin.set-password.store' => true]))), fn (string $request): bool => ! is_subclass_of($request, AdminWriteRequest::class));
 
     expect($plain)->toBe([])
         ->and($writes)->toBe([
             'admin.login.attempt' => [LoginRequest::class],
+            'admin.forgot-password.store' => [ForgotPasswordRequest::class],
             'admin.set-password.store' => [SetPasswordRequest::class],
             'admin.bookings.store' => [NewBookingRequest::class],
             'admin.bookings.reject' => [RejectRequest::class],
@@ -931,11 +1043,21 @@ it('takes every admin write\'s form request from the house\'s admin write reques
             'admin.blackouts.destroy' => [BlackoutRequest::class],
             'admin.shifts.pattern' => [ShiftPatternRequest::class],
             'admin.shifts.days.update' => [ShiftDayRequest::class],
+            'admin.shifts.days.destroy' => [DropDayRequest::class],
+            'admin.customers.store' => [CustomerContactRequest::class],
+            'admin.customers.import.read' => [CustomerFileRequest::class],
+            'admin.customers.contact' => [CustomerContactRequest::class],
+            'admin.customers.merge' => [CustomerMergeRequest::class],
             'admin.customers.profile' => [CustomerProfileRequest::class],
             'admin.customers.notes.store' => [CustomerNoteRequest::class],
             'admin.customers.block' => [CustomerBlockRequest::class],
             'admin.team.store' => [TeamInviteRequest::class],
             'admin.team.update' => [TeamRoleRequest::class],
+            'admin.settings.page.update' => [ShopPageRequest::class],
+            'admin.settings.domain.store' => [OwnDomainRequest::class],
+            'admin.settings.business.update' => [BusinessDetailsRequest::class],
+            'admin.settings.business.news' => [NewsChoiceRequest::class],
+            'admin.settings.close' => [CloseAccountRequest::class],
             'admin.settings.update' => [SettingsRequest::class],
             'admin.settings.colour-by' => [ColourByRequest::class],
             'admin.opening-hours.update' => [OpeningHoursRequest::class],
@@ -972,6 +1094,7 @@ const SURFACE_PLAIN_REQUESTS = [
     MyBookingsLinkRequest::class,
     NewHoldRequest::class,
     RescheduleRequest::class,
+    ShopMessageRequest::class,
     // The admin's reads, which read their query tolerantly and refuse nothing.
     BookingListRequest::class,
     CalendarRequest::class,
@@ -981,12 +1104,14 @@ const SURFACE_PLAIN_REQUESTS = [
     // The wizard's availability read, the public read's query and its refusals, a malformed query
     // answered at 400 in the envelope through AvailabilityRequest.
     WizardAvailabilityRequest::class,
-    // The sign-in's and the set-password link's, which answer the errors bag by design, 3.2.
+    // The sign-in's, the forgotten password's and the set-password link's, which answer the errors bag by design, 3.2.
     LoginRequest::class,
+    ForgotPasswordRequest::class,
     SetPasswordRequest::class,
     // The console's, on its own host behind its own guard; the reason's two writes, the
     // suspension's and the close's, stand on the reason's own.
     CloseRequest::class,
+    ConsolePaymentsRequest::class,
     ConsoleAuditRequest::class,
     ConsoleMessagesRequest::class,
     ConsoleTenantsRequest::class,
@@ -994,6 +1119,7 @@ const SURFACE_PLAIN_REQUESTS = [
     ConsoleTicketsRequest::class,
     NewTenantRequest::class,
     OperatorReasonRequest::class,
+    RelevantActivityRequest::class,
     SuspendRequest::class,
     TenantFeaturesRequest::class,
     // The central host's signup and the site's contact form.
@@ -1035,7 +1161,7 @@ it('holds every form request under app/Http/Requests but the named plain ones to
         // The walk's writes are among them, and every name the list holds is a form request
         // there, so the list cannot outlive what it names; that none of them is an admin write
         // the analyser proves from the classes themselves.
-        ->and(array_diff(array_merge(...array_values(array_diff_key(adminWriteRequests(), ['admin.login.attempt' => true, 'admin.set-password.store' => true]))), $writes))->toBe([])
+        ->and(array_diff(array_merge(...array_values(array_diff_key(adminWriteRequests(), ['admin.login.attempt' => true, 'admin.forgot-password.store' => true, 'admin.set-password.store' => true]))), $writes))->toBe([])
         ->and(array_values(array_diff(SURFACE_PLAIN_REQUESTS, $declared)))->toBe([]);
 });
 
@@ -1088,7 +1214,7 @@ it('submits a decision, the payment link\'s act and the three My bookings POSTs 
 });
 
 it('submits every POST twin under /en and /el through the same cross-site guard as its bare route, each in the web group and on no exempt path', function () {
-    $posts = ['my-bookings.link' => '/my-bookings/link', 'my-bookings.sign-out' => '/my-bookings/sign-out', 'my-bookings.open.act' => '/my-bookings/'.str_repeat('ab', 32), 'pay.link.act' => '/pay/7b7f0e5a-0000-4000-8000-000000000001/link', 'decision.decide' => '/decide/7b7f0e5a-0000-4000-8000-000000000001/approve'];
+    $posts = ['message' => '/message', 'my-bookings.link' => '/my-bookings/link', 'my-bookings.sign-out' => '/my-bookings/sign-out', 'my-bookings.open.act' => '/my-bookings/'.str_repeat('ab', 32), 'pay.link.act' => '/pay/7b7f0e5a-0000-4000-8000-000000000001/link', 'decision.decide' => '/decide/7b7f0e5a-0000-4000-8000-000000000001/approve'];
 
     foreach ($posts as $page => $path) {
         foreach (SiteLanguage::cases() as $language) {

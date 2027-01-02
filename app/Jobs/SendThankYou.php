@@ -34,9 +34,9 @@ use Throwable;
  * case never learns which tenant it runs for.
  *
  * **Every job re-reads before it acts**, and this one sends only while the booking is still
- * completed: a thank-you for a visit is true of a visit the business still records as one. Nothing
- * in this build moves a booking out of completed, so the skip guards a later act rather than a
- * present one, and it is silent as the reminder's is: a skip is an ordinary end, not a fault. It
+ * completed: a thank-you for a visit is true of a visit the business still records as one. An
+ * outcome taken back before the job runs is what the skip is for, and it is silent as the
+ * reminder's is: a skip is an ordinary end, not a fault. It
  * skips likewise where the tenant has gone or the booking no longer exists. A key the tenant
  * switched off is the seam's answer and not this one's.
  *
@@ -63,7 +63,7 @@ final class SendThankYou implements ShouldQueue
 
             $booking = $bookings->snapshot($tenant, $this->uuid);
 
-            if ($booking === null || ErasedBooking::endsHere($booking, $tenant, MessageKey::ThankYou, $log)) {
+            if ($booking === null || ErasedBooking::unreachable($booking, $tenant, MessageKey::ThankYou, $log)) {
                 return;
             }
 

@@ -50,8 +50,7 @@ it('mails the operator one notice of a sign-in, at their own address, naming the
     $seam = operatorNoticeSeam();
     addOperator();
 
-    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])
-        ->post(consoleUrl('/login'), ['email' => 'Pat@Inbox.EXAMPLE', 'password' => 'operator password'])
+    signInAtConsole($this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7']), 'Pat@Inbox.EXAMPLE')
         ->assertRedirect(consoleUrl('/'));
 
     $notices = $seam->sent;
@@ -82,7 +81,7 @@ it('names the console in the public name the configuration holds, in the subject
     $seam = operatorNoticeSeam();
     addOperator();
 
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')
         ->assertRedirect(consoleUrl('/'));
 
     expect($seam->sent)->toHaveCount(1)
@@ -94,10 +93,10 @@ it('mails one notice for each sign-in, a refused attempt between them adding non
     $seam = operatorNoticeSeam();
     addOperator();
 
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])->assertRedirect(consoleUrl('/'));
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')->assertRedirect(consoleUrl('/'));
     $this->post(consoleUrl('/logout'))->assertRedirect(consoleUrl('/login'));
     $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'not the password'])->assertSessionHasErrors('email');
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])->assertRedirect(consoleUrl('/'));
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')->assertRedirect(consoleUrl('/'));
 
     expect(array_map(fn (PlatformMessage $notice): string => $notice->kind->value.' '.$notice->toAddress, $seam->sent))
         ->toBe(['operator_sign_in pat@inbox.example', 'operator_sign_in pat@inbox.example']);
@@ -108,7 +107,7 @@ it('names the instant in the zone the configuration names', function () {
     config(['console.timezone' => 'America/New_York']);
     addOperator();
 
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])->assertRedirect(consoleUrl('/'));
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')->assertRedirect(consoleUrl('/'));
 
     expect($seam->sent)->toHaveCount(1)
         ->and($seam->sent[0]->body)->toContain('Wednesday 14 October 2026 at 05:00 (America/New_York)');
@@ -153,7 +152,7 @@ it('mails nothing past the door\'s limit, the right pair included', function () 
         $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'not the password'])->assertRedirect();
     }
 
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')
         ->assertStatus(429)
         ->assertSee(LoginController::TOO_MANY);
 
@@ -169,7 +168,7 @@ it('signs the operator in whatever the transport does, a failed notice logged ag
     seamMailer()->setSymfonyTransport(new RefusingTransport);
     $operator = addOperator();
 
-    $this->post(consoleUrl('/login'), ['email' => 'pat@inbox.example', 'password' => 'operator password'])
+    signInAtConsole($this, 'pat@inbox.example', 'operator password')
         ->assertRedirect(consoleUrl('/'));
 
     $this->assertAuthenticatedAs($operator, ConsoleSession::GUARD);

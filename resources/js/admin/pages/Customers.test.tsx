@@ -30,7 +30,7 @@ type Shape<T> = { -readonly [K in keyof T]: T[K] extends string ? string : Shape
 function heads(contact: boolean): string[] {
     const leading = (contact ? (['table.name', 'table.email', 'table.phone'] as const) : (['table.name'] as const)).map((key) => words.text(key));
 
-    return [...leading, words.text('table.first_visit'), words.text('table.last_visit'), `${words.text('table.first_visit')}${words.text('table.last_visit')}`, words.text('table.bookings')];
+    return ['[kit.table.number]', ...leading, words.text('table.first_visit'), words.text('table.last_visit'), `${words.text('table.first_visit')}${words.text('table.last_visit')}`, words.text('table.bookings')];
 }
 
 /** The utilities an element of the screen takes under one condition, the condition taken off, sorted. */
@@ -42,14 +42,14 @@ function under(selector: string, condition: string): string[] {
 }
 
 /**
- * The card condition under which a row turns into a block: a card narrower than 944px, the same
+ * The card condition under which a row turns into a block: a card narrower than 1024px, the same
  * card in which the two visits share one column, so the shared column is drawn in the block rows
  * alone and never squeezed into the grid.
  */
-const BLOCK_CARD = '@max-[59rem]:';
+const BLOCK_CARD = '@max-[64rem]:';
 
-/** The card condition under which the two visits share one column: a card narrower than 944px. */
-const SHARED_CARD = '@max-[59rem]:';
+/** The card condition under which the two visits share one column: a card narrower than 1024px. */
+const SHARED_CARD = '@max-[64rem]:';
 
 type Visit = { only?: string[]; replace?: boolean; preserveState?: boolean; onStart?: () => void; onSuccess?: () => void; onFinish?: () => void };
 
@@ -73,6 +73,7 @@ vi.mock('@inertiajs/react', () => ({
 }));
 
 const CASEY: Customer = {
+    id: 7,
     name: 'Casey Customer',
     names: ['Casey Customer', 'Casey C.'],
     email: 'casey@example.com',
@@ -90,6 +91,7 @@ const CASEY: Customer = {
 };
 
 const ADA: Customer = {
+    id: 8,
     name: 'Ada North',
     names: ['Ada North'],
     email: 'ada@example.test',
@@ -219,7 +221,7 @@ describe('the customers screen', () => {
         inertia.props = propsWith([ADA, CASEY, { ...CASEY, name: 'Robin Regular', names: ['Robin Regular'], tags: [], blocked: false, url: '/admin/customers/robin%40example.test' }]);
         show();
 
-        const cells = [...view.host.querySelectorAll('.admin-customers__row')].map((row) => row.querySelector('td'));
+        const cells = [...view.host.querySelectorAll('.admin-customers__row')].map((row) => row.querySelector('td:nth-child(2)'));
         const chips = (cell: Element | null | undefined) => [...(cell?.querySelectorAll('.admin-customers__chips > *') ?? [])].map((chip) => [chip.className.includes('admin-customers__blocked') ? 'blocked' : 'tag', chip.textContent]);
 
         expect(chips(cells[0])).toEqual([['blocked', words.text('table.blocked')]]);
@@ -232,7 +234,7 @@ describe('the customers screen', () => {
     });
 
     it('leaves the email and phone columns out where the server withheld them, and searches the name alone', () => {
-        const withheld: Customer = { name: CASEY.name, names: CASEY.names, first_visit: CASEY.first_visit, last_visit: CASEY.last_visit, bookings: CASEY.bookings, upcoming: 0, completed: 1, no_shows: 1, cancelled: 1, url: CASEY.url, tags: [], blocked: false };
+        const withheld: Customer = { id: CASEY.id, name: CASEY.name, names: CASEY.names, first_visit: CASEY.first_visit, last_visit: CASEY.last_visit, bookings: CASEY.bookings, upcoming: 0, completed: 1, no_shows: 1, cancelled: 1, url: CASEY.url, tags: [], blocked: false };
 
         inertia.props = propsWith([withheld], { searchable: ['customer_name'] });
         show();
@@ -383,9 +385,10 @@ describe('the customers list\'s layout', () => {
         expect(q('.admin-customers .admin-table-scroll')).toBeNull();
         expect([...(q('.admin-customers thead')?.classList ?? [])]).toEqual(expect.arrayContaining(['sticky', 'top-0']));
 
-        const [search, count, download] = [...(q('.admin-customers-bar')?.children ?? [])];
+        const [search, count, bring, download] = [...(q('.admin-customers-bar')?.children ?? [])];
 
-        expect(q('.admin-customers-bar')?.children).toHaveLength(3);
+        expect(q('.admin-customers-bar')?.children).toHaveLength(4);
+        expect(bring?.classList.contains('admin-customers-import')).toBe(true);
         expect(search?.querySelector('.admin-search-field input.admin-customers-search')).toBe(q('#customers-search'));
         expect(q('#customers-search')?.getAttribute('type')).toBe('search');
         expect(count?.classList.contains('admin-customers__count')).toBe(true);
@@ -409,7 +412,7 @@ describe('the customers list\'s layout', () => {
         inertia.props = propsWith([ADA, CASEY]);
         show();
 
-        const avatars = [...view.host.querySelectorAll('.admin-customers__row')].map((row) => row.querySelector('td')?.querySelector<HTMLElement>('[aria-hidden="true"]'));
+        const avatars = [...view.host.querySelectorAll('.admin-customers__row')].map((row) => row.querySelector('td:nth-child(2)')?.querySelector<HTMLElement>('[aria-hidden="true"]'));
 
         expect(avatars.map((avatar) => avatar?.textContent)).toEqual(['AN', 'CC']);
 
@@ -427,11 +430,11 @@ describe('the customers list\'s layout', () => {
         expect(q('.admin-customers__bookings svg')).toBeNull();
     });
 
-    it('lays a row out as a block on a phone and in a card narrower than 944px, the same utilities under both conditions: the initials and the name with the booking count at its right, then the email, the phones and the visits beneath, lined up with the name', () => {
+    it('lays a row out as a block on a phone and in a card narrower than 1024px, the same utilities under both conditions: the initials and the name with the booking count at its right, then the email, the phones and the visits beneath, lined up with the name', () => {
         inertia.props = propsWith([ADA, CASEY]);
         show();
 
-        const parts = ['.admin-customers table', '.admin-customers thead', '.admin-customers tbody', '.admin-customers__row', '.admin-customers__row > :first-child', '.admin-customers__name', '.admin-customers__also', '.admin-customers__email', '.admin-customers__phones', '.admin-customers__bookings'];
+        const parts = ['.admin-customers table', '.admin-customers thead', '.admin-customers tbody', '.admin-customers__row', '.admin-customers__row > :first-child', '.admin-customers__row > :nth-child(2)', '.admin-customers__name', '.admin-customers__also', '.admin-customers__email', '.admin-customers__phones', '.admin-customers__bookings'];
 
         for (const part of parts) {
             expect(under(part, 'max-wide:').length).toBeGreaterThan(0);
@@ -447,14 +450,15 @@ describe('the customers list\'s layout', () => {
         expect(under('.admin-customers table', 'max-wide:')).toContain('block');
         expect(under('.admin-customers thead', 'max-wide:')).toContain('sr-only');
         expect(under('.admin-customers tbody', 'max-wide:')).toContain('block');
-        expect(under('.admin-customers__row', 'max-wide:')).toEqual(expect.arrayContaining(['grid', 'grid-cols-[minmax(0,1fr)_auto]']));
-        expect(under('.admin-customers__bookings', 'max-wide:')).toEqual(expect.arrayContaining(['col-start-2', 'row-start-1']));
+        expect(under('.admin-customers__row', 'max-wide:')).toEqual(expect.arrayContaining(['grid', 'grid-cols-[auto_minmax(0,1fr)_auto]']));
+        expect(under('.admin-customers__bookings', 'max-wide:')).toEqual(expect.arrayContaining(['col-start-3', 'row-start-1']));
 
         for (const beneath of ['.admin-customers__email', '.admin-customers__phones', '.admin-customers__visits']) {
-            expect(under(beneath, 'max-wide:')).toEqual(expect.arrayContaining(['col-span-2', 'ps-13.5']));
+            expect(under(beneath, 'max-wide:')).toEqual(expect.arrayContaining(['col-start-2', 'col-span-2', 'ps-13.5']));
         }
 
-        expect([...view.host.querySelectorAll('.admin-customers__row:first-child > *')].map((cell) => cell.className.match(/admin-customers__\w+/)?.[0] ?? 'name')).toEqual([
+        expect([...view.host.querySelectorAll('.admin-customers__row:first-child > *')].map((cell) => cell.className.match(/admin-customers__\w+/)?.[0] ?? (cell.classList.contains('admin-table__number') ? 'number' : 'name'))).toEqual([
+            'number',
             'name',
             'admin-customers__email',
             'admin-customers__phones',
@@ -471,12 +475,12 @@ describe('the customers list\'s layout', () => {
         expect(new Set(conditions)).toEqual(new Set(['@max-2xl', BLOCK_CARD.slice(0, -1), SHARED_CARD.slice(0, -1)]));
     });
 
-    it('draws the first and the last visit apart in a wide card and in one shared column in a card narrower than 944px and in the block rows, each date after its head as a small label, one form at a time', () => {
+    it('draws the first and the last visit apart in a wide card and in one shared column in a card narrower than 1024px and in the block rows, each date after its head as a small label, one form at a time', () => {
         inertia.props = propsWith([ADA, CASEY]);
         show();
 
-        const apart = ['thead th:nth-child(4)', 'thead th:nth-child(5)', '.admin-customers__first', '.admin-customers__last'];
-        const shared = ['thead th:nth-child(6)', '.admin-customers__visits'];
+        const apart = ['thead th:nth-child(5)', 'thead th:nth-child(6)', '.admin-customers__first', '.admin-customers__last'];
+        const shared = ['thead th:nth-child(7)', '.admin-customers__visits'];
 
         for (const selector of apart) {
             expect(under(selector, 'max-wide:')).toEqual(['hidden']);
@@ -491,13 +495,13 @@ describe('the customers list\'s layout', () => {
 
         // The shared head cell carries the condition for its display alone; the visits cell also
         // carries the block rows' utilities under it.
-        expect(under('thead th:nth-child(6)', SHARED_CARD)).toEqual(['table-cell']);
+        expect(under('thead th:nth-child(7)', SHARED_CARD)).toEqual(['table-cell']);
 
         // The block rows carry the same condition, so only the parts it hides or shows count here.
         const narrow = [...view.host.querySelectorAll('.admin-customers *')].filter((element) => ['hidden', 'table-cell'].some((display) => element.classList.contains(SHARED_CARD + display)));
 
-        expect(narrow).toEqual([...view.host.querySelectorAll('thead th:nth-child(4), thead th:nth-child(5), thead th:nth-child(6), .admin-customers__first, .admin-customers__last, .admin-customers__visits')]);
-        expect([...(q('thead th:nth-child(6)')?.children ?? [])].map((line) => [line.textContent, line.classList.contains('block')])).toEqual([
+        expect(narrow).toEqual([...view.host.querySelectorAll('thead th:nth-child(5), thead th:nth-child(6), thead th:nth-child(7), .admin-customers__first, .admin-customers__last, .admin-customers__visits')]);
+        expect([...(q('thead th:nth-child(7)')?.children ?? [])].map((line) => [line.textContent, line.classList.contains('block')])).toEqual([
             [words.text('table.first_visit'), true],
             [words.text('table.last_visit'), true],
         ]);
@@ -537,16 +541,16 @@ describe('the customers list\'s layout', () => {
 
         expect(q('.admin-customers table')?.getAttribute('role')).toBe('table');
         expect([...view.host.querySelectorAll('.admin-customers thead, .admin-customers tbody')].map((group) => group.getAttribute('role'))).toEqual(['rowgroup', 'rowgroup']);
-        expect([...view.host.querySelectorAll('thead th')].map((th) => [th.getAttribute('role'), th.getAttribute('scope')])).toEqual(Array.from({ length: 7 }, () => ['columnheader', 'col']));
+        expect([...view.host.querySelectorAll('thead th')].map((th) => [th.getAttribute('role'), th.getAttribute('scope')])).toEqual(Array.from({ length: 8 }, () => ['columnheader', 'col']));
         expect([...view.host.querySelectorAll('.admin-customers__row')].map((row) => row.getAttribute('role'))).toEqual(['row', 'row']);
-        expect([...view.host.querySelectorAll('.admin-customers__row:first-child > *')].map((cell) => cell.getAttribute('role'))).toEqual(Array.from({ length: 7 }, () => 'cell'));
+        expect([...view.host.querySelectorAll('.admin-customers__row:first-child > *')].map((cell) => cell.getAttribute('role'))).toEqual(Array.from({ length: 8 }, () => 'cell'));
     });
 
     it('wraps the head labels, the names, the email and the phones rather than widening the table: the email anywhere past a floor of its own in the grid and never cut, the name between its words in the grid and anywhere in the block rows with the other names, each phone moved whole onto a line of its own, the column holding a floor in the grid, broken at its spaces where wider than the line and anywhere where it has none', () => {
         inertia.props = propsWith([{ ...CASEY, email: `${'a'.repeat(47)}@luna.example` }]);
         show();
 
-        for (const head of view.host.querySelectorAll('thead th')) {
+        for (const head of view.host.querySelectorAll('thead th:not(.admin-table__number)')) {
             expect(head.classList.contains('whitespace-normal')).toBe(true);
         }
 
@@ -597,7 +601,7 @@ describe('the list\'s Download CSV', () => {
         vi.unstubAllGlobals();
     });
 
-    it('sits last in the toolbar after the search and the count, a secondary button with its icon before the words, and fetches nothing until pressed', () => {
+    it('sits last in the toolbar after the search, the count and the import, a secondary button with its icon before the words, and fetches nothing until pressed', () => {
         inertia.props = propsWith([ADA, CASEY]);
         show();
 
@@ -608,8 +612,11 @@ describe('the list\'s Download CSV', () => {
         expect(button?.firstElementChild?.classList.contains('admin-button__icon')).toBe(true);
         expect(button?.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
         expect(button?.firstElementChild?.querySelector('svg')).not.toBeNull();
-        expect(button?.previousElementSibling?.classList.contains('admin-customers__count')).toBe(true);
-        expect(button?.previousElementSibling?.previousElementSibling?.querySelector('.admin-customers-search')).toBe(q('#customers-search'));
+        const bring = button?.previousElementSibling;
+
+        expect(bring?.classList.contains('admin-customers-import')).toBe(true);
+        expect(bring?.previousElementSibling?.classList.contains('admin-customers__count')).toBe(true);
+        expect(bring?.previousElementSibling?.previousElementSibling?.querySelector('.admin-customers-search')).toBe(q('#customers-search'));
         expect(fetched).not.toHaveBeenCalled();
     });
 
@@ -649,7 +656,7 @@ describe('the list\'s Download CSV', () => {
 describe('the customers section', () => {
     it('is typed as the keys of lang/en/admin/customers.php, no more and no fewer', () => {
         expectTypeOf<Shape<typeof ADMIN_LINES_EN.customers>>().toEqualTypeOf<CustomersStrings>();
-        expect(Object.keys(ADMIN_LINES_EN.customers)).toEqual(['page', 'table', 'csv', 'customer', 'tiles', 'profile', 'notes', 'block', 'export', 'erasure', 'wizard', 'validation', 'refusals', 'flashes']);
+        expect(Object.keys(ADMIN_LINES_EN.customers)).toEqual(['page', 'table', 'csv', 'customer', 'tiles', 'profile', 'contact', 'merge', 'import', 'notes', 'block', 'export', 'erasure', 'wizard', 'validation', 'refusals', 'flashes']);
     });
 
     it('leaves no English line of the list on the screen, every word read from the section', () => {

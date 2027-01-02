@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\Route;
  * lang>, its three alternates and its canonical, its title, its meta description and its heading
  * from its language file in the HTML as served, read with no script run, and no cookie where the
  * page runs without the session, as every page but the contact page does, whose form keeps it. A
- * Greek browser asking for / reads the English page: nothing reads Accept-Language and nothing
+ * Greek browser asking for /en reads the English page: nothing reads Accept-Language and nothing
  * redirects by it.
  */
 
@@ -133,19 +133,19 @@ it('walks every page of the site in both languages, a page served once per key u
     $verticals = [];
 
     foreach (Vertical::cases() as $vertical) {
+        $verticals[] = centralUrl('/en/for/'.$vertical->value);
         $verticals[] = centralUrl('/for/'.$vertical->value);
-        $verticals[] = centralUrl('/el/for/'.$vertical->value);
     }
 
     // The one page that keeps the session is the contact page, its form's.
     expect($sessioned)->toBe(['site.contact'])
-        ->and($walked)->toContain(centralUrl('/'), centralUrl('/el'), centralUrl('/contact'), centralUrl('/el/contact'))
+        ->and($walked)->toContain(centralUrl('/en'), centralUrl('/'), centralUrl('/en/contact'), centralUrl('/contact'))
         ->and(array_values(array_filter($walked, fn (string $url): bool => str_contains($url, '/for/'))))->toBe($verticals)
         ->and($walked)->toBe(array_values(array_unique($walked)));
 });
 
 it('answers / asked with a Greek Accept-Language with the English page at 200 and no redirect', function () {
-    $response = $this->get(centralUrl('/'), ['Accept-Language' => 'el-GR,el;q=0.9']);
+    $response = $this->get(centralUrl('/en'), ['Accept-Language' => 'el-GR,el;q=0.9']);
 
     $response->assertOk()->assertHeaderMissing('Location');
 

@@ -68,8 +68,8 @@ const COLOUR: Service = { ...HAIRCUT, id: 9, name: 'Colour', duration_min: 60, p
 const PERM: Service = { ...HAIRCUT, id: 12, name: 'Perm', status: 'inactive' };
 
 const ROSTER: Member[] = [
-    { id: 1, name: 'Elena Papadaki', active: true, service_ids: [9], windows: [{ weekday: 1, start: '09:00', end: '13:00' }] },
-    { id: 2, name: 'Nikos Georgiou', active: false, service_ids: [7, 9], windows: [] },
+    { id: 1, name: 'Elena Papadaki', active: true, is_implicit: false, service_ids: [9], windows: [{ weekday: 1, start: '09:00', end: '13:00' }] },
+    { id: 2, name: 'Nikos Georgiou', active: false, is_implicit: false, service_ids: [7, 9], windows: [] },
 ];
 
 function propsWith(view: View, services: Service[], roster: Member[] = ROSTER, entitlements: string[] = ['staff'], categories: string[] = []): Record<string, unknown> {
@@ -217,12 +217,28 @@ describe('the catalog', () => {
     });
 });
 
+describe('the business row beside a team', () => {
+    const BUSINESS: Member = { id: 5, name: 'Luna Studio', active: true, is_implicit: true, service_ids: [7, 9], windows: [] };
+
+    it('says on the list that nobody performs an active service only the business row is linked to, and offers the members alone to tick', () => {
+        render(propsWith({ kind: 'list' }, [HAIRCUT, COLOUR, PERM], [BUSINESS, ...ROSTER]));
+        expect([...document.querySelectorAll('.admin-services__nobody')].map((line) => line.textContent)).toEqual([words.text('table.nobody')]);
+        expect(document.querySelector('.admin-services__row:nth-child(1) .admin-services__nobody')).not.toBeNull();
+
+        render(propsWith({ kind: 'detail', id: 7 }, [HAIRCUT], [BUSINESS, ...ROSTER]));
+        expect(document.querySelectorAll('.admin-staff-checklist__tick')).toHaveLength(2);
+
+        render(propsWith({ kind: 'list' }, [HAIRCUT, COLOUR], [BUSINESS]));
+        expect(document.querySelector('.admin-services__nobody')).toBeNull();
+    });
+});
+
 describe('the category and the online flag', () => {
     it('heads a Category column after Name and marks each row online or not beside its status', () => {
         render(propsWith({ kind: 'list' }, [{ ...HAIRCUT, category: 'Hair' }, { ...COLOUR, online: false }]));
 
         expect([...document.querySelectorAll('.admin-services thead th')].map((cell) => cell.textContent)).toEqual(
-            (['table.id', 'table.name', 'table.category', 'table.duration', 'table.price', 'table.payment', 'table.status'] as const).map((head) => words.text(head)),
+            ['[kit.table.number]', ...(['table.name', 'table.category', 'table.duration', 'table.price', 'table.payment', 'table.status', 'table.id'] as const).map((head) => words.text(head))],
         );
         expect([...document.querySelectorAll('.admin-services__category .admin-table__value')].map((cell) => cell.textContent)).toEqual(['Hair', '']);
         expect([...document.querySelectorAll('.admin-services__online')].map((mark) => mark.textContent)).toEqual([words.text(ONLINE), words.text(NOT_ONLINE)]);
@@ -489,7 +505,7 @@ describe('saving', () => {
     });
 
     it('starts a new service ticked to the roster\'s one row, which the server links it to, so an untouched checklist sends nothing and an untick is sent', () => {
-        const alone: Member[] = [{ id: 1, name: 'Luna Studio', active: true, service_ids: [7], windows: [] }];
+        const alone: Member[] = [{ id: 1, name: 'Luna Studio', active: true, is_implicit: true, service_ids: [7], windows: [] }];
         const landed: Member[] = [{ ...alone[0]!, service_ids: [7, 42] }];
 
         render(propsWith({ kind: 'create' }, [HAIRCUT], alone, ['staff']));
@@ -547,10 +563,23 @@ describe('saving', () => {
 });
 
 describe('the danger zone', () => {
+    it('asks before it deletes, and deletes nothing when the service is kept', () => {
+        render(propsWith({ kind: 'detail', id: 7 }, [HAIRCUT]));
+
+        press(document.querySelector('.admin-service-delete'));
+        expect(document.querySelector('.admin-service-delete-prompt')?.textContent).toContain(words.text('danger.ask', { name: HAIRCUT.name }));
+        expect(document.querySelector('.admin-service-delete-prompt')?.textContent).toContain(words.text('danger.warning'));
+        press(document.querySelector('.admin-service-delete-prompt__keep'));
+
+        expect(document.querySelector('.admin-service-delete-prompt')).toBeNull();
+        expect(inertia.delete).not.toHaveBeenCalled();
+    });
+
     it('answers referenced with the inline warning beside the button and no toast, and the remedy patches the status, clearing the notice', () => {
         render(propsWith({ kind: 'detail', id: 7 }, [HAIRCUT]));
 
         press(document.querySelector('.admin-service-delete'));
+        press(document.querySelector('.admin-service-delete-prompt__confirm'));
         const [url, , visit] = lastVisit(inertia.delete);
         expect(url).toBe('/admin/services/7');
         start(visit);
@@ -592,6 +621,7 @@ describe('the danger zone', () => {
 
         render(propsWith({ kind: 'detail', id: 7 }, catalog));
         press(document.querySelector('.admin-service-delete'));
+        press(document.querySelector('.admin-service-delete-prompt__confirm'));
         const [, , visit] = lastVisit(inertia.delete);
         start(visit);
         expect(fail(visit, conflict)).toBe(true);
@@ -625,6 +655,7 @@ describe('the danger zone', () => {
         render(propsWith({ kind: 'detail', id: 7 }, [HAIRCUT]));
 
         press(document.querySelector('.admin-service-delete'));
+        press(document.querySelector('.admin-service-delete-prompt__confirm'));
         const [, , visit] = lastVisit(inertia.delete);
         start(visit);
         expect(fail(visit, { status: 409, data: { code: 'busy', message: 'busy', data: { status: 409, detail: 'DETAIL_BUSY' } } })).toBe(true);
@@ -756,6 +787,7 @@ describe('the layout', () => {
         expect(classes('.admin-service-save')).toContain('admin-button--primary');
 
         press(document.querySelector('.admin-service-delete'));
+        press(document.querySelector('.admin-service-delete-prompt__confirm'));
         const visit = lastVisit(inertia.delete)[2];
         start(visit);
         fail(visit, { status: 409, data: { code: 'referenced', message: 'referenced', data: { status: 409, detail: 'DETAIL_REFERENCED' } } });

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { classify, type Notice } from './api';
+import { classifyRead, type Notice } from './api';
 import { categoryGroups, OTHER_HEADING, serviceById, type Catalog, type CatalogService } from './catalog';
 import { formatDuration } from './duration';
-import type { Segment } from './flow';
+import type { Segment } from './flow-state';
 import { CheckIcon, PlusIcon } from './icons';
 import { formatMoney } from './money';
 import { NoticeRegion } from './NoticeRegion';
+import { RetryRead } from './RetryRead';
 import { useWords, type LineKey, type Words } from './words';
 
 /*
@@ -175,12 +176,13 @@ function ServicePicker({ catalog, chosen, atMax, maxChainLength, onToggle }: Ser
             return null;
         }
 
-        return data === undefined ? classify(error) : STALE_NOTICE;
+        return data === undefined ? classifyRead(error) : STALE_NOTICE;
     }, [error, data]);
 
     return (
         <div className="kr-booking__picker" aria-busy={isPending}>
             <NoticeRegion notice={notice} />
+            <RetryRead data={data} error={error} />
             {isPending && <p className="kr-booking__notice">{text(LOADING_SERVICES_SENTENCE)}</p>}
             {isPending && (
                 <div className="kr-booking__skeleton" aria-hidden="true">

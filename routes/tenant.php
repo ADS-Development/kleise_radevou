@@ -1,17 +1,23 @@
 <?php
 
 use App\Domain\Enum\Decision;
+use App\Http\BookingPage;
 use App\Http\Controllers\Admin\AccountCloseController;
 use App\Http\Controllers\Admin\BillingController;
 use App\Http\Controllers\Admin\BlackoutController;
 use App\Http\Controllers\Admin\BookingActionController;
 use App\Http\Controllers\Admin\BookingListController;
+use App\Http\Controllers\Admin\BusinessDetailsController;
 use App\Http\Controllers\Admin\CalendarController;
 use App\Http\Controllers\Admin\CoverController;
 use App\Http\Controllers\Admin\CustomerBlockController;
+use App\Http\Controllers\Admin\CustomerCardController;
 use App\Http\Controllers\Admin\CustomerController;
+use App\Http\Controllers\Admin\CustomerImportController;
+use App\Http\Controllers\Admin\CustomerMergeController;
 use App\Http\Controllers\Admin\CustomerNoteController;
 use App\Http\Controllers\Admin\CustomerProfileController;
+use App\Http\Controllers\Admin\ForgotPasswordController;
 use App\Http\Controllers\Admin\GalleryController;
 use App\Http\Controllers\Admin\HelpController;
 use App\Http\Controllers\Admin\HomeController;
@@ -24,6 +30,8 @@ use App\Http\Controllers\Admin\MarkOutcomesController;
 use App\Http\Controllers\Admin\MoveReadController;
 use App\Http\Controllers\Admin\NewBookingController;
 use App\Http\Controllers\Admin\NotFoundController;
+use App\Http\Controllers\Admin\OwnDomainBillingController;
+use App\Http\Controllers\Admin\OwnDomainController;
 use App\Http\Controllers\Admin\PaymentsController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RetiredMyCalendarController;
@@ -32,6 +40,7 @@ use App\Http\Controllers\Admin\SetPasswordController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SetupController;
 use App\Http\Controllers\Admin\ShiftsController;
+use App\Http\Controllers\Admin\ShopPageController;
 use App\Http\Controllers\Admin\StaffColourController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\StaffPhotoController;
@@ -60,6 +69,9 @@ use App\Http\Controllers\MyBookingsController;
 use App\Http\Controllers\PayController;
 use App\Http\Controllers\PayLinkController;
 use App\Http\Controllers\ProbeController;
+use App\Http\Controllers\ShopCookiesController;
+use App\Http\Controllers\ShopMessageController;
+use App\Http\Controllers\ShopTermsController;
 use App\Http\Controllers\TenantImageController;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\PublicRoute;
@@ -134,6 +146,16 @@ Route::get('/probe', ProbeController::class)->middleware(PublicRoute::NAME)->nam
 
 TenantPages::register(function (): void {
     Route::get('/', HostedPageController::class)->middleware(PublicRoute::NAME)->name('hosted');
+});
+
+// The business page's own three: the tenant's terms, a page that exists while it wrote some, the
+// cookie notice, a page that exists while the business page measures its visits, and the
+// contact form's post, answered while the form is on, under a limit of its own; public like the
+// page.
+TenantPages::register(function (): void {
+    Route::get(BookingPage::TERMS_PATH, ShopTermsController::class)->middleware(PublicRoute::NAME)->name('terms');
+    Route::get(BookingPage::COOKIES_PATH, ShopCookiesController::class)->middleware(PublicRoute::NAME)->name('cookies');
+    Route::post(BookingPage::MESSAGE_PATH, ShopMessageController::class)->middleware(['throttle:shop-message', PublicRoute::NAME])->name('message');
 });
 
 Route::get('/embed.js', EmbedScriptController::class)->middleware(PublicRoute::NAME)->name('embed');
@@ -283,7 +305,12 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     Route::post('/login', [LoginController::class, 'store'])->middleware(['throttle:login', PublicRoute::NAME])->name('login.attempt');
     Route::post('/logout', LogoutController::class)->middleware(PublicRoute::NAME)->name('logout');
 
-    // The set-password link the console mails a user: public, the token the credential, judged at
+    // The forgotten password: public, a form that takes an address and always answers the same, the
+    // POST under a limit of its own. Never gated by the subscription.
+    Route::get('/forgot-password', [ForgotPasswordController::class, 'show'])->middleware(PublicRoute::NAME)->name('forgot-password');
+    Route::post('/forgot-password', [ForgotPasswordController::class, 'store'])->middleware(['throttle:forgot-password', PublicRoute::NAME])->name('forgot-password.store');
+
+    // The set-password link a user is mailed: public, the token the credential, judged at
     // this boundary on the page, 64 hex characters reaching the page and any other shape the route
     // after it, which answers as for a link nobody holds; the POST's link judges its own token.
     // Neither is gated by the subscription nor under a limit.
@@ -326,6 +353,7 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     Route::post('/bookings/{uuid}/cancel', [BookingActionController::class, 'cancel'])->whereUuid('uuid')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('bookings.cancel');
     Route::post('/bookings/{uuid}/no-show', [BookingActionController::class, 'noShow'])->whereUuid('uuid')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('bookings.no-show');
     Route::post('/bookings/{uuid}/complete', [BookingActionController::class, 'complete'])->whereUuid('uuid')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('bookings.complete');
+    Route::post('/bookings/{uuid}/reopen', [BookingActionController::class, 'reopen'])->whereUuid('uuid')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('bookings.reopen');
     // Home's To mark: a selection of bookings marked completed or a no-show at once, under the
     // same permission as the dialog's two buttons and ungated as they are.
     Route::post('/bookings/mark', MarkOutcomesController::class)->middleware(RequiresPermission::of(Permission::ManageBookings))->name('bookings.mark');
@@ -377,30 +405,42 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     Route::delete('/shifts/{id}/days/{date}', [ShiftsController::class, 'dropDay'])->where('id', TolerantQuery::ID_PATTERN)->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('shifts.days.destroy');
 
     // The customers: manageBookings reads the list and a customer's page, the permission the
-    // CONTACT rule reads, since a page is linked by the address it lists, and exports and erases
-    // the customer, neither of which is configuration, so neither the reads, the export nor the
-    // erasure are gated by the subscription. A customer is an address the bookings know, its page
-    // named by the address as one percent-encoded segment, matched decoded: something, an at sign,
-    // and no slash after it. A slash before the at sign is admitted, since the hold's address rule
-    // admits one there. A segment with no at sign, nothing before it, or a slash after it falls to
-    // the 404 below; an address no booking was made under is answered the same 404 by the
-    // controller, and so is an export or an erasure of one. The list's Download CSV reads as the
-    // list does and sits before the page, its segment holding no at sign.
+    // CONTACT rule reads, and exports and erases the customer, neither of which is configuration,
+    // so neither the reads, the export nor the erasure are gated by the subscription. A customer's
+    // page is named by their id. The address it was named by before customers had one still opens
+    // it, as one percent-encoded segment matched decoded: something, an at sign, and no slash after
+    // it. Any other segment falls to the 404 below; a customer nobody is, is answered the same 404
+    // by the controller, and so is an export or an erasure of one. The list's Download CSV reads
+    // as the list does.
     Route::get('/customers', [CustomerController::class, 'index'])->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers');
     Route::get('/customers/csv', [CustomerController::class, 'csv'])->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.csv');
-    Route::get('/customers/{email}', [CustomerController::class, 'show'])->where('email', '.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.show');
-    Route::get('/customers/{email}/export', [CustomerController::class, 'export'])->where('email', '.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.export');
-    Route::post('/customers/{email}/erase', [CustomerController::class, 'erase'])->where('email', '.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.erase');
+    Route::post('/customers', [CustomerCardController::class, 'store'])->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.store');
+    // Customers brought in from a file: its page, the file read, its rows checked, and only then
+    // written, the last taken back within a week.
+    Route::get('/customers/import', [CustomerImportController::class, 'index'])->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.import');
+    Route::post('/customers/import', [CustomerImportController::class, 'store'])->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.import.store');
+    Route::post('/customers/import/read', [CustomerImportController::class, 'read'])->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.import.read');
+    Route::post('/customers/import/check', [CustomerImportController::class, 'check'])->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.import.check');
+    Route::post('/customers/import/{import}/undo', [CustomerImportController::class, 'undo'])->where('import', '[1-9][0-9]{0,17}')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.import.undo');
+    Route::get('/customers/{customer}', [CustomerController::class, 'show'])->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.show');
+    Route::get('/customers/{customer}/export', [CustomerController::class, 'export'])->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.export');
+    Route::post('/customers/{customer}/erase', [CustomerController::class, 'erase'])->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.erase');
+    // A customer written down by the business: added, and their name, address and phone edited;
+    // and the customers a few letters or digits could mean, which the wizard asks while it is
+    // typed in, JSON over the session as its availability read is.
+    Route::put('/customers/{customer}/contact', [CustomerCardController::class, 'update'])->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.contact');
+    Route::post('/customers/{customer}/merge', CustomerMergeController::class)->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.merge');
+    Route::get('/api/customers', [CustomerCardController::class, 'offered'])->middleware(RequiresPermission::of(Permission::ManageBookings))->name('api.customers');
     // A customer's profile: the Profile card's tags, birthday and language, written whole under
     // manageBookings and never gated by the subscription, since what the business keeps about
     // its customer configures nothing.
-    Route::put('/customers/{email}/profile', CustomerProfileController::class)->where('email', '.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.profile');
+    Route::put('/customers/{customer}/profile', CustomerProfileController::class)->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.profile');
     // A customer's notes and the block on their online booking: under the same permission and
     // never gated by the subscription, for the same reason.
-    Route::post('/customers/{email}/notes', [CustomerNoteController::class, 'store'])->where('email', '.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.notes.store');
-    Route::delete('/customers/{email}/notes/{id}', [CustomerNoteController::class, 'destroy'])->where('email', '.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.notes.destroy');
-    Route::put('/customers/{email}/block', [CustomerBlockController::class, 'update'])->where('email', '.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.block');
-    Route::delete('/customers/{email}/block', [CustomerBlockController::class, 'destroy'])->where('email', '.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.unblock');
+    Route::post('/customers/{customer}/notes', [CustomerNoteController::class, 'store'])->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.notes.store');
+    Route::delete('/customers/{customer}/notes/{id}', [CustomerNoteController::class, 'destroy'])->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.notes.destroy');
+    Route::put('/customers/{customer}/block', [CustomerBlockController::class, 'update'])->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.block');
+    Route::delete('/customers/{customer}/block', [CustomerBlockController::class, 'destroy'])->where('customer', '[1-9][0-9]{0,17}|.+@[^/]+')->middleware(RequiresPermission::of(Permission::ManageBookings))->name('customers.unblock');
 
     // The reports: viewBookings reads the figures over a preset or a custom range, nothing writes
     // and nothing is stored, and no read is gated by the subscription; the CSV is the same read as
@@ -418,14 +458,37 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     Route::delete('/team/{id}', [TeamController::class, 'destroy'])->where('id', TolerantQuery::ID_PATTERN)->middleware(RequiresPermission::of(Permission::ManageBilling))->name('team.destroy');
     Route::post('/team/{id}/link', [TeamController::class, 'link'])->where('id', TolerantQuery::ID_PATTERN)->middleware(RequiresPermission::of(Permission::ManageBilling))->name('team.link');
 
-    // The settings: the read, the Danger zone's export of everything the tenant holds and its close
-    // of the account under manageSettings and never the subscription, 4.4, since none of them
+    // The settings: the read under manageSettings, and the Danger zone's export of everything the
+    // tenant holds and its close of the account under manageBilling, the owner's alone, the close
+    // under the billing writes' limit; none of the three under the subscription, 4.4, since none
     // configures anything and the close's way back must stay open to a lapsed owner; the whole
     // patch, the implicit member's week under a route naming no member, and the logo's, the cover's
     // and the gallery's upload and removal each under manageSettings plus the gate.
     Route::get('/settings', [SettingsController::class, 'show'])->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings');
-    Route::get('/settings/export', TenantExportController::class)->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings.export');
-    Route::post('/settings/close', AccountCloseController::class)->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings.close');
+    // The business page's layout, its parts and its own texts, a screen of its own under Settings.
+    Route::get('/settings/page', [ShopPageController::class, 'show'])->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings.page');
+    Route::put('/settings/page', [ShopPageController::class, 'update'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.page.update');
+    // The business's own domain: read and written under manageSettings, the writes behind the
+    // subscription, the two that call the provider and open the domain under a limit of their own.
+    Route::get('/settings/domain', [OwnDomainController::class, 'show'])->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings.domain');
+    Route::post('/settings/domain', [OwnDomainController::class, 'store'])->middleware(['throttle:domain-checks', RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.domain.store');
+    Route::post('/settings/domain/check', [OwnDomainController::class, 'check'])->middleware(['throttle:domain-checks', RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.domain.check');
+    Route::delete('/settings/domain', [OwnDomainController::class, 'destroy'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.domain.destroy');
+    // Buying the add-on and its payment: an owner's, under the billing writes' limit and never the
+    // subscription gate, as every way to pay is.
+    Route::post('/settings/domain/buy', [OwnDomainBillingController::class, 'buy'])->middleware(['throttle:billing', RequiresPermission::of(Permission::ManageBilling)])->name('settings.domain.buy');
+    Route::post('/settings/domain/payment', [OwnDomainBillingController::class, 'portal'])->middleware(['throttle:billing', RequiresPermission::of(Permission::ManageBilling)])->name('settings.domain.payment');
+    // The banner that offers the domain, closed for good: a word about a charge, so its payer's
+    // alone, and it configures nothing, so never behind the gate.
+    Route::post('/settings/domain/offer/close', [OwnDomainController::class, 'closeOffer'])->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.domain.offer.close');
+    // Who the business is to the tax office and the platform's news, the owner's alone, and never
+    // behind the subscription gate: neither configures the salon, and a no to the news must
+    // always be taken.
+    Route::get('/settings/business', [BusinessDetailsController::class, 'show'])->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.business');
+    Route::put('/settings/business', [BusinessDetailsController::class, 'update'])->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.business.update');
+    Route::put('/settings/business/news', [BusinessDetailsController::class, 'news'])->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.business.news');
+    Route::get('/settings/export', TenantExportController::class)->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.export');
+    Route::post('/settings/close', AccountCloseController::class)->middleware(['throttle:billing', RequiresPermission::of(Permission::ManageBilling)])->name('settings.close');
     Route::put('/settings', [SettingsController::class, 'update'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.update');
     // Colour by, one word from the Calendar's filter card.
     Route::put('/settings/colour-by', [SettingsController::class, 'colourBy'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.colour-by');
@@ -457,18 +520,18 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     Route::get('/settings/links/page.svg', [LinkQrController::class, 'page'])->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings.links.page');
     Route::get('/settings/links/{kind}/{id}.svg', [LinkQrController::class, 'show'])->whereIn('kind', ['service', 'staff'])->where('id', TolerantQuery::ID_PATTERN)->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings.links.show');
 
-    // The Payments section: present on every plan, each write a configuration write under
-    // manageSettings plus the gate. The save alone carries a body; the others act on the tenant's
+    // The Payments section: present on every plan, each write the owner's alone, under
+    // manageBilling plus the gate, the section itself read under manageSettings. The save alone carries a body; the others act on the tenant's
     // one connection and carry none. The save and the test each make one live call to the provider
     // and share a limit of their own, ahead of the permission as the billing writes' is.
-    Route::post('/settings/payments', [PaymentsController::class, 'store'])->middleware(['throttle:payment-checks', RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.store');
-    Route::post('/settings/payments/platform', [PaymentsController::class, 'connect'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.platform');
-    Route::post('/settings/payments/platform/resume', [PaymentsController::class, 'resume'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.platform.resume');
-    Route::post('/settings/payments/test', [PaymentsController::class, 'test'])->middleware(['throttle:payment-checks', RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.test');
-    Route::post('/settings/payments/rotate', [PaymentsController::class, 'rotate'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.rotate');
-    Route::post('/settings/payments/disable', [PaymentsController::class, 'disable'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.disable');
-    Route::post('/settings/payments/enable', [PaymentsController::class, 'enable'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.enable');
-    Route::delete('/settings/payments', [PaymentsController::class, 'destroy'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.payments.destroy');
+    Route::post('/settings/payments', [PaymentsController::class, 'store'])->middleware(['throttle:payment-checks', RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.store');
+    Route::post('/settings/payments/platform', [PaymentsController::class, 'connect'])->middleware([RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.platform');
+    Route::post('/settings/payments/platform/resume', [PaymentsController::class, 'resume'])->middleware([RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.platform.resume');
+    Route::post('/settings/payments/test', [PaymentsController::class, 'test'])->middleware(['throttle:payment-checks', RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.test');
+    Route::post('/settings/payments/rotate', [PaymentsController::class, 'rotate'])->middleware([RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.rotate');
+    Route::post('/settings/payments/disable', [PaymentsController::class, 'disable'])->middleware([RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.disable');
+    Route::post('/settings/payments/enable', [PaymentsController::class, 'enable'])->middleware([RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.enable');
+    Route::delete('/settings/payments', [PaymentsController::class, 'destroy'])->middleware([RequiresPermission::of(Permission::ManageBilling), RequiresActiveSubscription::NAME])->name('settings.payments.destroy');
 
     // Billing: manageBilling on every route and deliberately never the subscription gate, because
     // this is the way back. The three writes each ask the provider and share a limit of their

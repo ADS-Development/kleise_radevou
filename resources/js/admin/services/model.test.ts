@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { keyedServices } from '@/testing/keyed';
-import { blankForm, canSave, createLinks, foldNumber, formOf, HORIZON_MAX_DAYS, inactiveCount, linkedMembers, linkWrites, type Member, minorOf, optionsIn, PAYMENT_MODES, paymentLabel, patchOf, type Service, subLine, visibleRows } from './model';
+import { blankForm, canSave, createLinks, foldNumber, formOf, HORIZON_MAX_DAYS, inactiveCount, linkedMembers, linkWrites, type Member, minorOf, optionsIn, patchOf, PAYMENT_MODES, paymentLabel, performers, type Service, subLine, unperformed, visibleRows } from './model';
 
 /*
  * The Services screen's folding and sending rules: numeric fields fold unreadable input to zero,
@@ -19,9 +19,9 @@ const HAIRCUT: Service = {
 };
 
 const ROSTER: Member[] = [
-    { id: 1, name: 'Elena', active: true, service_ids: [7, 9], windows: [] },
-    { id: 2, name: 'Nikos', active: true, service_ids: [9], windows: [] },
-    { id: 3, name: 'Maria', active: false, service_ids: [7], windows: [] },
+    { id: 1, name: 'Elena', active: true, is_implicit: false, service_ids: [7, 9], windows: [] },
+    { id: 2, name: 'Nikos', active: true, is_implicit: false, service_ids: [9], windows: [] },
+    { id: 3, name: 'Maria', active: false, is_implicit: false, service_ids: [7], windows: [] },
 ];
 
 describe('folding', () => {
@@ -94,8 +94,8 @@ describe('the staff links', () => {
     });
 
     it('starts a new service linked to the roster\'s one row, the implicit member the server links it to, and to nobody on a longer roster', () => {
-        const alone: Member[] = [{ id: 1, name: 'Luna Studio', active: true, service_ids: [7], windows: [] }];
-        const landed: Member[] = [{ id: 1, name: 'Luna Studio', active: true, service_ids: [7, 42], windows: [] }];
+        const alone: Member[] = [{ id: 1, name: 'Luna Studio', active: true, is_implicit: true, service_ids: [7], windows: [] }];
+        const landed: Member[] = [{ id: 1, name: 'Luna Studio', active: true, is_implicit: true, service_ids: [7, 42], windows: [] }];
 
         expect(createLinks(alone)).toEqual([1]);
         expect(createLinks(ROSTER)).toEqual([]);
@@ -104,6 +104,19 @@ describe('the staff links', () => {
         // unticked, the owner's word is.
         expect(linkWrites(createLinks(alone), landed, 42)).toEqual([]);
         expect(linkWrites([], landed, 42)).toEqual([{ staffId: 1, name: 'Luna Studio', service_ids: [7] }]);
+    });
+});
+
+describe('the business\'s own row', () => {
+    const BUSINESS: Member = { id: 9, name: 'Luna Studio', active: true, is_implicit: true, service_ids: [7, 5], windows: [] };
+
+    it('performs beside no active member alone: it leaves the performers once one is active, and a service it alone is linked to is performed by nobody', () => {
+        const away = ROSTER.map((member) => ({ ...member, active: false }));
+
+        expect(performers([BUSINESS, ...ROSTER])).toEqual(ROSTER);
+        expect(performers([BUSINESS, ...away])).toEqual([BUSINESS, ...away]);
+        expect([7, 9, 5].map((id) => unperformed(id, [BUSINESS, ...ROSTER]))).toEqual([false, false, true]);
+        expect([7, 9, 5].map((id) => unperformed(id, [BUSINESS, ...away]))).toEqual([false, true, false]);
     });
 });
 

@@ -14,7 +14,7 @@ import { KEYED_BOOKINGS, KEYED_CUSTOMERS, keyedBookings, keyedCustomers, keyedSh
 import type { CustomersStrings } from '@/types';
 import { ADMIN_LINES_EN } from '../lines.generated';
 import { ToastProvider } from '@/toast/toasts';
-import CustomerPage, { BOOK_NOW_LABEL, BOOKINGS_EMPTY, BOOKINGS_ERROR, LEAVE_ERROR } from './Customer';
+import CustomerPage, { BOOK_NOW_LABEL, BOOKINGS_EMPTY, BOOKINGS_ERROR, LEAVE_ERROR, NO_BOOKINGS } from './Customer';
 
 /*
  * A customer's page: the head, the address's bookings through the Bookings table, and the booking
@@ -76,6 +76,7 @@ vi.mock('@inertiajs/react', () => ({
 const URL = '/admin/customers/casey%40example.com';
 
 const CASEY: Customer = {
+    id: 7,
     name: 'Casey Customer',
     names: ['Casey Customer', 'Casey C.'],
     email: 'casey@example.com',
@@ -110,7 +111,7 @@ const LATEST = booking('b2');
 const FIRST = booking('b1', { customer_name: 'Casey C.', status: 'cancelled' });
 
 function found(row: Booking, actions: string[]): Detail {
-    return { state: 'found', booking: row, note: null, trail: [], actions };
+    return { state: 'found', blocked_phone: false, booking: row, note: null, trail: [], actions };
 }
 
 const PROFILE: Profile = { tags: ['VIP', 'colour'], birthday: '1988-04-12', language: 'el' };
@@ -350,7 +351,7 @@ describe('a customer\'s page', () => {
         press(book);
 
         expect(wizard.open).toHaveBeenCalledTimes(1);
-        expect(wizard.open).toHaveBeenLastCalledWith({ customer: { name: 'Casey Customer', email: 'casey@example.com', phone: '+30 210 7654321' } });
+        expect(wizard.open).toHaveBeenLastCalledWith({ customer: { id: 7, name: 'Casey Customer', email: 'casey@example.com', phone: '+30 210 7654321' } });
 
         view.unmount();
         view = mount();
@@ -358,12 +359,12 @@ describe('a customer\'s page', () => {
         render();
         press(q('.admin-customer-book'));
 
-        expect(wizard.open).toHaveBeenLastCalledWith({ customer: { name: 'Casey Customer', email: 'casey@example.com', phone: '' } });
+        expect(wizard.open).toHaveBeenLastCalledWith({ customer: { id: 7, name: 'Casey Customer', email: 'casey@example.com', phone: '' } });
         expect(inertia.get).not.toHaveBeenCalled();
     });
 
     it('leaves the address out of the head where the server withheld it', () => {
-        const withheld: Customer = { name: CASEY.name, names: CASEY.names, first_visit: CASEY.first_visit, last_visit: CASEY.last_visit, bookings: CASEY.bookings, upcoming: 1, completed: 3, no_shows: 0, cancelled: 1, url: CASEY.url, tags: [], blocked: false };
+        const withheld: Customer = { id: CASEY.id, name: CASEY.name, names: CASEY.names, first_visit: CASEY.first_visit, last_visit: CASEY.last_visit, bookings: CASEY.bookings, upcoming: 1, completed: 3, no_shows: 0, cancelled: 1, url: CASEY.url, tags: [], blocked: false };
 
         inertia.props = propsWith(null, { customer: withheld });
         render();
@@ -506,7 +507,7 @@ function refuse(visit: Visit, response: unknown): void {
 }
 
 /** The hooks a column's cards are told apart by. */
-const CARD_HOOKS = ['admin-customer-main', 'admin-customer-side', 'admin-customer-glance', 'admin-bookings', 'admin-customer-notes', 'admin-customer-profile', 'admin-customer-block'];
+const CARD_HOOKS = ['admin-customer-main', 'admin-customer-side', 'admin-customer-glance', 'admin-bookings', 'admin-customer-notes', 'admin-customer-contact', 'admin-customer-profile', 'admin-customer-block'];
 
 /** The cards a part of the page holds, each named by its hook, in their order. */
 function cardsOf(selector: string): (string | undefined)[] {
@@ -524,7 +525,7 @@ describe('a customer\'s cards', () => {
         expect(q('.admin-customer-cards')?.classList.contains('@4xl:grid-cols-[minmax(0,1fr)_25rem]')).toBe(true);
         expect(cardsOf('.admin-customer-cards')).toEqual(['admin-customer-main', 'admin-customer-side']);
         expect(cardsOf('.admin-customer-main')).toEqual(['admin-customer-glance', 'admin-bookings', 'admin-customer-notes']);
-        expect(cardsOf('.admin-customer-side')).toEqual(['admin-customer-profile', 'admin-customer-block']);
+        expect(cardsOf('.admin-customer-side')).toEqual(['admin-customer-contact', 'admin-customer-profile', 'admin-customer-block']);
         expect(q('.admin-customer-cards + .admin-customer-danger')).not.toBeNull();
     });
 
@@ -536,7 +537,7 @@ describe('a customer\'s cards', () => {
 
         expect(main?.children).toHaveLength(3);
         expect(main?.children[0]?.classList.contains('admin-customer-glance')).toBe(true);
-        expect(main?.children[1]?.querySelector('.admin-customer-empty')?.textContent).toBe(own.text(BOOKINGS_EMPTY));
+        expect(main?.children[1]?.querySelector('.admin-customer-empty')?.textContent).toBe(own.text(NO_BOOKINGS));
         expect(main?.children[2]?.classList.contains('admin-customer-notes')).toBe(true);
     });
 
@@ -818,12 +819,14 @@ describe('a customer\'s Export', () => {
 
         expect(q('.admin-toast')?.textContent).toContain(own.text(EXPORT_ERROR));
 
+        press(q('.admin-toast-dismiss'));
+        expect(q('.admin-toast')).toBeNull();
         press(q('.admin-customer-export'));
         refuse(new TypeError('Failed to fetch'));
         await settle();
 
-        expect(document.body.querySelectorAll('.admin-toast')).toHaveLength(2);
-        expect([...document.body.querySelectorAll('.admin-toast')].map((toast) => toast.textContent).at(-1)).toContain(own.text(EXPORT_ERROR));
+        expect(document.body.querySelectorAll('.admin-toast')).toHaveLength(1);
+        expect(q('.admin-toast')?.textContent).toContain(own.text(EXPORT_ERROR));
         expect(saved).toEqual([]);
         expect(q('.admin-customer-export')?.getAttribute('aria-busy')).toBeNull();
     });
@@ -896,7 +899,7 @@ describe('a customer\'s Profile', () => {
         inertia.props = propsWith(null);
         render();
 
-        const card = q('.admin-customer-side > .admin-customer-profile:first-child');
+        const card = q('.admin-customer-side > .admin-customer-contact:first-child + .admin-customer-profile');
         const pair = q('.admin-customer-profile__pair');
 
         expect(card).not.toBeNull();
@@ -1151,6 +1154,7 @@ describe('a customer\'s Online booking', () => {
         typeArea('#customer-block-reason', 'Three no-shows');
         press(q('.admin-customer-block__block'));
         expect(q('.admin-block-prompt')?.textContent).toContain(own.text('block.confirm_body'));
+        expect(q('.admin-block-prompt__upcoming')?.textContent ?? null).toBe(own.choice('block.upcoming', CASEY.upcoming));
         expect(inertia.put).not.toHaveBeenCalled();
 
         press(q('.admin-block-prompt__confirm'));

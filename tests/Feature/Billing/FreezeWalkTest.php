@@ -87,6 +87,10 @@ const FREEZE_CONFIGURATION_WRITES = [
     'admin.shifts.pattern',
     'admin.shifts.days.update',
     'admin.shifts.days.destroy',
+    'admin.settings.page.update',
+    'admin.settings.domain.store',
+    'admin.settings.domain.check',
+    'admin.settings.domain.destroy',
     'admin.settings.update',
     'admin.settings.colour-by',
     'admin.opening-hours.update',
@@ -127,6 +131,9 @@ const FREEZE_LINK_COPIED = 'admin.settings.link-copied';
  * since it closes an open account and every write after it would read the closing.
  */
 const FREEZE_CLOSE = 'admin.settings.close';
+
+/** The close's body, the password the demo's owner signs in with. */
+const FREEZE_CLOSE_BODY = ['password' => 'password'];
 
 /**
  * The booking page, the API's reads, the admin's own screens, a customer's export and the
@@ -191,12 +198,13 @@ function freezeRequest(TestCase $test, RegisteredRoute $route, string $method, U
     $uri = $route->uri();
     $decisionPage = in_array(DecisionLinks::ROUTE, [$route->getName(), explode('.', (string) $route->getName())[0]], true);
     $uuid = str_contains($uri, '{uuid}') ? freezeBooking($decisionPage) : '';
-    $email = '';
+    $customer = '';
 
-    // A customer's page names an address a booking was made under: one of the walk's own.
-    if (str_contains($uri, '{email}')) {
+    // A customer's page names a customer a booking was made for: one of the walk's own, by the
+    // address its older links carry.
+    if (str_contains($uri, '{customer}')) {
         freezeBooking(false);
-        $email = rawurlencode(LunaFixture::CUSTOMER_EMAIL);
+        $customer = rawurlencode(LunaFixture::CUSTOMER_EMAIL);
     }
 
     if ($decisionPage) {
@@ -207,7 +215,7 @@ function freezeRequest(TestCase $test, RegisteredRoute $route, string $method, U
 
     $path = strtr($uri, [
         '{uuid}' => $uuid,
-        '{email}' => $email,
+        '{customer}' => $customer,
         '{id}' => (string) (str_starts_with($uri, 'admin/staff/') ? LunaFixture::id('staff', 'Elena Papadaki') : LunaFixture::id('services', 'Haircut')),
         '{file}' => 'logo.png',
         '{path}' => 'nowhere',
@@ -221,7 +229,7 @@ function freezeRequest(TestCase $test, RegisteredRoute $route, string $method, U
             : $test->actingAs($owner)->json($method, $url.($tokened ? '?token='.FREEZE_TOKEN : ''));
     }
 
-    return $test->actingAs($owner)->call($method, $url);
+    return $test->actingAs($owner)->call($method, $url, $route->getName() === FREEZE_CLOSE ? FREEZE_CLOSE_BODY : []);
 }
 
 /**
@@ -274,7 +282,7 @@ it('refuses exactly the configuration writes of a lapsed or closing tenant with 
     // The owner's own close of luna, the console's free shape, which cancels nothing: the
     // subscription state stays active and the status alone freezes.
     if ($ownerClosed) {
-        $this->actingAs($owner)->post(tenantUrl('luna', '/admin/settings/close'))->assertRedirect(tenantUrl('luna', '/admin/billing'));
+        $this->actingAs($owner)->post(tenantUrl('luna', '/admin/settings/close'), FREEZE_CLOSE_BODY)->assertRedirect(tenantUrl('luna', '/admin/billing'));
     }
 
     expect(DB::table('tenants')->where('slug', 'luna')->value('subscription_state'))->toBe($state)

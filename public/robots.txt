@@ -1,2 +1,29 @@
+# The content of this site is protected by copyright. Its use for text and data mining,
+# including the training of artificial intelligence models, is expressly reserved under
+# Article 4(3) of Directive (EU) 2019/790. Search engines are welcome.
+
 User-agent: *
+Content-Signal: search=yes, ai-train=no
 Disallow:
+
+# Crawlers that collect content to train models. The ones that answer a person's search with a
+# link to the page (OAI-SearchBot, Claude-SearchBot, PerplexityBot, Bingbot) are not listed, so
+# the site and the shops stay findable there.
+User-agent: AI2Bot
+User-agent: Amazonbot
+User-agent: Applebot-Extended
+User-agent: Bytespider
+User-agent: CCBot
+User-agent: ClaudeBot
+User-agent: cohere-training-data-crawler
+User-agent: Diffbot
+User-agent: FacebookBot
+User-agent: Google-Extended
+User-agent: GPTBot
+User-agent: meta-externalagent
+User-agent: MistralAI-Training
+User-agent: omgili
+User-agent: PanguBot
+User-agent: Timpibot
+User-agent: webzio-extended
+Disallow: /

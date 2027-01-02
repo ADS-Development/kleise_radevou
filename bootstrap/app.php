@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Cloudflare;
 use App\Http\ErrorEnvelope;
+use App\Http\ErrorReference;
 use App\Http\Middleware\KeepLinkTokensOutOfTheSession;
 use App\Http\Middleware\PublicRoute;
 use App\Http\Middleware\RequiresActiveSubscription;
@@ -13,6 +15,8 @@ use App\Http\Middleware\RequiresPaymentSignature;
 use App\Http\Middleware\RequiresPermission;
 use App\Http\Middleware\RequiresPlatformSignature;
 use App\Http\Middleware\RequiresSignIn;
+use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\ServeOwnDomain;
 use App\Http\Middleware\SetSiteLocale;
 use App\Http\MissingManageToken;
 use App\Http\PayPages;
@@ -76,6 +80,15 @@ return Application::configure(basePath: dirname(__DIR__))
             SetSiteLocale::NAME => SetSiteLocale::class,
         ]);
 
+        // The visitor's address where Cloudflare stands in front, and nothing else it forwards: the
+        // host and the scheme stay the connection's own.
+        $middleware->trustProxies(at: Cloudflare::RANGES, headers: Request::HEADER_X_FORWARDED_FOR);
+
+        $middleware->append([SecurityHeaders::class, ServeOwnDomain::class]);
+
+        // A business's own domain is read as its subdomain before any route is matched, so routing,
+        // the limits and resolution know one host per business.
+
         // The health check is registered in routes/central.php, on the central host alone,
         // rather than through the health option, which would answer on every host. It stays
         // reachable while the application is down for maintenance, as the option would have it.
@@ -99,6 +112,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // The Turnstile token, the signup's and the contact form's, is posted once and never
         // flashed back with the input.
         $exceptions->dontFlash(TurnstileGate::FIELD);
+
+        // The code a person reads on the error page or in the envelope, beside the exception in the
+        // log, so support finds the one from the other.
+        $exceptions->context(fn (): array => ['reference' => app(ErrorReference::class)->code()]);
 
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->is('admin/api/*') || $request->is('webhooks/*') || $request->expectsJson(),

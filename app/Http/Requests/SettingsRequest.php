@@ -164,6 +164,7 @@ final class SettingsRequest extends AdminWriteRequest
             'start_interval_min' => ['required', 'integer', 'in:'.self::START_INTERVALS, 'multiple_of:'.$this->settings->granularityMin],
             'emails_off' => ['present', 'array'],
             'emails_off.*' => ['string', 'regex:'.self::KEY_PATTERN],
+            'was' => ['sometimes', 'array'],
             ...self::profileRulesOf(Profile::FIELDS),
         ];
     }
@@ -206,6 +207,25 @@ final class SettingsRequest extends AdminWriteRequest
 
             return is_string($value) && trim($value) !== '' ? trim($value) : null;
         }, $fields));
+    }
+
+    /**
+     * The profile fields a save moved: one still as the screen was opened with, which the body's
+     * was names, is left out, so a screen left open never writes its old value over what the
+     * other screen has saved since. A field was does not name is written.
+     *
+     * @param  array<string, string|null>  $profile
+     * @return array<string, string|null>
+     */
+    public static function changedSince(array $profile, mixed $was): array
+    {
+        if (! is_array($was)) {
+            return $profile;
+        }
+
+        $opened = self::profileOf($was, array_keys($profile));
+
+        return array_filter($profile, fn (?string $value, string $field): bool => ! array_key_exists($field, $was) || $opened[$field] !== $value, ARRAY_FILTER_USE_BOTH);
     }
 
     /**
@@ -391,7 +411,7 @@ final class SettingsRequest extends AdminWriteRequest
             'reminder_lead_hours' => self::whole($validated['reminder_lead_hours'] ?? null),
             'start_interval_min' => self::whole($validated['start_interval_min'] ?? null),
             'emails_off' => $this->settings()->storable(array_values(array_filter($keys, is_string(...)))),
-            'profile' => self::profileOf($validated, Profile::FIELDS),
+            'profile' => self::changedSince(self::profileOf($validated, Profile::FIELDS), $validated['was'] ?? null),
         ];
     }
 

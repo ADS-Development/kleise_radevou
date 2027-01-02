@@ -48,7 +48,8 @@ afterEach(function () {
 /**
  * A response's body with what a page's language changes taken out: its lang, the language its
  * inlined config names, the address its form posts back to, which a signed page re-mints under
- * its own prefix, the business page's My bookings link, which keeps the page's prefix, the names
+ * its own prefix, the business page's My bookings link, which keeps the page's prefix, and its own
+ * address in the head, which names the address it was read at, the names
  * the business page spells in its language, the weekdays ICU names and the country names of
  * countries.php, and the decision page's instants and its total's amount, which ICU spells in
  * the page's language, the month's name and the decimal separator, and the lines of pages.php
@@ -59,8 +60,8 @@ afterEach(function () {
 function twinBody(TestResponse $response): string
 {
     $body = (string) preg_replace(
-        ['/<html lang="(?:en|el)">/', '/"language":"(?:en|el)"/', '/ action="[^"]*"/', '#href="([^"]*)/(?:en|el)/my-bookings"#', '#<div class="when">[^<]*</div>#', '#<p class="total">[^<]*</p>#'],
-        ['<html lang="">', '"language":""', ' action=""', 'href="$1/my-bookings"', '<div class="when"></div>', '<p class="total"></p>'],
+        ['/<html lang="(?:en|el)">/', '/"language":"(?:en|el)"/', '/ action="[^"]*"/', '#href="([^"]*)/(?:en|el)/my-bookings"#', '#<link rel="canonical" href="[^"]*">#', '#<meta property="og:url" content="[^"]*">#', '#<div class="when">[^<]*</div>#', '#<p class="total">[^<]*</p>#'],
+        ['<html lang="">', '"language":""', ' action=""', 'href="$1/my-bookings"', '', '', '<div class="when"></div>', '<p class="total"></p>'],
         (string) $response->getContent(),
     );
 

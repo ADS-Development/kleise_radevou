@@ -123,6 +123,7 @@ function propsWith(overrides: Record<string, unknown> = {}): Record<string, unkn
         activity: [],
         to_mark: { count: 0, thank_you: true, days: [] },
         members: 3,
+        tax_id_missing: false,
         detail: null,
         ...overrides,
     };
@@ -927,7 +928,7 @@ function booking(uuid: string, status: string): Booking {
 }
 
 function found(row: Booking, actions: string[]): Detail {
-    return { state: 'found', booking: row, note: null, trail: [], actions };
+    return { state: 'found', blocked_phone: false, booking: row, note: null, trail: [], actions };
 }
 
 function renderHome(): void {

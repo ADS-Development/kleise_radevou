@@ -51,7 +51,7 @@ const inDialog = (selector: string) => document.body.querySelector(`.admin-booki
 
 describe('the booking dialog', () => {
     it('titles itself with the customer and shows the facts, the items and the trail oldest first in Athens time', () => {
-        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: BOOKING, note: null, trail: TRAIL, actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: BOOKING, note: null, trail: TRAIL, actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
 
         expect(document.body.querySelector('.admin-modal__title')?.textContent).toBe('Ada North');
         expect(inDialog('.admin-booking-facts__email')?.textContent).toBe('ada@example.test');
@@ -73,7 +73,7 @@ describe('the booking dialog', () => {
     });
 
     it('heads itself with the customer as its title, the status chip and the round close, and keeps Close in the footer', () => {
-        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: BOOKING, note: null, trail: TRAIL, actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: BOOKING, note: null, trail: TRAIL, actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
 
         const head = inDialog('.admin-modal__head');
 
@@ -96,7 +96,7 @@ describe('the booking dialog', () => {
     });
 
     it('lists what was booked as the shared table that turns its rows into blocks, every cell labelled by its column', () => {
-        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: BOOKING, note: null, trail: TRAIL, actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: BOOKING, note: null, trail: TRAIL, actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
 
         const table = inDialog('table.admin-booking-items');
         const heads = (['dialog.items.service', 'dialog.items.staff', 'dialog.items.start', 'dialog.items.end', 'dialog.items.price'] as const).map((key) => words.text(key));
@@ -112,7 +112,7 @@ describe('the booking dialog', () => {
             formatAmount(3500, 'EUR'),
         ]);
 
-        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: BOOKING, note: null, trail: TRAIL, actions: [] } }} staffShown={false} clock={CLOCK} onClose={() => {}} />);
+        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: BOOKING, note: null, trail: TRAIL, actions: [] } }} staffShown={false} clock={CLOCK} onClose={() => {}} />);
         expect([...document.body.querySelectorAll('.admin-booking-items__row td .admin-table__label')].map((label) => label.textContent)).toEqual(heads.filter((_, at) => at !== 1));
     });
 
@@ -126,7 +126,7 @@ describe('the booking dialog', () => {
                 { ...BOOKING.items[0]!, sort: 0 },
             ],
         };
-        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: two, note: null, trail: [], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: two, note: null, trail: [], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
 
         const panel = inDialog('.admin-booking-facts');
 
@@ -142,17 +142,17 @@ describe('the booking dialog', () => {
         // Three blocks and nothing more: the booking carries no deadline, so no decide-by line.
         expect(panel?.children).toHaveLength(3);
 
-        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: { ...two, items: [{ ...BOOKING.items[0]!, end: '2026-11-03T10:00:00+00:00' }] }, note: null, trail: [], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: { ...two, items: [{ ...BOOKING.items[0]!, end: '2026-11-03T10:00:00+00:00' }] }, note: null, trail: [], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
         expect(inDialog('.admin-booking-facts__length')?.textContent).toBe(unitFigure(2, 'hour', 'en'));
 
-        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: BOOKING, note: null, trail: [], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: BOOKING, note: null, trail: [], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
         expect(inDialog('.admin-booking-facts__length')?.textContent).toBe(unitFigure(45, 'minute', 'en'));
     });
 
     it('renders a booking whose start or end is no instant: the when panel its total alone, with no day, time or length, and the items each time as it came', () => {
         const item = BOOKING.items[0]!;
         const panelOf = (items: Booking['items']) => {
-            show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: { ...BOOKING, items }, note: null, trail: [], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+            show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: { ...BOOKING, items }, note: null, trail: [], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
 
             return {
                 blocks: inDialog('.admin-booking-facts')?.children.length,
@@ -173,7 +173,7 @@ describe('the booking dialog', () => {
 
     it('strikes the time of a cancelled, rejected or no-show booking and of no other, and sets a request awaiting approval on the attention fill', () => {
         const looks = (status: string) => {
-            show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: { ...BOOKING, status }, note: null, trail: [], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+            show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: { ...BOOKING, status }, note: null, trail: [], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
             const time = [...(inDialog('.admin-booking-facts__time')?.classList ?? [])];
             const panel = [...(inDialog('.admin-booking-facts')?.classList ?? [])];
 
@@ -186,7 +186,7 @@ describe('the booking dialog', () => {
     });
 
     it('lays the trail on a rail, a dot beside each entry, oldest first', () => {
-        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: BOOKING, note: null, trail: TRAIL, actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: BOOKING, note: null, trail: TRAIL, actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
 
         const entries = [...document.body.querySelectorAll('ol.admin-booking-trail > li.admin-booking-trail__entry')];
 
@@ -198,7 +198,7 @@ describe('the booking dialog', () => {
 
     it('shows no email and no phone where the payload carries neither, and says so when nothing has happened', () => {
         const { customer_email: _email, customer_phone: _phone, ...withheld } = BOOKING;
-        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: withheld, note: null, trail: [], actions: [] } }} staffShown={false} clock={CLOCK} onClose={() => {}} />);
+        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: withheld, note: null, trail: [], actions: [] } }} staffShown={false} clock={CLOCK} onClose={() => {}} />);
 
         expect(inDialog('.admin-booking-facts__email')).toBeNull();
         expect(inDialog('.admin-booking-facts__phone')).toBeNull();
@@ -207,7 +207,7 @@ describe('the booking dialog', () => {
 
     it('titles a booking whose customer was erased "Customer erased" and shows no email and no phone, the rest of its facts as they stand', () => {
         const erased: Booking = { ...BOOKING, customer_name: null, customer_email: null, customer_phone: null };
-        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: erased, note: null, trail: TRAIL, actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: erased, note: null, trail: TRAIL, actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
 
         expect(document.body.querySelector('.admin-modal__title')?.textContent).toBe(words.text(CUSTOMER_ERASED));
         expect(words.text(CUSTOMER_ERASED)).toBe('[customer_erased]');
@@ -219,7 +219,7 @@ describe('the booking dialog', () => {
     });
 
     it('shows where the booking came from and what the customer wrote, in words, where each is set', () => {
-        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: { ...BOOKING, source: 'hosted', channel: 'qr' }, note: 'Allergic to lavender.\nThe quiet room, please.', trail: [], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: { ...BOOKING, source: 'hosted', channel: 'qr' }, note: 'Allergic to lavender.\nThe quiet room, please.', trail: [], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
 
         const facts = Object.fromEntries([...document.body.querySelectorAll('.admin-booking-contact dt')].map((term) => [term.textContent ?? '', term.nextElementSibling?.textContent ?? '']));
         expect(facts[words.text(SOURCE_LABEL)]).toBe(shell.text('shared.sources.hosted'));
@@ -230,7 +230,7 @@ describe('the booking dialog', () => {
     });
 
     it('sets the contact facts in three columns where the dialog is wide and one below, the reason and the note across them', () => {
-        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: { ...BOOKING, source: 'hosted' }, note: 'Window seat.', trail: [], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: { ...BOOKING, source: 'hosted' }, note: 'Window seat.', trail: [], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
 
         const list = inDialog('dl.admin-booking-contact');
         const across = (block: string) => [...(inDialog(`.admin-booking-facts__${block}`)?.parentElement?.classList ?? [])];
@@ -245,7 +245,7 @@ describe('the booking dialog', () => {
 
     it('names each source and channel in its words and an unknown one verbatim, and leaves out a channel and a note that are not set', () => {
         const shown = (booking: Booking, note: string | null) => {
-            show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking, note, trail: [], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+            show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking, note, trail: [], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
 
             return [inDialog('.admin-booking-facts__source')?.textContent ?? null, inDialog('.admin-booking-facts__channel')?.textContent ?? null, inDialog('.admin-booking-facts__note')?.textContent ?? null];
         };
@@ -256,6 +256,17 @@ describe('the booking dialog', () => {
         expect(Object.entries(CHANNEL_WORDS).map(([channel]) => shown({ ...BOOKING, source: 'hosted', channel }, null)[1])).toEqual(Object.values(CHANNEL_WORDS).map((key) => shell.text(key)));
         expect(Object.keys(CHANNEL_WORDS)).toEqual(['instagram', 'facebook', 'google', 'qr', 'other']);
         expect(shown(BOOKING, null)).toEqual([null, null, null]);
+    });
+
+    it('says that the phone is a blocked customer\'s where the booking came with it, and nothing otherwise', () => {
+        const shown = (blocked: boolean) => {
+            show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: blocked, booking: BOOKING, note: null, trail: [], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+
+            return inDialog('.admin-booking-blocked-phone')?.textContent ?? null;
+        };
+
+        expect(shown(true)).toContain(words.text('dialog.blocked_phone'));
+        expect(shown(false)).toBeNull();
     });
 
     it('renders the not-found state and a load failure inside the dialog', () => {
@@ -279,10 +290,21 @@ describe('the booking dialog', () => {
             { action: 'customer_exported', actor: 'user:4', kind: 'user', name: 'Alex Owner', at: '2026-10-02T08:00:00+00:00', facts: {} },
             { action: 'customer_erased', actor: 'user:4', kind: 'user', name: 'Alex Owner', at: '2026-10-02T09:00:00+00:00', facts: {} },
         ];
-        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: BOOKING, note: null, trail, actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: BOOKING, note: null, trail, actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
 
         const actions = [...document.body.querySelectorAll('.admin-booking-trail__entry strong')].map((action) => action.textContent);
         expect(actions).toEqual([words.text('trail.actions.customer_exported'), words.text('trail.actions.customer_erased')]);
+    });
+
+    it('says in words that a message never reached the customer and which one, and a key it does not know as it came', () => {
+        const lost = (key: string): TrailEntry => ({ action: 'message_lost', actor: 'job:send-again', kind: 'job', name: null, at: '2026-10-02T08:00:00+00:00', facts: { message_key: key } });
+        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: BOOKING, note: null, trail: [lost('reminder'), lost('a-new-one')], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+
+        const entries = [...document.body.querySelectorAll('.admin-booking-trail__entry')].map((entry) => entry.textContent);
+        expect(entries[0]).toContain(words.text('trail.actions.message_lost'));
+        expect(entries[0]).toContain(words.text('trail.facts.message_key'));
+        expect(entries[0]).toContain(words.text('trail.messages.reminder'));
+        expect(entries[1]).toContain('a-new-one');
     });
 
     it('names support acting in a session as Support and the operator in brackets, and as Support alone where the operator is gone', () => {
@@ -290,7 +312,7 @@ describe('the booking dialog', () => {
             { action: 'cancelled', actor: 'support:3', kind: 'support', name: 'Pat Operator', at: '2026-10-02T08:00:00+00:00', facts: {} },
             { action: 'approved', actor: 'support:4', kind: 'support', name: null, at: '2026-10-02T09:00:00+00:00', facts: {} },
         ];
-        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: BOOKING, note: null, trail, actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: BOOKING, note: null, trail, actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
 
         const actors = [...document.body.querySelectorAll('.admin-booking-trail__actor')].map((actor) => actor.textContent);
         expect(actors).toEqual([shell.text('shared.support.named', { operator: 'Pat Operator' }), shell.text(SUPPORT_ACTOR)]);
@@ -300,7 +322,7 @@ describe('the booking dialog', () => {
 
     it('renders each trail fact as what it carries: a status as its chip label, a hold class in words or verbatim, an instant on the tenant clock, the rest verbatim', () => {
         const facts = (entry: TrailEntry): Record<string, string> => {
-            show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: BOOKING, note: null, trail: [entry], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+            show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: BOOKING, note: null, trail: [entry], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
             const terms = [...document.body.querySelectorAll('.admin-booking-trail__facts dt')];
 
             return Object.fromEntries(terms.map((term) => [term.textContent ?? '', term.nextElementSibling?.textContent ?? '']));
@@ -325,7 +347,7 @@ describe('the booking dialog', () => {
 
     it('shows the amount a payment took as one line in the currency it was paid in, at that currency\'s scale, and the currency no line of its own', () => {
         const paid = (facts: Record<string, unknown>): Record<string, string> => {
-            show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: BOOKING, note: null, trail: [{ action: 'confirmed', actor: 'job:payment', kind: 'job', name: null, at: '2026-10-02T08:00:00+00:00', facts }], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+            show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: BOOKING, note: null, trail: [{ action: 'confirmed', actor: 'job:payment', kind: 'job', name: null, at: '2026-10-02T08:00:00+00:00', facts }], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
             const terms = [...document.body.querySelectorAll('.admin-booking-trail__facts dt')];
 
             return Object.fromEntries(terms.map((term) => [term.textContent ?? '', term.nextElementSibling?.textContent ?? '']));
@@ -345,7 +367,7 @@ describe('the booking dialog', () => {
                 state={{
                     kind: 'detail',
                     detail: {
-                        state: 'found',
+                        state: 'found', blocked_phone: false,
                         booking: BOOKING,
                         note: null,
                         trail: [

@@ -96,6 +96,9 @@ it('types users.{column} as {type}', function (string $column, string $type) {
     ['password_link_hash', 'text'],
     ['password_link_expires_at', 'timestamp with time zone'],
     ['locale', 'text'],
+    ['marketing_consented_at', 'timestamp with time zone'],
+    ['marketing_consent_version', 'date'],
+    ['marketing_withdrawn_at', 'timestamp with time zone'],
     ['created_at', 'timestamp with time zone not null'],
     ['updated_at', 'timestamp with time zone not null'],
 ]);
@@ -353,6 +356,9 @@ it('types operators.{column} as {type}', function (string $column, string $type)
     ['password', 'text not null'],
     ['created_at', 'timestamp with time zone not null'],
     ['updated_at', 'timestamp with time zone not null'],
+    ['totp_secret', 'text'],
+    ['totp_step', 'bigint'],
+    ['recovery_codes', 'jsonb'],
 ]);
 
 it('keeps an operator to the platform: no tenant, no role and no remember token', function () {
@@ -363,7 +369,7 @@ it('keeps an operator to the platform: no tenant, no role and no remember token'
         ->pluck('column_name')
         ->all();
 
-    expect($columns)->toBe(['id', 'name', 'email', 'password', 'created_at', 'updated_at']);
+    expect($columns)->toBe(['id', 'name', 'email', 'password', 'created_at', 'updated_at', 'totp_secret', 'totp_step', 'recovery_codes']);
 });
 
 it('refuses a second operator on the same email, whatever its case', function () {
@@ -430,10 +436,10 @@ it('spells in the action CHECK the vocabulary\'s cases and nothing else, a liter
     sort($vocabulary);
 
     expect($literals[1])->toBe($vocabulary)
-        ->and($vocabulary)->toHaveCount(15);
+        ->and($vocabulary)->toHaveCount(20);
 });
 
-it('refuses an action outside the vocabulary\'s fifteen', function () {
+it('refuses an action outside the vocabulary\'s twenty', function () {
     expect(fn () => DB::table('platform_audit_log')->insert(['operator_id' => auditOperatorId(), 'action' => 'tenant_deleted']))
         ->toThrow(QueryException::class, 'platform_audit_log_action_check');
 });
@@ -648,6 +654,31 @@ it('types webhook_events.{column} as {type}', function (string $column, string $
     ['updated_at', 'timestamp with time zone not null'],
 ]);
 
+it('types subscription_payments.{column} as {type}', function (string $column, string $type) {
+    expect(centralColumn('subscription_payments', $column))->toBe($type);
+})->with([
+    ['id', 'bigint not null'],
+    ['tenant_id', 'bigint'],
+    ['business', 'text not null'],
+    ['provider_invoice_id', 'text not null'],
+    ['number', 'text'],
+    ['customer_name', 'text'],
+    ['customer_email', 'text'],
+    ['tax_id', 'text'],
+    ['address', 'text'],
+    ['plan', 'text'],
+    ['period_start', 'timestamp with time zone'],
+    ['period_end', 'timestamp with time zone'],
+    ['currency', 'text not null'],
+    ['net_minor', 'bigint not null'],
+    ['tax_minor', 'bigint not null'],
+    ['total_minor', 'bigint not null'],
+    ['paid_minor', 'bigint not null'],
+    ['paid_at', 'timestamp with time zone not null'],
+    ['live', 'boolean not null'],
+    ['created_at', 'timestamp with time zone not null'],
+]);
+
 it('types payment_routes.{column} as {type}, holding no credential', function (string $column, string $type) {
     expect(centralColumn('payment_routes', $column))->toBe($type);
 })->with([
@@ -847,4 +878,32 @@ it('takes a ticket\'s messages and read marks with it, a user\'s read marks with
     DB::table('help_tickets')->where('id', $rows['ticket'])->delete();
 
     expect(DB::table('help_messages')->count())->toBe(0);
+});
+
+it('types business_details.{column} as {type}', function (string $column, string $type) {
+    expect(centralColumn('business_details', $column))->toBe($type);
+})->with([
+    ['tenant_id', 'bigint not null'],
+    ['tax_id', 'text'],
+    ['country', 'text not null'],
+    ['legal_name', 'text'],
+    ['tax_office', 'text'],
+    ['activity', 'text'],
+    ['address_line', 'text'],
+    ['postal_code', 'text'],
+    ['city', 'text'],
+    ['invoice_email', 'text'],
+    ['checked_at', 'timestamp with time zone'],
+    ['lookup_state', 'text'],
+    ['lookups', 'integer not null'],
+    ['active', 'boolean'],
+    ['activity_codes', 'text[] not null'],
+    ['reviewed_at', 'timestamp with time zone'],
+]);
+
+it('starts the relevant activities with codes that are digits alone, and refuses a code of any other shape', function () {
+    $codes = DB::table('relevant_activities')->orderBy('code')->pluck('code')->all();
+
+    expect($codes)->toContain('9621')->and($codes)->each->toMatch('/\A[0-9]{2,8}\z/')
+        ->and(fn () => DB::table('relevant_activities')->insert(['code' => '96.21', 'label' => 'Hair']))->toThrow(QueryException::class);
 });

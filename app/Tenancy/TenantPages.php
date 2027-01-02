@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Route;
  * files answers at its bare path, in the tenant default, and under /en and /el, each naming its
  * language, over the same ASCII path segments, never translated. The default's own prefix answers
  * the same page as the bare path and never redirects. The business page under a prefix is /en or
- * /el, as the site's Greek home is, with no trailing slash.
+ * /el, with no trailing slash.
  *
  * A page's route is registered three times by register(), the bare one named for the page and each
  * twin named with its language's prefix, so manage, en.manage and el.manage, the site's el.
@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Route;
  * a twin is the page it twins.
  *
  * addresses() computes, for a request, where the language switch leads, the hreflang pair and the
- * canonical, on the site's precedent (ChromeComposer); nothing renders them yet.
+ * canonical, on the site's precedent (ChromeComposer); the business page and the terms print the pair and the canonical.
  */
 final class TenantPages
 {
@@ -115,7 +115,7 @@ final class TenantPages
         // The query as it came, not as the framework normalises it, so the switch keeps its order.
         $query = $request->server->get('QUERY_STRING');
         $query = is_string($query) && $query !== '' ? $query : null;
-        $root = $request->getSchemeAndHttpHost();
+        $root = VisitedOrigin::of($request);
         $address = fn (SiteLanguage $one): string => $root.self::uri($bare, $one === $default ? null : $one);
         $alternates = [];
 

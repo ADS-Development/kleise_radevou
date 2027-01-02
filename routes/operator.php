@@ -1,13 +1,17 @@
 <?php
 
 use App\Http\Controllers\Console\AuditController;
+use App\Http\Controllers\Console\BusinessesController;
 use App\Http\Controllers\Console\ClosingController;
 use App\Http\Controllers\Console\LoginController;
 use App\Http\Controllers\Console\LogoutController;
 use App\Http\Controllers\Console\MessagesController;
 use App\Http\Controllers\Console\NewTenantController;
 use App\Http\Controllers\Console\NotFoundController;
+use App\Http\Controllers\Console\OwnDomainAddonController;
 use App\Http\Controllers\Console\PasswordLinkController;
+use App\Http\Controllers\Console\PaymentsController;
+use App\Http\Controllers\Console\SecondStepController;
 use App\Http\Controllers\Console\SupportController;
 use App\Http\Controllers\Console\SupportEndController;
 use App\Http\Controllers\Console\SuspensionController;
@@ -32,7 +36,7 @@ use Illuminate\Support\Facades\Route;
  * through the host's own adapter, which hands the flash, the operator and the validation errors
  * and nothing a tenant page shares. There is no JSON endpoint here.
  *
- * Each route declares its one access, never the group: public on the door's three, operator, the
+ * Each route declares its one access, never the group: public on the door's five, operator, the
  * console guard's operator or the door, with the session's two timeouts and its password
  * fingerprint, on every screen and action behind it. Nothing here is gated by the subscription.
  * ConsoleSurfaceTest pins the surface verb by path, and a route added here is added there.
@@ -40,6 +44,8 @@ use Illuminate\Support\Facades\Route;
 Route::name('console.')->middleware(HandleConsoleInertiaRequests::class)->group(function (): void {
     Route::get('/login', [LoginController::class, 'show'])->middleware(PublicRoute::NAME)->name('login');
     Route::post('/login', [LoginController::class, 'store'])->middleware(['throttle:console-login', PublicRoute::NAME])->name('login.attempt');
+    Route::get('/login/code', [SecondStepController::class, 'show'])->middleware(PublicRoute::NAME)->name('login.code');
+    Route::post('/login/code', [SecondStepController::class, 'store'])->middleware(['throttle:console-code', PublicRoute::NAME])->name('login.code.attempt');
     Route::post('/logout', LogoutController::class)->middleware(PublicRoute::NAME)->name('logout');
     Route::get('/', TenantsController::class)->middleware(RequiresOperator::NAME)->name('tenants');
     // The free tenant's form before a tenant's detail, so /tenants/new is never read as a slug;
@@ -53,10 +59,17 @@ Route::name('console.')->middleware(HandleConsoleInertiaRequests::class)->group(
     Route::post('/tenants/{slug}/resume', [SuspensionController::class, 'resume'])->middleware(RequiresOperator::NAME)->name('tenants.resume');
     Route::post('/tenants/{slug}/close', [ClosingController::class, 'close'])->middleware(RequiresOperator::NAME)->name('tenants.close');
     Route::post('/tenants/{slug}/reopen', [ClosingController::class, 'reopen'])->middleware(RequiresOperator::NAME)->name('tenants.reopen');
+    Route::post('/tenants/{slug}/own-domain', OwnDomainAddonController::class)->middleware(RequiresOperator::NAME)->name('tenants.own-domain');
     Route::post('/tenants/{slug}/features', TenantFeaturesController::class)->middleware(RequiresOperator::NAME)->name('tenants.features');
     Route::post('/tenants/{slug}/users/{id}/password-link', PasswordLinkController::class)->middleware(RequiresOperator::NAME)->name('tenants.users.password-link');
     Route::post('/tenants/{slug}/support', SupportController::class)->middleware(RequiresOperator::NAME)->name('tenants.support');
     Route::post('/support/{id}/end', SupportEndController::class)->middleware(RequiresOperator::NAME)->name('support.end');
+    Route::post('/tenants/{slug}/business-check', [BusinessesController::class, 'ask'])->middleware(RequiresOperator::NAME)->name('tenants.business-check');
+    Route::get('/businesses', [BusinessesController::class, 'index'])->middleware(RequiresOperator::NAME)->name('businesses');
+    Route::get('/businesses/news.csv', [BusinessesController::class, 'news'])->middleware(RequiresOperator::NAME)->name('businesses.news');
+    Route::post('/businesses/activities', [BusinessesController::class, 'add'])->middleware(RequiresOperator::NAME)->name('businesses.activities.store');
+    Route::post('/businesses/activities/{id}/remove', [BusinessesController::class, 'remove'])->middleware(RequiresOperator::NAME)->name('businesses.activities.remove');
+    Route::post('/businesses/{slug}/review', [BusinessesController::class, 'letBe'])->middleware(RequiresOperator::NAME)->name('businesses.review');
     Route::get('/messages', [MessagesController::class, 'index'])->middleware(RequiresOperator::NAME)->name('messages');
     Route::post('/messages/{id}/archive', [MessagesController::class, 'archive'])->middleware(RequiresOperator::NAME)->name('messages.archive');
     Route::get('/tickets', [TicketsController::class, 'index'])->middleware(RequiresOperator::NAME)->name('tickets');
@@ -64,6 +77,8 @@ Route::name('console.')->middleware(HandleConsoleInertiaRequests::class)->group(
     Route::post('/tickets/{id}/messages', [TicketsController::class, 'reply'])->middleware(RequiresOperator::NAME)->name('tickets.reply');
     Route::post('/tickets/{id}/close', [TicketsController::class, 'close'])->middleware(RequiresOperator::NAME)->name('tickets.close');
     Route::post('/tickets/{id}/reopen', [TicketsController::class, 'reopen'])->middleware(RequiresOperator::NAME)->name('tickets.reopen');
+    Route::get('/payments', [PaymentsController::class, 'index'])->middleware(RequiresOperator::NAME)->name('payments');
+    Route::get('/payments/csv', [PaymentsController::class, 'csv'])->middleware(RequiresOperator::NAME)->name('payments.csv');
     Route::get('/audit', AuditController::class)->middleware(RequiresOperator::NAME)->name('audit');
 
     // Last: any other GET on this host is the console's 404 inside its shell for an operator and

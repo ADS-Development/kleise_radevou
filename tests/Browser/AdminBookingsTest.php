@@ -115,9 +115,10 @@ const BOOKINGS_ROWS_READ = <<<'JS'
         const head = card.querySelector('thead').getBoundingClientRect();
         const reads = rows.every((row) => {
             const box = row.getBoundingClientRect();
-            const [name, services, staff, when, status, total] = [...row.children].map((cell) => cell.getBoundingClientRect());
+            const [number, name, services, staff, when, status, total] = [...row.children].map((cell) => cell.getBoundingClientRect());
             return getComputedStyle(row).display === 'grid'
-                && [name, services, staff, when, status, total].every((cell) => cell.left >= box.left - 1 && cell.right <= box.right + 1)
+                && [number, name, services, staff, when, status, total].every((cell) => cell.left >= box.left - 1 && cell.right <= box.right + 1)
+                && line(number, name) && name.left >= number.right - 1
                 && line(name, total) && total.left >= name.right - 1
                 && services.top >= Math.max(name.bottom, total.bottom) - 1
                 && staff.top >= services.bottom - 1
@@ -335,22 +336,23 @@ it('filters to one member, pages forward, opens a row, reloads onto the same dia
         ->assertNoJavaScriptErrors();
 });
 
-it('restores the bar from the tab\'s memory on a plain visit, the page number never', function () {
+it('opens every booking from the menu after a filtered visit, and clears a filter that matches nothing from the empty list', function () {
     screenBooking('Elena Customer', 'Elena Papadaki', athensDaysOn(65, 11));
     screenBooking('Nikos Customer', 'Nikos Georgiou', athensDaysOn(66, 11));
-    $nikos = nikosId();
+    $all = adminLine('admin/bookings.table.count', ['count' => '2', 'total' => '2']);
 
     $page = Admin::signedIn($this, 'luna', Admin::owner('luna'));
-    $page->click(navLabel('bookings'))->waitForText(adminLine('admin/bookings.table.count', ['count' => '2', 'total' => '2']));
-    $page->select('#bookings-staff', $nikos)->waitForText(adminLine('admin/bookings.table.count', ['count' => '1', 'total' => '1']));
-    $page->script("sessionStorage.setItem('kr.admin.bookings.filters', JSON.stringify({staff: {$nikos}, status: 42, page: 3}))");
-
-    $page->navigate(Admin::url('luna', '/bookings'))
-        ->waitForText(adminLine('admin/bookings.table.count', ['count' => '1', 'total' => '1']))
-        ->assertValue('#bookings-staff', $nikos)
+    $page->navigate(Admin::url('luna', '/bookings?status=awaiting_approval'))
+        ->waitForText(adminLine('admin/bookings.page.empty'))
+        ->click(navLabel('bookings'))
+        ->waitForText($all)
         ->assertValue('#bookings-status', '')
-        ->assertQueryStringHas('staff', $nikos)
-        ->assertSeeIn('.admin-bookings', 'Nikos Customer');
+        ->navigate(Admin::url('luna', '/bookings?status=awaiting_approval'))
+        ->waitForText(adminLine('admin/bookings.page.empty'))
+        ->click('.admin-bookings-empty__all')
+        ->waitForText($all)
+        ->assertValue('#bookings-status', '')
+        ->assertNoJavaScriptErrors();
 });
 
 /** Makes the booking of the id given a request on an open approval window. */
@@ -420,7 +422,7 @@ it('stands the filters as many to a row as the card holds in Greek, six at 1920 
     Look::shot($page, 'bookings-800-el');
 });
 
-it('keeps the list inside its card in Greek beside the open sidebar at 1024, 1084 and 1200 pixels, a customer\'s name of sixty characters wrapping inside its cell beside the long status chip', function () {
+it('keeps the list inside its card in Greek beside the open sidebar at 1024, 1148 and 1200 pixels, a customer\'s name of sixty characters wrapping inside its cell beside the long status chip', function () {
     expect(strlen(BOOKINGS_LONG_CUSTOMER))->toBe(60);
     $el = SiteLanguage::Greek;
     DB::table('users')->where('email', Admin::owner('luna'))->update(['locale' => $el->value]);
@@ -436,12 +438,12 @@ it('keeps the list inside its card in Greek beside the open sidebar at 1024, 108
         ->assertScript(PhoneScripts::NO_SIDEWAYS_SCROLL, true);
     Look::shot($page, 'bookings-1024-el');
 
-    $page->resize(1084, 800)
+    $page->resize(1148, 800)
         ->assertScript("getComputedStyle(document.querySelector('.admin-bookings table')).display", 'table')
         ->assertScript(BOOKINGS_TABLE_FITS, [])
         ->assertScript(BOOKINGS_LONG_NAME_INSIDE, true)
         ->assertScript(PhoneScripts::NO_SIDEWAYS_SCROLL, true);
-    Look::shot($page, 'bookings-1084-el');
+    Look::shot($page, 'bookings-1148-el');
 
     $page->resize(1200, 800)
         ->assertScript(BOOKINGS_TABLE_FITS, [])
@@ -514,7 +516,7 @@ it('reads each booking as a block on a phone in Greek, a long service name insid
         ->type('#bookings-search', 'nobody-by-this-name')
         ->waitForText(adminLine('admin/bookings.page.empty', [], $el))
         ->assertCount('.admin-bookings', 0)
-        ->assertCount('.admin-bookings-empty button', 0)
+        ->assertCount('.admin-bookings-empty button', 1)
         ->assertCount('.admin-filter-clear', 1)
         ->assertScript(PhoneScripts::NO_SIDEWAYS_SCROLL, true);
     Look::shot($page, 'bookings-390-el-empty');

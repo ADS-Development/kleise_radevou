@@ -46,6 +46,8 @@ return [
 
     // The approval request, while it waits and once settled.
     'approval_request' => [
+        // For a reader who manages bookings, where the phone is a blocked customer's.
+        'blocked_phone' => 'Ίδιο τηλέφωνο με πελάτη που έχετε αποκλείσει. Μπορεί να είναι ο ίδιος ή κάποιος δικός του.',
         'waiting' => [
             'subject' => 'Ένα αίτημα στην επιχείρηση :business περιμένει απόφαση',
             'with_links' => 'Ένα αίτημα στην επιχείρηση :business περιμένει την απόφασή σας:',
@@ -107,10 +109,14 @@ return [
         'request' => [
             'subject' => 'Ένα αίτημα στην επιχείρηση :business μεταφέρθηκε',
             'opening' => 'Ένα αίτημα στην επιχείρηση :business μεταφέρθηκε. Ήταν για τις :from και τώρα είναι για τις :to:',
+            'staff_subject' => 'Ένα αίτημα στην επιχείρηση :business πέρασε σε άλλο μέλος',
+            'staff_opening' => 'Ένα αίτημα στην επιχείρηση :business πέρασε σε άλλο μέλος της ομάδας. Η ώρα μένει ίδια, :to:',
         ],
         'booking' => [
             'subject' => 'Μια κράτηση στην επιχείρηση :business μεταφέρθηκε',
             'opening' => 'Μια κράτηση στην επιχείρηση :business μεταφέρθηκε. Ήταν για τις :from και τώρα είναι για τις :to:',
+            'staff_subject' => 'Μια κράτηση στην επιχείρηση :business πέρασε σε άλλο μέλος',
+            'staff_opening' => 'Μια κράτηση στην επιχείρηση :business πέρασε σε άλλο μέλος της ομάδας. Η ώρα μένει ίδια, :to:',
         ],
         'by' => [
             'customer' => 'Μεταφέρθηκε από τον πελάτη :customer.',

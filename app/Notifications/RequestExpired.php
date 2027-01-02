@@ -83,7 +83,7 @@ final readonly class RequestExpired
 
         return new Message(
             MessageKey::RequestExpired,
-            new Recipient($booking->person()->email),
+            new Recipient($booking->address()),
             CustomerMailLines::line($subject, $language, $business),
             $body.MyBookingsLine::closing($myBookings, $language),
             $booking->uuid,

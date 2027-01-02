@@ -13,7 +13,7 @@ use Illuminate\Contracts\Translation\Translator;
  * control, and nothing is asked; an empty variable reads as unset, and so does an empty script
  * address, since there would be nothing to load. Only the central host's two root views are
  * handed one, the site's layout and the signup's frame, through the chrome; no tenant host's view
- * and not the console's ever is.
+ * and not the console's ever is. A business page's own id is App\Http\ShopConsent's.
  *
  * Read from configuration each time it is made, so a changed id changes every page served next.
  * The sentences are site.php's consent in the page's language, :name filled with the public name.

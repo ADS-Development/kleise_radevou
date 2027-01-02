@@ -10,6 +10,7 @@ use App\Domain\Audit\AuditKey;
 use App\Infrastructure\Db\RowShape;
 use App\Infrastructure\Db\SqlText;
 use App\Infrastructure\Storage\TenantImages;
+use App\Tenancy\BusinessDetails;
 use App\Tenancy\Tenant;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -20,15 +21,17 @@ use Illuminate\Database\DatabaseManager;
  * The tenant's export of everything it holds: the archive a business takes away when it leaves,
  * or keeps.
  *
- * One statement reads every file, so the archive is one snapshot of the tables as they stand, and
+ * One statement reads every table file, so the archive is one snapshot of the tables as they stand, and
  * nothing is written: the tenant export leaves no trail row. The archive is one JSON file per
  * tenant table: settings, payment_connections, services, staff, service_staff, shift_patterns,
  * shift_overrides (a pattern's and an override's windows as stored), blackouts, staff_days,
- * bookings, each booking with its items in chain order and its intake rows nested as
+ * customers, each with a number the bookings, profiles and notes name it by, customer_imports, the
+ * files customers were brought in from by name and count, bookings, each booking with its items in chain order and its intake rows nested as
  * booking_items and booking_meta are its own, customer_profiles and customer_notes (the profile
  * and the staff's notes the business keeps on an address, a note's author named as the trail's
  * actor is), and audit_log; beside them export.json, naming the business, its zone and currency
- * (the central row's, which the General section edits), the instant of the export, the images
+ * (the central row's, which the General section edits), its tax details as the Business details
+ * screen holds them (central too, and null where it gave none), the instant of the export, the images
  * taken and any a row names that the disk no longer holds; and the uploaded images under their
  * stored paths, the logo, the cover, the gallery, the map and the staff photos, each file once
  * however many rows name it.
@@ -62,7 +65,7 @@ final readonly class TenantExport
     public const string INSTANT = DateTimeInterface::RFC3339;
 
     /** The table files in the archive, in the schema's order. */
-    public const array TABLES = ['settings', 'payment_connections', 'services', 'staff', 'service_staff', 'shift_patterns', 'shift_overrides', 'blackouts', 'staff_days', 'bookings', 'customer_profiles', 'customer_notes', 'audit_log'];
+    public const array TABLES = ['settings', 'payment_connections', 'services', 'staff', 'service_staff', 'shift_patterns', 'shift_overrides', 'blackouts', 'staff_days', 'customers', 'customer_imports', 'bookings', 'customer_profiles', 'customer_notes', 'audit_log'];
 
     private const int JSON = JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
 
@@ -84,6 +87,8 @@ final readonly class TenantExport
         'blackouts' => self::STAMPS,
         'staff_days' => self::STAMPS,
         'bookings' => ['hold_expires_at', 'approved_at', ...self::STAMPS],
+        'customers' => ['kept_at', ...self::STAMPS],
+        'customer_imports' => ['created_at', 'undone_at'],
         'customer_profiles' => ['blocked_at', ...self::STAMPS],
         'customer_notes' => ['created_at'],
         'audit_log' => ['created_at'],
@@ -133,6 +138,7 @@ final readonly class TenantExport
             'business' => $tenant->name,
             'timezone' => $zone->getName(),
             'currency' => $tenant->currency,
+            'business_details' => self::businessDetails($tenant),
             'exported_at' => $now->format(self::INSTANT),
             'images' => array_keys($images['found']),
             'missing_images' => $images['missing'],
@@ -143,6 +149,24 @@ final readonly class TenantExport
         }
 
         return ['file' => sprintf('%s-%s.zip', $tenant->slug, $now->format('Y-m-d')), 'at' => $now, 'entries' => [...$entries, ...$images['found']]];
+    }
+
+    /** @return array<string, string|null>|null */
+    private static function businessDetails(Tenant $tenant): ?array
+    {
+        $details = BusinessDetails::of($tenant);
+
+        return $details === null ? null : [
+            'tax_id' => $details->shownTaxId(),
+            'legal_name' => $details->legalName,
+            'tax_office' => $details->taxOffice,
+            'activity' => $details->activity,
+            'address_line' => $details->addressLine,
+            'postal_code' => $details->postalCode,
+            'city' => $details->city,
+            'invoice_email' => $details->invoiceEmail,
+            'checked_at' => $details->checkedAt?->setTimezone($tenant->zone())->format(self::INSTANT),
+        ];
     }
 
     /**
@@ -168,7 +192,7 @@ final readonly class TenantExport
             'settings' => '(select '.self::object([
                 ...self::same(['checkout_ttl_min', 'approval_ttl_hours', 'payment_ttl_hours', 'reminder_lead_hours', 'granularity_min', 'start_interval_min', 'start_of_week', 'date_format', 'time_format', 'emails_off']),
                 ...self::same(['brand_logo_path', 'about', 'address_line1', 'address_line2', 'city', 'postal_code', 'country', 'phone', 'public_email', 'website', 'instagram', 'facebook', 'google_reviews_url', 'important_info']),
-                ...self::same(['cover_path', 'gallery_paths', 'lat', 'lng', 'map_path', 'map_state', 'language', 'colour_by', 'theme']),
+                ...self::same(['cover_path', 'gallery_paths', 'lat', 'lng', 'map_path', 'map_state', 'language', 'colour_by', 'theme', 'page_design', 'page']),
                 'hours_confirmed_at' => self::instant('r.hours_confirmed_at'), 'link_copied_at' => self::instant('r.link_copied_at'),
                 ...array_combine(self::SETUP, array_map(fn (string $column): string => self::instant('r.'.$column), self::SETUP)),
                 ...self::stamps('r'),
@@ -213,10 +237,20 @@ final readonly class TenantExport
                 $schema.'.staff_days r join staff_number member on member.id = r.staff_id',
                 'member.number, r.day',
             ),
+            'customers' => self::list(
+                ['number' => 'owner.number', ...self::same(['name', 'email', 'phone', 'other_emails']), 'kept_at' => self::instant('r.kept_at'), ...self::stamps('r')],
+                $schema.'.customers r join customer_number owner on owner.id = r.id',
+                'owner.number',
+            ),
+            'customer_imports' => self::list(
+                [...self::same(['file_name', 'added', 'matched']), 'author' => self::actor('r.author_actor', 'author_user'), 'author_name' => 'r.author_name', 'created_at' => self::instant('r.created_at'), 'undone_at' => self::instant('r.undone_at')],
+                $schema.'.customer_imports r left join tenant_user author_user on r.author_actor = \'user:\' || author_user.id',
+                'r.id',
+            ),
             'bookings' => self::list(
                 [
                     'uuid' => 'r.uuid::text', ...self::same(['status', 'hold_class']), 'hold_expires_at' => self::instant('r.hold_expires_at'),
-                    ...self::same(['customer_name', 'customer_email', 'customer_phone', 'total_minor', 'currency', 'payment_mode', 'requires_approval', 'on_approval_timeout']),
+                    'customer' => 'owner.number', ...self::same(['customer_name', 'customer_email', 'customer_phone', 'total_minor', 'currency', 'payment_mode', 'requires_approval', 'on_approval_timeout']),
                     'approved_at' => self::instant('r.approved_at'), 'approved_by' => 'approver.email',
                     ...self::same(['rejection_reason', 'payment_ref', 'source', 'channel', 'language']), ...self::stamps('r'),
                     'items' => 'coalesce((select json_agg('.$items.' order by item.sort) from '.$schema.'.booking_items item'
@@ -224,17 +258,17 @@ final readonly class TenantExport
                         .' where item.booking_id = r.id), \'[]\'::json)',
                     'meta' => 'coalesce((select json_object_agg(meta.key, meta.value order by meta.key) from '.$schema.'.booking_meta meta where meta.booking_id = r.id), \'{}\'::json)',
                 ],
-                $schema.'.bookings r left join tenant_user approver on approver.id = r.approved_by',
+                $schema.'.bookings r left join customer_number owner on owner.id = r.customer_id left join tenant_user approver on approver.id = r.approved_by',
                 'r.created_at, r.id',
             ),
             'customer_profiles' => self::list(
-                [...self::same(['email', 'tags', 'birthday', 'language']), 'blocked_at' => self::instant('r.blocked_at'), 'blocked_reason' => 'r.blocked_reason', ...self::stamps('r')],
-                $schema.'.customer_profiles r',
-                'r.email',
+                ['customer' => 'owner.number', ...self::same(['email', 'tags', 'birthday', 'language']), 'blocked_at' => self::instant('r.blocked_at'), 'blocked_reason' => 'r.blocked_reason', ...self::stamps('r')],
+                $schema.'.customer_profiles r join customer_number owner on owner.id = r.customer_id',
+                'owner.number',
             ),
             'customer_notes' => self::list(
-                [...self::same(['email', 'body']), 'author' => self::actor('r.author_actor', 'author_user'), 'author_name' => 'r.author_name', 'created_at' => self::instant('r.created_at')],
-                $schema.'.customer_notes r left join tenant_user author_user on r.author_actor = \'user:\' || author_user.id',
+                ['customer' => 'owner.number', ...self::same(['email', 'body']), 'author' => self::actor('r.author_actor', 'author_user'), 'author_name' => 'r.author_name', 'created_at' => self::instant('r.created_at')],
+                $schema.'.customer_notes r join customer_number owner on owner.id = r.customer_id left join tenant_user author_user on r.author_actor = \'user:\' || author_user.id',
                 'r.created_at, r.id',
             ),
             'audit_log' => self::list(
@@ -246,6 +280,7 @@ final readonly class TenantExport
 
         return 'with service_number as (select id, name, row_number() over (order by sort, id) as number from '.$schema.'.services),'
             .' staff_number as (select id, name, row_number() over (order by sort, id) as number from '.$schema.'.staff),'
+            .' customer_number as (select id, row_number() over (order by id) as number from '.$schema.'.customers),'
             .' tenant_user as (select id, email::text as email from users where tenant_id = ?)'
             .' select '.implode(', ', array_map(fn (string $file, string $value): string => $value.'::text as '.$file, array_keys($files), $files))
             .', (select coalesce(json_object_agg(member.id, '.$member.'), \'{}\'::json) from staff_number member)::text as members';

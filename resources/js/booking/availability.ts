@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import { getJson, type Api } from './api';
 import { serviceById, type Catalog } from './catalog';
-import type { Segment } from './flow';
+import type { Segment } from './flow-state';
 import { addDays, daysBetween, parseDay, parseInstant } from './time';
 
 /*

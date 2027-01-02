@@ -10,6 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title inertia>{{ config('site.name') }} console</title>
+    <meta name="copyright" content="{{ config('site.entity.name') }}">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     @vite('resources/js/admin/app.tsx', \App\Http\Middleware\HandleInertiaRequests::BUILD_DIRECTORY)
     @inertiaHead

@@ -2,12 +2,16 @@
 
 use App\Billing\BillingNotConfigured;
 use App\Billing\BillingProviderFailed;
+use App\Billing\Entitlements;
 use App\Billing\NoticeKind;
+use App\Billing\Plan;
 use App\Billing\PlanCatalogue;
 use App\Billing\SignatureRefused;
 use App\Billing\SnapshotItem;
 use App\Billing\StripeBillingProvider;
 use App\Billing\TaxId;
+use App\Domain\Money\Currency;
+use App\Domain\Money\Money;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\FixedClock;
@@ -85,10 +89,31 @@ it('starts a checkout in subscription mode for the customer with the plan\'s pri
             'line_items' => [['price' => 'price_staff_test', 'quantity' => '1']],
             'success_url' => 'https://luna.test/ok',
             'cancel_url' => 'https://luna.test/back',
-            'tax_id_collection' => ['enabled' => 'true'],
-            'customer_update' => ['name' => 'auto'],
+            'billing_address_collection' => 'required',
+            'tax_id_collection' => ['enabled' => 'true', 'required' => 'if_supported'],
+            'customer_update' => ['name' => 'auto', 'address' => 'auto'],
         ]]]);
 });
+
+it('sends a first charge ahead as the billing cycle\'s anchor with no proration, so nothing is charged before it', function () {
+    Http::fake(['api.stripe.com/v1/checkout/sessions' => Http::response(['id' => 'cs_test_1', 'object' => 'checkout.session', 'url' => 'https://checkout.stripe.com/c/pay/cs_test_1'])]);
+
+    stripeAdapter()->startCheckout(app(PlanCatalogue::class)->plan('staff'), 'cus_1', 'owner@luna.example', 'https://luna.test/ok', 'https://luna.test/back', new DateTimeImmutable('2026-10-08 12:00:00', new DateTimeZone('Europe/Athens')));
+
+    expect(stripeAsked()[0][2]['subscription_data'] ?? null)->toBe(['billing_cycle_anchor' => (string) gmmktime(9, 0, 0, 10, 8, 2026), 'proration_behavior' => 'none']);
+});
+
+it('adds a plan\'s own tax rate to the subscription, and leaves the tax to the provider where automatic tax is on', function (bool $automaticTax, mixed $sent) {
+    Http::fake(['api.stripe.com/v1/checkout/sessions' => Http::response(['id' => 'cs_test_1', 'object' => 'checkout.session', 'url' => 'https://checkout.stripe.com/c/pay/cs_test_1'])]);
+    $plan = new Plan('own_domain', 'Own domain', 'price_domain_test', Entitlements::none(), new Money(2500, Currency::of('EUR')), 'txr_test');
+
+    stripeAdapter(automaticTax: $automaticTax)->startCheckout($plan, 'cus_1', 'owner@luna.example', 'https://luna.test/ok', 'https://luna.test/back');
+
+    expect(stripeAsked()[0][2]['subscription_data'] ?? null)->toBe($sent);
+})->with([
+    'its own rate' => [false, ['default_tax_rates' => ['txr_test']]],
+    'automatic tax' => [true, null],
+]);
 
 it('sends the tax fields by the switch for a customer given and for one created first, nothing else new', function (?string $given, mixed $automaticTax, array $form) {
     Http::fake([
@@ -108,8 +133,9 @@ it('sends the tax fields by the switch for a customer given and for one created 
         'line_items' => [['price' => 'price_floor_test', 'quantity' => '1']],
         'success_url' => 'https://luna.test/ok',
         'cancel_url' => 'https://luna.test/back',
-        'tax_id_collection' => ['enabled' => 'true'],
-        'customer_update' => ['name' => 'auto'],
+        'billing_address_collection' => 'required',
+        'tax_id_collection' => ['enabled' => 'true', 'required' => 'if_supported'],
+        'customer_update' => ['name' => 'auto', 'address' => 'auto'],
     ]],
     'given, the switch on' => ['cus_1', true, [
         'mode' => 'subscription',
@@ -117,7 +143,8 @@ it('sends the tax fields by the switch for a customer given and for one created 
         'line_items' => [['price' => 'price_floor_test', 'quantity' => '1']],
         'success_url' => 'https://luna.test/ok',
         'cancel_url' => 'https://luna.test/back',
-        'tax_id_collection' => ['enabled' => 'true'],
+        'billing_address_collection' => 'required',
+        'tax_id_collection' => ['enabled' => 'true', 'required' => 'if_supported'],
         'customer_update' => ['name' => 'auto', 'address' => 'auto'],
         'automatic_tax' => ['enabled' => 'true'],
     ]],
@@ -127,7 +154,8 @@ it('sends the tax fields by the switch for a customer given and for one created 
         'line_items' => [['price' => 'price_floor_test', 'quantity' => '1']],
         'success_url' => 'https://luna.test/ok',
         'cancel_url' => 'https://luna.test/back',
-        'tax_id_collection' => ['enabled' => 'true'],
+        'billing_address_collection' => 'required',
+        'tax_id_collection' => ['enabled' => 'true', 'required' => 'if_supported'],
         'customer_update' => ['name' => 'auto', 'address' => 'auto'],
         'automatic_tax' => ['enabled' => 'true'],
     ]],
@@ -137,8 +165,9 @@ it('sends the tax fields by the switch for a customer given and for one created 
         'line_items' => [['price' => 'price_floor_test', 'quantity' => '1']],
         'success_url' => 'https://luna.test/ok',
         'cancel_url' => 'https://luna.test/back',
-        'tax_id_collection' => ['enabled' => 'true'],
-        'customer_update' => ['name' => 'auto'],
+        'billing_address_collection' => 'required',
+        'tax_id_collection' => ['enabled' => 'true', 'required' => 'if_supported'],
+        'customer_update' => ['name' => 'auto', 'address' => 'auto'],
     ]],
     'given, the switch unset' => ['cus_1', null, [
         'mode' => 'subscription',
@@ -146,8 +175,9 @@ it('sends the tax fields by the switch for a customer given and for one created 
         'line_items' => [['price' => 'price_floor_test', 'quantity' => '1']],
         'success_url' => 'https://luna.test/ok',
         'cancel_url' => 'https://luna.test/back',
-        'tax_id_collection' => ['enabled' => 'true'],
-        'customer_update' => ['name' => 'auto'],
+        'billing_address_collection' => 'required',
+        'tax_id_collection' => ['enabled' => 'true', 'required' => 'if_supported'],
+        'customer_update' => ['name' => 'auto', 'address' => 'auto'],
     ]],
 ]);
 
@@ -267,6 +297,17 @@ it('changes a plan by sending the new price against the subscription\'s existing
     ])->and($snapshot->items)->toEqual([new SnapshotItem('price_staff_test', 1)])
         ->and($snapshot->periodEnd->getTimezone()->getName())->toBe('UTC');
 });
+
+it('asks for no proration on a plan changed before the first charge, the billing cycle\'s anchor still ahead, and leaves it to the provider after', function (int $anchor, array $form) {
+    Http::fake(['api.stripe.com/v1/subscriptions/sub_1' => Http::sequence()->push([...stripeSubscription(), 'billing_cycle_anchor' => $anchor])->push(stripeSubscription('active', 'price_staff_test'))]);
+
+    stripeAdapter()->changePlan('sub_1', app(PlanCatalogue::class)->plan('staff'));
+
+    expect(stripeAsked()[1][2] ?? null)->toBe($form);
+})->with([
+    'an anchor ahead' => [1790683201, ['items' => [['id' => 'si_1', 'price' => 'price_staff_test']], 'proration_behavior' => 'none']],
+    'an anchor reached' => [1790683200, ['items' => [['id' => 'si_1', 'price' => 'price_staff_test']]]],
+]);
 
 it('cancels a subscription at once with a DELETE carrying no body, so no final invoice and no proration, answering the subscription ended', function () {
     Http::fake(['api.stripe.com/v1/subscriptions/sub_1' => Http::response(stripeSubscription('canceled', 'price_staff_test'))]);

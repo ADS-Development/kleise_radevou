@@ -27,7 +27,7 @@ pest()->use(RefreshDatabase::class);
 
 /*
  * The contact page and its POST, as served and read with no script run. GET /contact and
- * /el/contact show the name, the email address and the message, the trap a person never fills,
+ * /en/contact show the name, the email address and the message, the trap a person never fills,
  * and Turnstile's widget while both its keys are set, the page keeping the session for the
  * cross-site token, the flash and the errors. The POST runs in this order: the limit, five an
  * hour per address; the trap, a filled one answered as a good message with nothing stored, sent
@@ -218,7 +218,7 @@ it('loads Cloudflare\'s script on no other page of the site with both keys set: 
     contactTurnstile(true);
     contactSeam();
     $pages = app(SitePages::class);
-    $urls = [centralUrl('/no-such-page'), centralUrl('/el/no-such-page')];
+    $urls = [centralUrl('/en/no-such-page'), centralUrl('/no-such-page')];
 
     foreach ($pages->names() as $page) {
         foreach ($pages->instances($page) as $parameters) {
@@ -230,8 +230,8 @@ it('loads Cloudflare\'s script on no other page of the site with both keys set: 
         }
     }
 
-    $this->post(centralUrl('/signup'), signupForm([TurnstileGate::FIELD => 'XXXX.DUMMY.TOKEN']))->assertRedirect(centralUrl('/signup/luna/pending'));
-    $urls[] = centralUrl('/signup/luna/pending');
+    $this->post(centralUrl('/en/signup'), signupForm([TurnstileGate::FIELD => 'XXXX.DUMMY.TOKEN']))->assertRedirect(centralUrl('/en/signup/luna/pending'));
+    $urls[] = centralUrl('/en/signup/luna/pending');
 
     expect($pages->names())->toContain('site.contact')
         ->and(count($urls))->toBeGreaterThan(20);
