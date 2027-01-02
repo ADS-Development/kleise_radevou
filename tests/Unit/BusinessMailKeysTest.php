@@ -199,6 +199,8 @@ function bmkForms(): array
         'the move of a booking by a user since removed' => fn (string $language): Message => MoveNotice::of(bmkBooking(), BMK_TENANT, bmkClock(), bmkOwner($language), bmkMovedFrom(), false, bmkWho('removed')),
         'the move of a booking by support' => fn (string $language): Message => MoveNotice::of(bmkBooking(), BMK_TENANT, bmkClock(), bmkOwner($language), bmkMovedFrom(), false, bmkWho('support')),
         'the move of a booking by the system' => fn (string $language): Message => MoveNotice::of(bmkBooking(), BMK_TENANT, bmkClock(), bmkOwner($language), bmkMovedFrom(), false, bmkWho('system')),
+        'the handover of a booking at its own time' => fn (string $language): Message => MoveNotice::of(bmkBooking(), BMK_TENANT, bmkClock(), bmkRow($language), bmkBooking()->startsAt(), false, bmkWho('user'), true),
+        'the handover of a request at its own time' => fn (string $language): Message => MoveNotice::of($request(), BMK_TENANT, bmkClock(), bmkRow($language), $request()->startsAt(), true, bmkWho('user'), true),
         'the late payment notice' => fn (string $language): Message => LatePaymentNotice::of(bmkBooking(), BMK_TENANT, bmkClock(), bmkOwner($language)),
     ];
 }
@@ -300,6 +302,8 @@ function bmkExpected(): array
         'the move of a booking by a user since removed' => [bmk('move_notice.booking.subject', BMK_TENANT), $moved('booking', 'removed', $facts['all'])],
         'the move of a booking by support' => [bmk('move_notice.booking.subject', BMK_TENANT), $moved('booking', 'support', $facts['all'], BMK_PLATFORM)],
         'the move of a booking by the system' => [bmk('move_notice.booking.subject', BMK_TENANT), $moved('booking', 'system', $facts['all'])],
+        'the handover of a booking at its own time' => [bmk('move_notice.booking.staff_subject', BMK_TENANT), $notice(bmk('move_notice.booking.staff_opening', BMK_TENANT, $to), $facts['name'], bmk('move_notice.by.user', 'Marina Manager'))],
+        'the handover of a request at its own time' => [bmk('move_notice.request.staff_subject', BMK_TENANT), $notice(bmk('move_notice.request.staff_opening', BMK_TENANT, $to), $facts['name'], bmk('move_notice.by.user', 'Marina Manager'))],
         'the late payment notice' => [bmk('late_payment.subject', BMK_TENANT), implode("\n\n", [
             bmk('late_payment.arrived', BMK_TENANT),
             $facts['lines'],

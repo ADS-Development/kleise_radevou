@@ -46,7 +46,7 @@ final readonly class AnnounceMove
             SendMoveNotice::class,
             $moved->uuid,
             function (int $tenant) use ($moved, $wasARequest, $movedFrom): void {
-                SendMoveNotice::dispatch($tenant, $moved->uuid, $wasARequest, $moved->actor->value, $movedFrom);
+                SendMoveNotice::dispatch($tenant, $moved->uuid, $wasARequest, $moved->actor->value, $movedFrom, $moved->staffChanged);
             },
         );
     }

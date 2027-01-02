@@ -221,6 +221,26 @@ it('gives a segment to another member by its position at the same time, and move
         ->and(adminMoveItems($chain))->toBe(['Elena Papadaki Haircut 11:00-11:45', 'Nikos Georgiou Colour 11:45-12:45']);
 });
 
+it('tells the customer and the business that the member changed and the time did not, naming the member it has now, where a booking is given to another at its own time', function () {
+    $uuid = adminMoveConfirmed();
+    $nikos = LunaFixture::id('staff', 'Nikos Georgiou');
+
+    adminMovePress($this, adminMoveOwner(), $uuid, ['start' => adminMoveAt('2026-11-03 10:00'), 'staff' => [0 => $nikos]])->assertRedirect();
+
+    $at = lunaInstant(LunaFixture::at('2026-11-03 10:00'));
+    $words = ['business' => 'Luna Hair Studio', 'from' => $at, 'to' => $at];
+    $customer = seamAt(LunaFixture::CUSTOMER_EMAIL);
+    $body = (string) $customer->getTextBody();
+
+    expect($customer->getSubject())->toBe(customerMailLine('customer-mail.moved.booking.staff_subject', $words))
+        ->and($body)->toContain(customerMailLine('customer-mail.moved.booking.staff_changed', $words))
+        ->and($body)->toContain('Nikos Georgiou')
+        ->and($body)->not->toContain('Elena Papadaki')
+        ->and($body)->not->toContain(customerMailLine('customer-mail.moved.booking.by_business', $words))
+        ->and(seamTextAt('owner@luna.example'))->toContain('Nikos Georgiou')
+        ->and(seamTextAt('owner@luna.example'))->toContain(__('business-mail.move_notice.booking.staff_opening', $words, 'en'));
+});
+
 it('passes the choice to tell the customer to the engine: told by default, nothing sent when the tick is off', function () {
     $told = adminMoveConfirmed();
     $untold = adminMoveConfirmed(start: '2026-11-03 15:00');
