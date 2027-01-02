@@ -146,7 +146,7 @@ final readonly class BookingPage
         // absent while it is off, when the page behind it could mail nobody, under the prefix this
         // page was asked under, bare for none, so the page in one language leads to My bookings in
         // the same.
-        $myBookings = $settings->sends(MessageKey::MyBookingsLink) ? $this->urls->myBookings(Slug::of($tenant->slug), TenantPages::prefixOf($this->request->path())) : null;
+        $myBookings = $settings->sends(MessageKey::MyBookingsLink) ? $this->urls->forVisitor($this->request)->myBookings(Slug::of($tenant->slug), TenantPages::prefixOf($this->request->path())) : null;
         $language = $this->languages->ofRequest($this->request, $tenant);
 
         $asked = $query[self::DESIGN] ?? null;
@@ -235,7 +235,7 @@ final readonly class BookingPage
 
     private function logoOf(Tenant $tenant, Settings $settings): ?string
     {
-        return $settings->brandLogoPath === null ? null : $this->urls->logo(Slug::of($tenant->slug), TenantImages::fileOf($settings->brandLogoPath));
+        return $settings->brandLogoPath === null ? null : $this->urls->forVisitor($this->request)->logo(Slug::of($tenant->slug), TenantImages::fileOf($settings->brandLogoPath));
     }
 
     /** The brand disc's letter where no logo is uploaded: the name's first, upper-cased. */
@@ -346,7 +346,7 @@ final readonly class BookingPage
             'logo' => $this->logoOf($tenant, $settings),
             'initial' => self::initialOf($tenant),
             'config' => BootConfig::for($tenant, $settings, $this->languages->tenantDefault($tenant), $language)->toInlineJson($customer),
-            'embedScript' => $this->urls->embedScript($slug),
+            'embedScript' => $this->urls->forVisitor($this->request)->embedScript($slug),
             'mount' => $mount,
             'business' => $business,
             'listed' => $listed,

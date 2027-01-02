@@ -24,10 +24,10 @@ import type { ConsoleProps } from '@/types';
  */
 
 /** The vocabulary of App\Platform\PlatformAuditAction, as the server sends each row's action. */
-type AuditAction = 'sign_in' | 'sign_out' | 'tenant_suspended' | 'tenant_resumed' | 'tenant_created' | 'features_changed' | 'password_link_sent' | 'support_opened' | 'support_ended' | 'contact_archived' | 'tenant_closed' | 'tenant_reopened' | 'help_ticket_replied' | 'help_ticket_closed' | 'help_ticket_reopened';
+type AuditAction = 'sign_in' | 'sign_out' | 'tenant_suspended' | 'tenant_resumed' | 'tenant_created' | 'features_changed' | 'password_link_sent' | 'support_opened' | 'support_ended' | 'contact_archived' | 'tenant_closed' | 'tenant_reopened' | 'help_ticket_replied' | 'help_ticket_closed' | 'help_ticket_reopened' | 'own_domain_changed';
 
 /** The key list of App\Platform\PlatformAuditKey. */
-type AuditKey = 'reason' | 'features' | 'user' | 'message' | 'ticket';
+type AuditKey = 'reason' | 'features' | 'user' | 'message' | 'ticket' | 'own_domain';
 
 type Scalar = string | number | boolean;
 
@@ -77,6 +77,7 @@ export const ACTION_WORDS: Record<AuditAction, string> = {
     help_ticket_replied: 'Replied to a help ticket',
     help_ticket_closed: 'Closed a help ticket',
     help_ticket_reopened: 'Reopened a help ticket',
+    own_domain_changed: 'Changed the own-domain add-on',
 };
 
 /** Each payload key in words, one per case of the key list. */
@@ -86,6 +87,7 @@ const FACT_WORDS: Record<AuditKey, string> = {
     user: 'User',
     message: 'Message',
     ticket: 'Ticket',
+    own_domain: 'Own domain',
 };
 
 const WHEN_HEADING = 'When';

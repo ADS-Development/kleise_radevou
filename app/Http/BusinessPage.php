@@ -25,6 +25,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Container\Attributes\Config;
 use Illuminate\Contracts\Translation\Translator;
+use Illuminate\Http\Request;
 use IntlDateFormatter;
 use InvalidArgumentException;
 use RuntimeException;
@@ -234,8 +235,15 @@ final readonly class BusinessPage
         private Clock $clock,
         private Translator $translator,
         private CountryNames $countries,
+        private Request $request,
         #[Config('site.name')] private string $siteName,
     ) {}
+
+    /** The addresses as the visitor sees them, on the business's own domain where the page was opened there. */
+    private function urls(): TenantUrls
+    {
+        return $this->urls->forVisitor($this->request);
+    }
 
     /**
      * What the view renders around the flow, and the structured data as the script element's text,
@@ -252,11 +260,11 @@ final readonly class BusinessPage
         $week = $page->shows('hours') ? $this->opening->of($members, $now->format('Y-m-d')) : [];
         $address = $profile->addressLines();
         $slug = Slug::of($tenant->slug);
-        $cover = $settings->coverPath === null ? null : $this->urls->image($slug, TenantImages::fileOf($settings->coverPath));
-        $gallery = $page->shows('photos') ? array_map(fn (string $path): string => $this->urls->image($slug, TenantImages::fileOf($path)), $settings->galleryPaths) : [];
+        $cover = $settings->coverPath === null ? null : $this->urls()->image($slug, TenantImages::fileOf($settings->coverPath));
+        $gallery = $page->shows('photos') ? array_map(fn (string $path): string => $this->urls()->image($slug, TenantImages::fileOf($path)), $settings->galleryPaths) : [];
         $mapPath = $settings->mapPath;
         $point = $address === [] || $mapPath === null ? null : self::readyPoint($settings);
-        $map = $point === null ? null : $this->urls->image($slug, TenantImages::fileOf($mapPath));
+        $map = $point === null ? null : $this->urls()->image($slug, TenantImages::fileOf($mapPath));
         $links = $page->shows('contact') ? $page->details : [];
         $maps = $links['maps'] ?? null;
         $directions = match (true) {
@@ -504,7 +512,7 @@ final readonly class BusinessPage
                 $team[] = [
                     'name' => $member['name'],
                     'title' => $member['title'],
-                    'photo' => $member['photo_path'] === null ? null : $this->urls->image($slug, TenantImages::fileOf($member['photo_path'])),
+                    'photo' => $member['photo_path'] === null ? null : $this->urls()->image($slug, TenantImages::fileOf($member['photo_path'])),
                     'initials' => self::initials($member['name']),
                 ];
             }
@@ -649,7 +657,7 @@ final readonly class BusinessPage
     private function jsonLd(Tenant $tenant, Profile $profile, array $own, array $week, ?string $cover, ?Coordinates $point, array $services): string
     {
         $slug = Slug::of($tenant->slug);
-        $data = ['@context' => 'https://schema.org', '@type' => 'LocalBusiness', 'name' => $tenant->name, 'url' => $this->urls->hostedPage($slug)];
+        $data = ['@context' => 'https://schema.org', '@type' => 'LocalBusiness', 'name' => $tenant->name, 'url' => $this->urls()->hostedPage($slug)];
 
         if ($cover !== null) {
             $data['image'] = $cover;
@@ -704,7 +712,7 @@ final readonly class BusinessPage
                 'name' => $service->name,
                 'price' => $service->price->decimal(),
                 'priceCurrency' => $service->price->currency->code,
-                'url' => $this->urls->bookingLink($slug, [LinkKind::Service->value => $service->id]),
+                'url' => $this->urls()->bookingLink($slug, [LinkKind::Service->value => $service->id]),
             ];
         }
 

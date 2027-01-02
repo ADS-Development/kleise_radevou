@@ -73,7 +73,8 @@ final class HoldsController extends Controller
     public function __invoke(NewHoldRequest $request, CurrentTenant $current, HoldBookingFactory $holds, BookingReader $bookings, PaymentFactory $payments, TenantUrls $urls, Demo $demo, Languages $languages, CustomerProfiles $profiles): JsonResponse
     {
         $tenant = $current->get();
-        $source = HoldSource::of($request, $urls->origin(Slug::of($tenant->slug)));
+        $here = $urls->forVisitor($request);
+        $source = HoldSource::of($request, $here->origin(Slug::of($tenant->slug)));
         // The booking's language is the hold request's, its lang where the resolver reads it,
         // else the tenant default, and nothing updates it afterwards.
         $asked = $request->toHoldRequest($source, $languages->ofRequest($request, $tenant));
@@ -99,7 +100,7 @@ final class HoldsController extends Controller
         // for the done step to tell the customer they pay at the venue.
         $hop = $payments->hop($tenant);
         $checkoutUrl = $hop->offers($held->uuid)
-            ? $urls->payLink(Slug::of($tenant->slug), $held->uuid, $held->manageToken, $languages->namedBy($request))
+            ? $here->payLink(Slug::of($tenant->slug), $held->uuid, $held->manageToken, $languages->namedBy($request))
             : null;
         $paysAtVenue = $checkoutUrl === null && $hop->paysAtVenue($held->uuid);
 

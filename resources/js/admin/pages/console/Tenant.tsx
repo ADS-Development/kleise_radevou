@@ -139,11 +139,31 @@ export type TenantLinks = { hosted_page: string; sign_in: string; audit: string 
 /** The set a free tenant's row holds and the choices beside it, or null where the plan is billing's. */
 export type TenantFeatures = { current: string[]; offered: FeatureChoice[] } | null;
 
+/** The own-domain add-on, and the domain connected with where its last check left it. */
+type TenantOwnDomain = { bought: boolean; host: string | null; status: DomainStatus | null; problem: DomainProblem | null; checked: string | null };
+
+type DomainStatus = 'pending' | 'live' | 'failing';
+
+type DomainProblem = 'record' | 'certificate' | 'forbidden' | 'refused' | 'unreachable' | 'unknown';
+
+const DOMAIN_STATUS_WORDS: Record<DomainStatus, string> = { pending: 'Waiting', live: 'Connected', failing: 'Stopped answering' };
+
+const DOMAIN_PROBLEM_WORDS: Record<DomainProblem, string> = {
+    record: 'The DNS record is missing or points elsewhere',
+    certificate: 'The certificate is being issued',
+    forbidden: 'A CAA record forbids the certificate',
+    refused: 'Cloudflare refuses this domain; look at it there',
+    unreachable: 'The domain does not open our page',
+    unknown: 'Cloudflare could not be asked',
+};
+
+export const DOMAIN_NOTE = 'A paid extra, switched here by hand: billing does not charge it. While it is off, a connected domain leads visitors to the subdomain.';
+
 /** An open support session at the tenant, its two instants spelled by the server on the console's clock. */
 export type OpenSupportSession = { id: number; operator: string; opened: string; ends: string };
 
 /** The links, or null on a closed row, which has no origin left and no slug its audit is named by. */
-type Props = ConsoleProps & { tenant: TenantDetail; plan_names: PlanName[]; links: TenantLinks | null; features: TenantFeatures; support_sessions: OpenSupportSession[] };
+type Props = ConsoleProps & { tenant: TenantDetail; plan_names: PlanName[]; links: TenantLinks | null; features: TenantFeatures; own_domain: TenantOwnDomain | null; support_sessions: OpenSupportSession[] };
 
 /** Each role in words, one per case of the vocabulary. */
 const ROLE_WORDS: Record<Role, string> = {
@@ -457,6 +477,73 @@ function Plan({ tenant, names, features }: { tenant: TenantDetail; names: PlanNa
                     </dl>
                 )}
                 {features !== null && <Features key={features.offer.current.join(',')} slug={features.slug} current={features.offer.current} offered={features.offer.offered} />}
+            </div>
+        </Section>
+    );
+}
+
+/** The own-domain add-on: whether it is on, the domain connected, and the one control that switches it. */
+function OwnDomain({ slug, domain }: { slug: string; domain: TenantOwnDomain }) {
+    const toasts = useToasts();
+    const shell = useShell();
+    const [saving, setSaving] = useState(false);
+
+    const change = () => {
+        if (saving) {
+            return;
+        }
+
+        const owned = owningFailure((failure) => toasts.push('error', failure.sentence ?? shell.text(NOT_DONE)), shell);
+
+        router.post(
+            `/tenants/${encodeURIComponent(slug)}/own-domain`,
+            { on: !domain.bought },
+            {
+                preserveScroll: true,
+                onStart: () => {
+                    setSaving(true);
+                    owned.onStart();
+                },
+                onFinish: () => {
+                    setSaving(false);
+                    owned.onFinish();
+                },
+            },
+        );
+    };
+
+    return (
+        <Section id="own-domain" title="Own domain">
+            <div className="flex flex-col gap-4">
+                <p className="text-sm text-muted-foreground">{DOMAIN_NOTE}</p>
+                <dl className={FACTS}>
+                    <Fact label="Add-on" className="admin-tenant__domain-addon">
+                        {domain.bought ? 'On' : 'Off'}
+                    </Fact>
+                    <Fact label="Domain" className="admin-tenant__domain-host">
+                        {domain.host ?? NONE}
+                    </Fact>
+                    {domain.status !== null && (
+                        <Fact label="Connection" className="admin-tenant__domain-status">
+                            {DOMAIN_STATUS_WORDS[domain.status]}
+                        </Fact>
+                    )}
+                    {domain.problem !== null && (
+                        <Fact label="Waiting on" className="admin-tenant__domain-problem">
+                            {DOMAIN_PROBLEM_WORDS[domain.problem]}
+                        </Fact>
+                    )}
+                    {domain.checked !== null && (
+                        <Fact label="Last checked" className="admin-tenant__domain-checked">
+                            {domain.checked}
+                        </Fact>
+                    )}
+                </dl>
+                <div className="flex">
+                    <Button className="admin-tenant-domain__switch" busy={saving} busyLabel="Saving" onClick={change}>
+                        {domain.bought ? 'Switch the add-on off' : 'Switch the add-on on'}
+                    </Button>
+                </div>
             </div>
         </Section>
     );
@@ -910,6 +997,7 @@ export default function Tenant() {
                 )}
                 <Account tenant={tenant} />
                 <Plan tenant={tenant} names={props.plan_names} features={slug === null || props.features === null ? null : { slug, offer: props.features }} />
+                {slug !== null && props.own_domain !== null && <OwnDomain slug={slug} domain={props.own_domain} />}
                 {slug === null ? (
                     <Section id="people" title="People">
                         <p className="admin-tenant-people__none text-sm text-muted-foreground">{CLOSED_USERS}</p>

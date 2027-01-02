@@ -414,6 +414,12 @@ function Editor({ seed, initial, settings, urls, links, limits, countries, langu
                     </Link>
                     <HelpLine id="settings-look-help">{words.text('booking_page.look_help')}</HelpLine>
                 </div>
+                <div className="admin-settings-domain flex flex-col items-start gap-1.5 @xl:col-span-2">
+                    <Link href="/admin/settings/domain" className={buttonLook()} aria-describedby="settings-domain-help">
+                        {words.text('booking_page.domain')}
+                    </Link>
+                    <HelpLine id="settings-domain-help">{words.text('booking_page.domain_help')}</HelpLine>
+                </div>
                 <ThemePicker value={form.theme} onChange={set('theme')} />
                 <Field id="settings-logo" label={words.text('booking_page.logo')} help={words.choice(LOGO_HELP, limits.logo.megabytes, { n: limits.logo.spelled })} className="@xl:col-span-2">
                     {logo}

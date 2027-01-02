@@ -112,6 +112,21 @@ return [
         'reason' => 'Λάβατε αυτό το email ως κάτοχος του λογαριασμού :business στο :name.',
     ],
 
+    // The own domain's two notices: it opens the booking page now, or it stopped and the page is at
+    // its other address, each with what to do next. :domain is the address as a person reads it.
+    'domain_ready' => [
+        'subject' => 'Το domain σας συνδέθηκε: :domain',
+        'what' => 'Η σελίδα κρατήσεων της επιχείρησης :business ανοίγει πλέον στο δικό σας domain:',
+        'next' => 'Η προηγούμενη διεύθυνσή σας συνεχίζει να λειτουργεί και οδηγεί εκεί, οπότε δεν χρειάζεται να αλλάξετε συνδέσμους που έχετε ήδη μοιραστεί.',
+        'reason' => 'Λάβατε αυτό το email ως κάτοχος του λογαριασμού :business στο :name.',
+    ],
+    'domain_stopped' => [
+        'subject' => 'Το domain σας σταμάτησε να ανοίγει τη σελίδα σας: :domain',
+        'what' => 'Το domain :domain δεν ανοίγει πλέον τη σελίδα κρατήσεων της επιχείρησης :business. Οι πελάτες σας μπορούν να συνεχίσουν να κλείνουν ραντεβού εδώ:',
+        'next' => 'Δείτε τι λείπει και πώς διορθώνεται σε αυτή τη σελίδα. Μόλις διορθωθεί, το domain θα ανοίξει ξανά τη σελίδα σας μόνο του.',
+        'reason' => 'Λάβατε αυτό το email ως κάτοχος του λογαριασμού :business στο :name.',
+    ],
+
     // The resumption's notice: the business and the instant the pause ended in the tenant's clock,
     // and the booking page's address, with the zone named once at the foot.
     'resumption' => [

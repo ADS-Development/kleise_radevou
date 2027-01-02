@@ -60,4 +60,10 @@ enum PlatformAuditAction: string
 
     /** An operator reopened a closed help ticket. */
     case HelpTicketReopened = 'help_ticket_reopened';
+
+    /**
+     * An operator switched a tenant's own-domain add-on on or off. Added to the CHECK by migration
+     * 000051.
+     */
+    case OwnDomainChanged = 'own_domain_changed';
 }
