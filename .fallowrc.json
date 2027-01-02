@@ -5,6 +5,7 @@
         "resources/js/admin/app.tsx",
         "resources/js/site/site.css",
         "resources/js/site/consent.ts",
+        "resources/js/site/share.ts",
         "bin/*.mjs",
         "vite.config.ts",
         "vite.admin.config.ts",

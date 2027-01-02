@@ -68,9 +68,26 @@
         .hosted-card-visit h2 { margin: 0; font-size: 16px; font-weight: 700; }
         .hosted-gallery { grid-template-columns: repeat(3, 1fr); }
         .hosted-gallery img { height: 160px; }
-        /* The card follows the page only where the window is tall enough to show the whole of it. */
-        @media (min-width: 1244px) and (min-height: 900px) {
-            .hosted-card { position: sticky; top: 96px; overflow: auto; max-height: calc(100vh - 112px); }
+        .hosted-card-hours { display: flex; flex-direction: column; gap: 18px; }
+        .hosted-card-week, .hosted-card-book { display: none; }
+        /* A card taller than the window scrolls within itself, so its foot is never out of reach. */
+        @media (min-width: 1244px) {
+            .hosted-card[data-stays] { position: sticky; top: 96px; overflow: auto; max-height: calc(100vh - 112px); }
+            .hosted-card[data-stays] :is(.hosted-meta, .hosted-card-hours) { display: none; }
+            .hosted-card-week { display: block; }
+            .hosted-card-week summary { position: relative; display: flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; font-size: 15px; list-style: none; }
+            .hosted-card-week summary::-webkit-details-marker { display: none; }
+            .hosted-card-week summary::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid #52606d; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+            .hosted-card-week[open] summary::after { margin-top: 4px; transform: rotate(-135deg); }
+            .hosted-card-week summary:focus-visible { outline: 2px solid var(--kr-ring); outline-offset: 2px; }
+            .hosted-card-week .hosted-hours { padding: 8px 0 4px; }
+            .hosted-card-book { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 999px; color: var(--kr-primary-foreground); background: var(--kr-primary); font-weight: 700; text-decoration: none; }
+        }
+        @media (min-width: 1244px) and (max-width: 1320px) {
+            .hosted-with-menu .hosted-card[data-stays] { top: 128px; max-height: calc(100vh - 144px); }
+        }
+        @media (min-width: 1244px) and (max-height: 820px) {
+            .hosted-card[data-stays] .hosted-card-who > img { height: 110px; }
         }
         @media (min-width: 1244px) {
             .hosted-card .hosted-meta > :not(.hosted-status) { display: none; }

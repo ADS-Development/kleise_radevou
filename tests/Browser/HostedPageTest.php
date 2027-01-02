@@ -98,3 +98,41 @@ it('answers 404 at an unknown subdomain', function () {
         ->assertTitle(siteSentence('errors.not_found.title', SiteLanguage::Greek).' - '.config()->string('site.name'))
         ->assertScript("fetch(location.href, {cache: 'no-store'}).then(response => response.status)", 404);
 });
+
+it('keeps the side layout\'s card whole and in view on a laptop as the page scrolls, scrolling within itself on a lower one, its hours a click away, lets it go with the part off, and copies the link where there is no share sheet', function () {
+    settingsOf('luna')->update(['phone' => '210 1234567', 'address_line1' => 'Ermou 1', 'city' => 'Athens', 'page_design' => 'side', 'page' => '{}']);
+    $card = <<<'JS'
+        (() => {
+            window.scrollTo(0, 300);
+            const card = document.querySelector('.hosted-card');
+            const box = card.getBoundingClientRect();
+            const header = document.querySelector('.hosted-header').getBoundingClientRect();
+            return [
+                window.scrollY > 200,
+                getComputedStyle(card).position,
+                box.top >= header.bottom && box.bottom <= window.innerHeight,
+                card.scrollHeight <= card.clientHeight,
+                document.querySelector('.hosted-card-week').open,
+            ].join('|');
+        })()
+        JS;
+
+    $this->visit(hostedPage('luna'))
+        ->resize(1366, 650)
+        ->assertScript($card, 'true|sticky|true|true|false')
+        ->resize(1280, 560)
+        ->assertScript($card, 'true|sticky|true|false|false')
+        ->click('.hosted-card-week summary')
+        ->assertVisible('.hosted-card-week .hosted-hours')
+        ->assertScript("(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.copied = text; } } }); document.querySelector('.hosted-share').click(); return true; })()", true)
+        ->assertSeeIn('.hosted-share-said', pageSentence('pages.business.share_copied', [], SiteLanguage::English))
+        ->assertScript('window.copied === document.querySelector("link[rel=canonical]").href', true)
+        ->resize(390, 844)
+        ->assertScript("getComputedStyle(document.querySelector('.hosted-card-week')).display + getComputedStyle(document.querySelector('.hosted-card-hours')).display", 'noneflex')
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true)
+        ->assertNoJavaScriptErrors();
+
+    settingsOf('luna')->update(['page' => json_encode(['parts' => ['card' => false]])]);
+    $this->visit(hostedPage('luna'))->resize(1366, 900)
+        ->assertScript("getComputedStyle(document.querySelector('.hosted-card')).position", 'static');
+});
