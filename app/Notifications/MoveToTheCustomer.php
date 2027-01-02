@@ -62,7 +62,7 @@ final readonly class MoveToTheCustomer
             SendMove::class,
             $moved->uuid,
             function (int $tenant) use ($moved, $wasARequest, $byTheCustomer, $movedFrom, $awaitingPayment): void {
-                SendMove::dispatch($tenant, $moved->uuid, $wasARequest, $byTheCustomer, $movedFrom, $awaitingPayment);
+                SendMove::dispatch($tenant, $moved->uuid, $wasARequest, $byTheCustomer, $movedFrom, $awaitingPayment, $moved->staffChanged);
             },
         );
     }
