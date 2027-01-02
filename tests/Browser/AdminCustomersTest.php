@@ -433,10 +433,12 @@ const CUSTOMERS_LIST_ROWS_READ = <<<'JS'
             const name = row.querySelector('.admin-customers__name').getBoundingClientRect();
             const beneath = ['.admin-customers__email', '.admin-customers__phones', '.admin-customers__visits'].map((hook) => row.querySelector(hook));
             const [email, phones, visits] = beneath.map((cell) => cell.getBoundingClientRect());
-            const who = row.firstElementChild.getBoundingClientRect();
+            const who = row.children[1].getBoundingClientRect();
+            const number = row.querySelector('.admin-table__number').getBoundingClientRect();
             const count = row.querySelector('.admin-customers__bookings').getBoundingClientRect();
             return getComputedStyle(row).display === 'grid'
-                && [who, count, email, phones, visits].every((cell) => cell.left >= box.left - 1 && cell.right <= box.right + 1)
+                && line(number, who) && who.left >= number.right - 1
+                && [number, who, count, email, phones, visits].every((cell) => cell.left >= box.left - 1 && cell.right <= box.right + 1)
                 && line(who, count) && count.left >= who.right - 1
                 && email.top >= Math.max(who.bottom, count.bottom) - 1 && phones.top >= email.bottom - 1 && visits.top >= phones.bottom - 1
                 && beneath.every((cell) => Math.abs(start(cell) - name.left) <= 1)
@@ -608,7 +610,7 @@ const CUSTOMERS_LIST_ALSO_INSIDE = <<<'JS'
         const lines = [...document.querySelectorAll('.admin-customers__also')];
         resolve(lines.length > 0 && lines.every((line) => {
             const row = line.closest('tr');
-            const who = row.firstElementChild.getBoundingClientRect();
+            const who = row.children[1].getBoundingClientRect();
             const count = row.querySelector('.admin-customers__bookings').getBoundingClientRect();
             const text = document.createRange();
             text.selectNodeContents(line);
@@ -683,7 +685,7 @@ it('keeps the list inside its card in Greek beside the open sidebar as rows at a
     expect($rows)->toBeGreaterThanOrEqual(824)->toBeLessThan(832);
     Look::shot($page, 'customers-1140-el');
 
-    $page->resize(1260, 800)
+    $page->resize(1340, 800)
         ->assertScript("getComputedStyle(document.querySelector('.admin-customers table')).display", 'table')
         ->assertScript(CUSTOMERS_LIST_VISITS_FORM, 'apart')
         ->assertScript(CUSTOMERS_LIST_TABLE_FITS, [])
@@ -692,10 +694,10 @@ it('keeps the list inside its card in Greek beside the open sidebar as rows at a
         ->assertScript(PhoneScripts::NO_SIDEWAYS_SCROLL, true);
     $apart = $page->script(CUSTOMERS_LIST_CARD_WIDTH);
     assert(is_int($apart));
-    expect($apart)->toBeGreaterThanOrEqual(944)->toBeLessThan(952);
-    Look::shot($page, 'customers-1260-el');
+    expect($apart)->toBeGreaterThanOrEqual(1024)->toBeLessThan(1032);
+    Look::shot($page, 'customers-1340-el');
 
-    $page->resize(1260 - ($apart - 943), 800)
+    $page->resize(1340 - ($apart - 1023), 800)
         ->assertScript(CUSTOMERS_LIST_ROWS_READ, true)
         ->assertScript(CUSTOMERS_LIST_VISITS_COMPACT, [])
         ->assertScript(CUSTOMERS_LIST_LONG_EMAIL_INSIDE, true)
@@ -741,7 +743,7 @@ it('keeps a phone of two numbers, one of forty characters and one of forty unbro
     customersListPhoneCustomer('Unbroken Phone', 'unbroken.phone@example.test', CUSTOMERS_LIST_UNBROKEN_PHONE, 65);
     expect([strlen(CUSTOMERS_LIST_TWO_NUMBERS), strlen(CUSTOMERS_LIST_FORTY_PHONE), strlen(CUSTOMERS_LIST_UNBROKEN_PHONE)])->toBe([29, 40, 40]);
 
-    $page = Admin::signedIn($this, 'luna', Admin::owner('luna'))->resize(1260, 800);
+    $page = Admin::signedIn($this, 'luna', Admin::owner('luna'))->resize(1340, 800);
     $page->navigate(Admin::url('luna', '/customers'))
         ->waitForText(adminLine('admin/customers.table.count', ['count' => '4', 'total' => '4'], $el))
         ->assertScript(PhoneScripts::PAGE_LANGUAGE, $el->value)
@@ -754,8 +756,8 @@ it('keeps a phone of two numbers, one of forty characters and one of forty unbro
         ->assertNoJavaScriptErrors();
     $card = $page->script(CUSTOMERS_LIST_CARD_WIDTH);
     assert(is_int($card));
-    expect($card)->toBeGreaterThanOrEqual(944)->toBeLessThan(952);
-    Look::shot($page, 'customers-1260-el-phones');
+    expect($card)->toBeGreaterThanOrEqual(1024)->toBeLessThan(1032);
+    Look::shot($page, 'customers-1340-el-phones');
 });
 
 it('keeps a phone of two numbers, one of forty characters, one of forty unbroken characters and a line of other names holding a long unbroken name inside each customer\'s block on a phone in Greek', function () {
@@ -859,7 +861,7 @@ it('reads the list in Greek at every card width from 808px up to the first that 
     // Every pixel from 808 to 832, then every seventh up to the step into the grid, which draws
     // the visits apart.
     $wrong = [];
-    foreach ([...range(808, 832), ...range(839, 943, 7), 943] as $width) {
+    foreach ([...range(808, 832), ...range(839, 1023, 7), 1023] as $width) {
         $page->resize($window($width), 800);
         $drawn = $page->script(CUSTOMERS_LIST_CARD_WIDTH);
         assert(is_int($drawn) || is_float($drawn));

@@ -265,7 +265,7 @@ it('reads every prop of every route in Greek for a user at el under lang el, and
         $walked['rows']++;
     }
 
-    // Twenty rows and fifty-eight props: shell.php's 145 leaves on every row, its kit's nine
+    // Twenty rows and fifty-eight props: shell.php's 146 leaves on every row, its kit's nine
     // counted lines among them; bookings.php's 181 on ten (the two Home rows, the Bookings list, a
     // booking opened by its address, a customer's page, the Calendar and the four Staff rows, whose
     // closures card lists bookings and opens the Move form); home.php's 181 on the two Home rows;
@@ -287,7 +287,7 @@ it('reads every prop of every route in Greek for a user at el under lang el, and
         + 8 // Opening hours
         + 2 // Online payments
         + 5; // Booking link
-    expect($walked)->toBe(['rows' => 20, 'props' => 58, 'leaves' => 20 * 145 + 10 * 181 + 2 * 181 + $setup + 3 * 333 + 4 * 116 + 77 + 5 * 170 + 2 * 144 + 2 * 97 + 45 + 85 + 2 * 79 + 2 * 88 + 21 + 118]);
+    expect($walked)->toBe(['rows' => 20, 'props' => 58, 'leaves' => 20 * 146 + 10 * 181 + 2 * 181 + $setup + 3 * 333 + 4 * 116 + 77 + 5 * 170 + 2 * 144 + 2 * 97 + 45 + 85 + 2 * 79 + 2 * 88 + 21 + 118]);
 });
 
 it('reads the Calendar in Greek for a user at el under view=day, view=week and view=month, and for a Greek viewer who holds viewOwnCalendar without viewBookings, pinned to her own row', function () {
@@ -369,7 +369,7 @@ it('reads the shell in the tenant default on the door and the set-password page,
         $walked['leaves'] += count(Arr::dot($shell));
     }
 
-    // Six pages, each the shell's 145 leaves: the door and the set-password page at a default
+    // Six pages, each the shell's 146 leaves: the door and the set-password page at a default
     // of el and at one of en, and the 404 for the user at el and the colleague at en.
-    expect($walked)->toBe(['pages' => 6, 'leaves' => 6 * 145]);
+    expect($walked)->toBe(['pages' => 6, 'leaves' => 6 * 146]);
 });

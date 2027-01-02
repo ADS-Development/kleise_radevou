@@ -222,7 +222,7 @@ describe('the category and the online flag', () => {
         render(propsWith({ kind: 'list' }, [{ ...HAIRCUT, category: 'Hair' }, { ...COLOUR, online: false }]));
 
         expect([...document.querySelectorAll('.admin-services thead th')].map((cell) => cell.textContent)).toEqual(
-            (['table.id', 'table.name', 'table.category', 'table.duration', 'table.price', 'table.payment', 'table.status'] as const).map((head) => words.text(head)),
+            ['[kit.table.number]', ...(['table.name', 'table.category', 'table.duration', 'table.price', 'table.payment', 'table.status', 'table.id'] as const).map((head) => words.text(head))],
         );
         expect([...document.querySelectorAll('.admin-services__category .admin-table__value')].map((cell) => cell.textContent)).toEqual(['Hair', '']);
         expect([...document.querySelectorAll('.admin-services__online')].map((mark) => mark.textContent)).toEqual([words.text(ONLINE), words.text(NOT_ONLINE)]);

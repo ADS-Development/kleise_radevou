@@ -216,14 +216,14 @@ describe('the closures card\'s look', () => {
         expect(table?.tagName).toBe('TABLE');
         expect(table?.getAttribute('role')).toBe('table');
         expect(classes(table)).toEqual(expect.arrayContaining(['admin-table', 'max-wide:block', '@max-2xl:block']));
-        expect(texts('.admin-blackouts__list th[scope="col"]')).toEqual([staff.text('closures.date'), staff.text('closures.reason_column'), staff.text('closures.delete')]);
+        expect(texts('.admin-blackouts__list th[scope="col"]')).toEqual(['[kit.table.number]', staff.text('closures.date'), staff.text('closures.reason_column'), staff.text('closures.delete')]);
         expect(document.querySelector('.admin-blackouts__list th[scope="col"]:last-child > .sr-only')).not.toBeNull();
 
         const rows = Array.from(document.querySelectorAll('.admin-blackouts__row'));
         expect(rows.map((row) => row.tagName)).toEqual(['TR', 'TR']);
         expect(rows.map((row) => Array.from(row.querySelectorAll('.admin-table__label')).map((label) => label.textContent))).toEqual([
-            [staff.text('closures.date'), staff.text('closures.reason_column')],
-            [staff.text('closures.date'), staff.text('closures.reason_column')],
+            ['[kit.table.number]', staff.text('closures.date'), staff.text('closures.reason_column')],
+            ['[kit.table.number]', staff.text('closures.date'), staff.text('closures.reason_column')],
         ]);
         // The dates name their row; Delete stays in it as the row's last cell.
         expect(rows.map((row) => row.querySelector('th[scope="row"] .admin-blackouts__when')?.textContent)).toEqual(['25/12/2026', staff.text('closures.window', { date: '04/12/2026', time: '14:00', end: '16:00' })]);
@@ -264,8 +264,8 @@ describe('the closures card\'s look', () => {
         const lines = [{ ...DENTIST, staff_id: 2, reason: 'Dentist' }];
         render(lines, null, { offered: [{ id: 2, name: 'Elena Papadaki' }], names: new Map([[2, 'Elena Papadaki']]) });
 
-        expect(texts('.admin-blackouts__list th[scope="col"]')).toEqual([staff.text('closures.date'), staff.text('closures.who'), staff.text('closures.delete')]);
-        expect(texts('.admin-blackouts__row .admin-table__label')).toEqual([staff.text('closures.date'), staff.text('closures.who')]);
+        expect(texts('.admin-blackouts__list th[scope="col"]')).toEqual(['[kit.table.number]', staff.text('closures.date'), staff.text('closures.who'), staff.text('closures.delete')]);
+        expect(texts('.admin-blackouts__row .admin-table__label')).toEqual(['[kit.table.number]', staff.text('closures.date'), staff.text('closures.who')]);
         expect(texts('.admin-blackouts__row .admin-blackouts__who')).toEqual([staff.text('closures.who_reason', { who: 'Elena Papadaki', reason: 'Dentist' })]);
     });
 

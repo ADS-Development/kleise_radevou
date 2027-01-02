@@ -115,6 +115,7 @@ export type ShellStrings = {
         combobox: { clear: string; no_matches: string };
         confirm: { keep: string };
         modal: { close: string };
+        table: { number: string };
         pagination: { previous: string; next: string; page: string };
         notice: { dismiss: string };
     };

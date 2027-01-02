@@ -126,7 +126,7 @@ describe('the tenant list', () => {
         view.render(<Tenants />);
 
         expect(q('h1')?.textContent).toBe('Tenants');
-        expect(texts('thead th')).toEqual(['Slug', 'Name', 'Status', 'Plan', 'Subscription', 'Signed up']);
+        expect(texts('thead th')).toEqual(['[kit.table.number]', 'Slug', 'Name', 'Status', 'Plan', 'Subscription', 'Signed up']);
         expect(texts('.admin-tenants__slug')).toEqual(['luna', 'pier', 'reserved']);
         expect([...view.host.querySelectorAll('.admin-tenants__slug')].map((link) => link.getAttribute('href'))).toEqual(['/tenants/luna', '/tenants/pier', '/tenants/reserved']);
         expect(texts('.admin-tenants__name .admin-table__value')).toEqual(['Luna Hair Studio', 'Pier Physiotherapy', 'Reserved Salon']);

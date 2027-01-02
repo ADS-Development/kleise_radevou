@@ -16,7 +16,7 @@ export function OccupancyByStaff({ rows, words }: { rows: Report['occupancy']; w
     return (
         <ReportCard name="occupancy" labelledBy="reports-occupancy-head">
             <Strip titleId="reports-occupancy-head" title={words.text('occupancy.title')} />
-            <Table>
+            <Table numberedFrom={1}>
                 <TableHead>
                     <TableRow>
                         <Th>{words.text('tables.staff')}</Th>
