@@ -156,7 +156,7 @@ it('adds a member\'s closure from her Day column over her one booking and moves 
         ->assertPresent($block.'.admin-calendar-block--inside')
         ->assertSeeIn('.admin-to-move__row', 'Cora Inside')
         ->click('.admin-to-move__move')
-        ->waitForText(adminLine('admin/bookings.move.time_help'))
+        ->waitForText(adminLine('admin/bookings.move.none_today'))
         ->select('#move-staff-0', (string) $nikos)
         // The times read again for Nikos, whose Wednesday no closure holds.
         ->assertScript($groupOfTarget, true)
@@ -258,7 +258,7 @@ it('keeps Back and Save of the Move form on one line inside the footer of the li
     $page->resize(390, 844)
         ->assertScript(PhoneScripts::VIEWPORT_WIDTH, 390)
         ->click('.admin-to-move__move')
-        ->waitForText(adminLine('admin/bookings.move.time_help', [], $el))
+        ->waitForText(adminLine('admin/bookings.move.none_today', [], $el))
         ->assertSeeIn('.admin-move__why', adminLine('admin/bookings.move.save_why', [], $el))
         ->assertSeeIn('.admin-move__back', adminLine('admin/bookings.move.back', [], $el))
         ->assertSeeIn('.admin-move__save', adminLine('admin/bookings.move.save', [], $el))
