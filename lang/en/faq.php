@@ -17,7 +17,7 @@ return [
         'website' => [
             'question' => 'Do I need a separate website as well?',
             'answer' => [
-                'No. Your page has photos, prices, your team, opening hours, a map and booking, and you choose one of three layouts. On your own domain, it is your shop\'s website.',
+                'No. Your page has photos, prices, your team, opening hours, a map and booking, and you choose one of four layouts. On your own domain, it is your shop\'s website.',
             ],
         ],
         'free' => [

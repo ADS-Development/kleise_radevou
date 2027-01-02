@@ -1644,6 +1644,7 @@ it('drops both tables on the way down', function () {
 });
 
 it('lands 000050 on a schema built before it through tenant:migrate, every shop on the classic layout with nothing chosen, and holds both columns to their checks', function () {
+    TenantMigration::takeBack('tenant_acme', TenantMigration::FOURTH_DESIGN);
     TenantMigration::takeBack('tenant_acme', TenantMigration::PAGE_DESIGN);
 
     expect(schemaColumn('tenant_acme', 'settings', 'page_design'))->toBeNull()
@@ -1653,9 +1654,24 @@ it('lands 000050 on a schema built before it through tenant:migrate, every shop 
     $refused = fn (string $column, string $value): Closure => fn () => DB::transaction(fn (): int => DB::table('tenant_acme.settings')->update([$column => $value]));
 
     expect($code)->toBe(0)
-        ->and(trim(Artisan::output()))->toBe('tenant_acme: ran '.TenantMigration::PAGE_DESIGN)
+        ->and(trim(Artisan::output()))->toBe('tenant_acme: ran '.TenantMigration::PAGE_DESIGN.', '.TenantMigration::FOURTH_DESIGN)
         ->and(DB::table('tenant_acme.settings')->first(['page_design', 'page']))->toEqual((object) ['page_design' => 'classic', 'page' => '{}'])
         ->and(checkedValues('settings', 'settings_page_design_check'))->toEqualCanonicalizing(PageDesign::words())
         ->and($refused('page_design', 'neon'))->toThrow(QueryException::class, '23514')
         ->and($refused('page', '[]'))->toThrow(QueryException::class, '23514');
+});
+
+it('lands 000051 on a schema built before it, every layout kept and the fourth taken, and taken back puts a page on the fourth one on classic', function () {
+    TenantMigration::takeBack('tenant_acme', TenantMigration::FOURTH_DESIGN);
+    DB::table('tenant_acme.settings')->update(['page_design' => 'side']);
+
+    expect(checkedValues('settings', 'settings_page_design_check'))->toBe(['classic', 'photo', 'side'])
+        ->and(Artisan::call('tenant:migrate', ['--slug' => 'acme']))->toBe(0)
+        ->and(DB::table('tenant_acme.settings')->value('page_design'))->toBe('side')
+        ->and(checkedValues('settings', 'settings_page_design_check'))->toBe(PageDesign::words());
+
+    DB::table('tenant_acme.settings')->update(['page_design' => 'booking']);
+    TenantMigration::takeBack('tenant_acme', TenantMigration::FOURTH_DESIGN);
+
+    expect(DB::table('tenant_acme.settings')->value('page_design'))->toBe('classic');
 });

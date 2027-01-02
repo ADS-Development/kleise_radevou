@@ -74,6 +74,7 @@ final readonly class ShopPageController
             'designs' => array_map(fn (PageDesign $design): array => [
                 'value' => $design->value,
                 'parts' => ShopPage::startingParts($design),
+                'opens_on_services' => $design->opensOnServices(),
                 'href' => $this->urls->bookingLink($slug, [BookingPage::DESIGN => $design->value]),
             ], PageDesign::cases()),
             'limits' => [

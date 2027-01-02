@@ -2,7 +2,7 @@
     The home page, every sentence from home.php in the page's language. The hero: the headline over
     a lead and two actions, the signup and the demo below, on the primary's tile, a shop's page as a
     website and its calendar on a phone running out of the tile's foot, then the four claims. The
-    shop's page in its three layouts, its free address and the one thing that costs, $price, the
+    shop's page in three of its layouts, its free address and the one thing that costs, $price, the
     shop's own domain. A day at a shop: five hours in order, each under the calendar's now line at
     its time, each with the screen a shop sees then. How a shop sets itself up in four steps, the
     import among them. What else every shop gets. The price. The demo section the second action

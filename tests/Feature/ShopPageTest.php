@@ -221,7 +221,7 @@ it('serves the screen with the page as saved, the starting parts and a link per 
     $this->actingAs($owner)->get(tenantUrl('luna', '/admin/settings/page'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('ShopPage')->has('strings.page')
             ->where('page.design', 'classic')->where('page.parts', ShopPage::startingParts(PageDesign::Classic))
-            ->where('designs.1', ['value' => 'photo', 'parts' => ShopPage::startingParts(PageDesign::Photo), 'href' => tenantUrl('luna', '/?design=photo')]));
+            ->where('designs.1', ['value' => 'photo', 'parts' => ShopPage::startingParts(PageDesign::Photo), 'opens_on_services' => 'never', 'href' => tenantUrl('luna', '/?design=photo')]));
 
     $body = shopPageBody(['offer_title' => 'Two for one', 'offer_until' => '2027-01-31', 'reviews' => [['text' => 'Great', 'name' => 'Ada']], 'faq' => [['question' => 'Parking?', 'answer' => 'Yes.']], 'terms' => "One.\n\nTwo."]);
     shopPageSave($this, $body)->assertRedirect()->assertSessionHas('flash.kind', 'success');
@@ -378,6 +378,20 @@ it('offers the page\'s own address to share in every layout, whatever link it wa
     shopPageIs($design, ['parts' => ['share' => false]]);
     expect(shopXPath($this)->query('//*[contains(@class, "hosted-shar")]'))->toHaveCount(0);
 })->with(PageDesign::cases());
+
+it('puts the services right under a short opening on the booking layout, before the offer and the photos, and keeps them there with every part off', function () {
+    settingsOf('luna')->update(['cover_path' => 'luna/cover.png', 'gallery_paths' => '{luna/one.png,luna/two.png}']);
+    shopPageIs(PageDesign::Booking, ['offer_title' => 'Two for one']);
+    $xpath = shopXPath($this);
+
+    expect(array_slice(shopAttributes($xpath, '//main/*/@class'), 0, 4))->toBe(['hosted-top', 'hosted-flow', 'hosted-offer', 'hosted-section'])
+        ->and($xpath->query('//section[@class="hosted-top"]/img'))->toHaveCount(1)
+        ->and($xpath->query('//section[@id="photos"]//img'))->toHaveCount(2)
+        ->and($xpath->query('//nav[@class="hosted-menu"] | //section[@id="prices"]'))->toHaveCount(0);
+
+    shopPageIs(PageDesign::Booking, ['parts' => array_fill_keys(ShopPage::PARTS, false)]);
+    expect(shopAttributes(shopXPath($this), '//main/*/@class'))->toBe(['hosted-top', 'hosted-flow']);
+});
 
 it('draws a button on each row of the price list inside the row\'s one link, and none with the part off', function () {
     shopPageIs(PageDesign::Photo);

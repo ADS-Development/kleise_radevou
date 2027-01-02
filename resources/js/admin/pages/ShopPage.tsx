@@ -1,4 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import { Check, Minus } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { DomainOffer, type DomainOfferProps } from '@/components/DomainOffer';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
@@ -17,9 +18,10 @@ import { cn } from '@/lib/utils';
 import type { DomainStrings, PageStrings, SharedProps } from '@/types';
 
 /*
- * The Page look screen, under Settings: the business page's layout as three cards, each with a
- * small drawing of where its parts stand and a link that opens the business's own page under it
- * without saving; the parts the page shows, one checkbox each, the staying card's under the side
+ * The Page look screen, under Settings: the business page's layout as four cards, each with a
+ * small drawing of where its parts stand, where it opens on the services, as Google asks of a
+ * page its booking button opens, and a link that opens the business's own page under it without
+ * saving; the parts the page shows, one checkbox each, the staying card's under the side
  * layout alone; and the texts only the page
  * carries, the line under the name, the offer, the reviews, the questions and the terms; the
  * contact details and links; and what Google reads, the search result's title and sentence, the
@@ -33,7 +35,7 @@ import type { DomainStrings, PageStrings, SharedProps } from '@/types';
 
 const PATH = '/admin/settings/page';
 
-const DESIGNS = ['classic', 'photo', 'side'] as const;
+const DESIGNS = ['classic', 'photo', 'side', 'booking'] as const;
 
 const PARTS = ['menu', 'share', 'card', 'offer', 'prices', 'buttons', 'team', 'about', 'photos', 'reviews', 'faq', 'hours', 'contact', 'form'] as const;
 
@@ -71,7 +73,7 @@ export type Stored = {
 
 type Form = { [K in keyof Stored]: NonNullable<Stored[K]> };
 
-export type DesignChoice = { value: Design; parts: Parts; href: string };
+export type DesignChoice = { value: Design; parts: Parts; opens_on_services: 'always' | 'computer' | 'never'; href: string };
 
 type Limits = Record<'tagline' | 'offer_title' | 'offer_text' | 'reviews' | 'review' | 'reviewer' | 'questions' | 'question' | 'answer' | 'terms' | 'seo_title' | 'seo_description' | 'link' | 'maps' | 'phone', number>;
 
@@ -164,6 +166,16 @@ const DRAWINGS: Record<Design, ReactNode> = {
             </span>
         </span>
     ),
+    booking: (
+        <>
+            <span className="flex items-center gap-1.5">
+                <span className={cn(PICTURE, 'h-4 w-6')} />
+                <span className={cn(BAR, 'h-1.5 w-1/3')} />
+            </span>
+            <span className={cn(FLOW, 'flex-1')} />
+            <span className={cn(PICTURE, 'h-4')} />
+        </>
+    ),
 };
 
 export default function ShopPage() {
@@ -230,9 +242,10 @@ export default function ShopPage() {
             >
                 <Section id="design" title={words.text('designs.title')} wide>
                     <HelpLine>{words.text('designs.help')}</HelpLine>
-                    <fieldset className="grid gap-3 @2xl:grid-cols-3">
+                    <HelpLine>{words.text('designs.google')}</HelpLine>
+                    <fieldset className="grid gap-3 @lg:grid-cols-2 @4xl:grid-cols-4">
                         <legend className="sr-only">{words.text('designs.label')}</legend>
-                        {designs.map(({ value, href }) => {
+                        {designs.map(({ value, opens_on_services: opens, href }) => {
                             const chosen = form.design === value;
                             const name = words.text(`designs.${value}`);
 
@@ -243,11 +256,15 @@ export default function ShopPage() {
                                             {DRAWINGS[value]}
                                         </span>
                                         <span className="flex items-center gap-2.5">
-                                            <input type="radio" name="design" value={value} checked={chosen} className="size-4.5 shrink-0 accent-primary focus-ring-field" aria-describedby={`design-${value}-help`} onChange={() => choose(value)} />
+                                            <input type="radio" name="design" value={value} checked={chosen} className="size-4.5 shrink-0 accent-primary focus-ring-field" aria-describedby={`design-${value}-help design-${value}-google`} onChange={() => choose(value)} />
                                             <span className="text-body font-semibold">{name}</span>
                                         </span>
                                         <span id={`design-${value}-help`} className="text-label font-medium text-muted-foreground">
                                             {words.text(`designs.${value}_help`)}
+                                        </span>
+                                        <span id={`design-${value}-google`} className="admin-design__google mt-auto flex items-start gap-1.5 text-label font-medium">
+                                            {opens === 'always' ? <Check className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> : <Minus className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                                            {words.text(`designs.google_${opens}`)}
                                         </span>
                                     </label>
                                     <a href={href} target="_blank" rel="noopener noreferrer" aria-label={words.text('designs.preview', { design: name })} className="flex min-h-11 items-center px-4 pb-2 text-body-sm font-semibold underline underline-offset-4">

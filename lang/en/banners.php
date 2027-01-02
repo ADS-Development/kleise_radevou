@@ -9,8 +9,8 @@
 return [
     'site' => [
         'title' => 'You don\'t need another website',
-        'body' => 'Your page has photos, prices, your team, a map and booking. Choose one of three layouts.',
-        'short' => 'Website and booking in one, in three layouts.',
+        'body' => 'Your page has photos, prices, your team, a map and booking. Choose one of four layouts.',
+        'short' => 'Website and booking in one, in four layouts.',
         'action' => 'Start for free',
     ],
     'domain' => [
