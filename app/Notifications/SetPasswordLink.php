@@ -31,7 +31,8 @@ use App\Tenancy\TenantUrls;
  * It reads for a reset, the link the console's detail sends, saying any password the reader already
  * has keeps working until the link is used; or for a first password, the link a free tenant's new
  * owner is sent, whose password is a secret nobody knows, so the mail keeps the window and drops
- * the sentence about a password the reader has.
+ * the sentence about a password the reader has. The link a user asked for at the sign-in page is the
+ * same message over its own, shorter lifetime.
  */
 final readonly class SetPasswordLink
 {
@@ -41,9 +42,9 @@ final readonly class SetPasswordLink
         private BrandedMails $mails,
     ) {}
 
-    public function send(Tenant $tenant, User $user, string $token, bool $firstPassword = false): void
+    public function send(Tenant $tenant, User $user, string $token, bool $firstPassword = false, string $lifetime = PasswordLinks::LIFETIME): void
     {
-        $this->platform->send(PlatformMessageKind::SetPassword, $tenant->id, function () use ($tenant, $user, $token, $firstPassword): PlatformMessage {
+        $this->platform->send(PlatformMessageKind::SetPassword, $tenant->id, function () use ($tenant, $user, $token, $firstPassword, $lifetime): PlatformMessage {
             $slug = Slug::of($tenant->slug);
             $mail = $this->mails->to($tenant, $user->locale);
             $subject = $mail->line('set_password.subject');
@@ -51,7 +52,7 @@ final readonly class SetPasswordLink
                 $mail->line('greeting', ['owner' => $user->name]),
                 $mail->line('set_password.choose', ['business' => $tenant->name, 'address' => $this->urls->signIn($slug)]),
                 new MailLink($this->urls->setPasswordLink($slug, $token)),
-                $mail->choice($firstPassword ? 'set_password.window_first' : 'set_password.window', PasswordLinks::hours()),
+                $mail->choice($firstPassword ? 'set_password.window_first' : 'set_password.window', PasswordLinks::hours($lifetime)),
                 $mail->line('set_password.ignore'),
             ];
 

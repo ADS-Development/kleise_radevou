@@ -128,6 +128,9 @@ const FREEZE_LINK_COPIED = 'admin.settings.link-copied';
  */
 const FREEZE_CLOSE = 'admin.settings.close';
 
+/** The close's body, the password the demo's owner signs in with. */
+const FREEZE_CLOSE_BODY = ['password' => 'password'];
+
 /**
  * The booking page, the API's reads, the admin's own screens, a customer's export and the
  * tenant's, data rights and no configuration, and Reports' CSV and the Team screen, each
@@ -221,7 +224,7 @@ function freezeRequest(TestCase $test, RegisteredRoute $route, string $method, U
             : $test->actingAs($owner)->json($method, $url.($tokened ? '?token='.FREEZE_TOKEN : ''));
     }
 
-    return $test->actingAs($owner)->call($method, $url);
+    return $test->actingAs($owner)->call($method, $url, $route->getName() === FREEZE_CLOSE ? FREEZE_CLOSE_BODY : []);
 }
 
 /**
@@ -274,7 +277,7 @@ it('refuses exactly the configuration writes of a lapsed or closing tenant with 
     // The owner's own close of luna, the console's free shape, which cancels nothing: the
     // subscription state stays active and the status alone freezes.
     if ($ownerClosed) {
-        $this->actingAs($owner)->post(tenantUrl('luna', '/admin/settings/close'))->assertRedirect(tenantUrl('luna', '/admin/billing'));
+        $this->actingAs($owner)->post(tenantUrl('luna', '/admin/settings/close'), FREEZE_CLOSE_BODY)->assertRedirect(tenantUrl('luna', '/admin/billing'));
     }
 
     expect(DB::table('tenants')->where('slug', 'luna')->value('subscription_state'))->toBe($state)

@@ -440,7 +440,7 @@ it('logs a verified platform event naming no account with its own line and ignor
 
 it('words the section\'s prop, the refusals and the flashes of platform mode in Greek for a user at el, pending and active, and in English for a colleague at en', function () {
     User::query()->where('email', 'owner@luna.example')->update(['locale' => SiteLanguage::Greek->value]);
-    $manager = User::query()->findOrFail(addTenantUser('manager@luna.example', 'manager'));
+    $manager = User::query()->findOrFail(addTenantUser('manager@luna.example', 'owner'));
     $manager->forceFill(['locale' => SiteLanguage::English->value])->save();
     $fields = fn (array $payments, string $part): array => (array) data_get($payments, 'providers.0.fields.*.'.$part);
     $greekFields = fn (string $part): array => array_map(fn (CredentialField $field): string => adminLine($part === 'label' ? $field->label : $field->help, [], SiteLanguage::Greek), app(StripeAdapter::class)->descriptor()->credentialFields);

@@ -7,7 +7,8 @@
  * the user's. Its Greek twin is lang/el/admin/bookings.php.
  *
  * page is the title and heading, the line of a list that did not load, of a close that could not
- * return to the list, and of a filter that matches nothing.
+ * return to the list, of a filter that matches nothing
+ * with the button that clears it, and of a business with no booking yet.
  *
  * table is the list's card: its title, the count of the rows shown (:count) out of every match
  * (:total), and the column heads.
@@ -57,6 +58,8 @@ return [
         'list_error' => 'The bookings could not be loaded. Check your connection and change a filter to try again.',
         'close_error' => 'The dialog could not return to the list. Check your connection and press Close again.',
         'empty' => 'No bookings match these filters.',
+        'none' => 'There are no bookings yet.',
+        'show_all' => 'Show all bookings',
     ],
     'table' => [
         'title' => 'Bookings',
@@ -98,6 +101,7 @@ return [
         'cancel' => 'Cancel booking',
         'complete' => 'Completed',
         'no_show' => 'No-show',
+        'reopen' => 'Undo',
     ],
     'busy' => [
         'approve' => 'Approving',
@@ -105,6 +109,7 @@ return [
         'cancel' => 'Cancelling',
         'complete' => 'Marking completed',
         'no_show' => 'Marking no-show',
+        'reopen' => 'Undoing',
     ],
     'reject' => [
         'title' => 'Reject this request',
@@ -209,6 +214,7 @@ return [
             'channel' => 'Channel',
             'note' => 'Note',
         ],
+        'blocked_phone' => 'Same phone as a customer you blocked. It may be the same person or someone close to them.',
         'items' => [
             'title' => 'What was booked',
             'service' => 'Service',
@@ -231,6 +237,7 @@ return [
             'rejected' => 'Rejected',
             'completed' => 'Completed',
             'no_show' => 'Marked no-show',
+            'reopened' => 'Outcome undone',
             'rescheduled' => 'Rescheduled',
             'customer_erased' => 'Customer erased',
             'customer_exported' => 'Customer data exported',
@@ -282,6 +289,7 @@ return [
         'cancelled' => 'Booking cancelled.',
         'completed' => 'Booking marked completed.',
         'no_show' => 'Booking marked as a no-show.',
+        'reopened' => 'Booking confirmed again. Mark it once more when you are ready.',
         'moved' => 'Booking moved.',
     ],
 ];

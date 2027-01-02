@@ -5,6 +5,7 @@ use App\Http\ErrorEnvelope;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\FixedClock;
 use Tests\Support\LunaFixture;
 
@@ -98,4 +99,40 @@ it('books a blocked address from the admin\'s wizard, the manual booking landing
         ->assertRedirect(tenantUrl('luna', '/admin/bookings'));
 
     expect(DB::table('tenant_luna.bookings')->where('customer_email', 'casey@example.com')->value('status'))->toBe('confirmed');
+});
+
+it('refuses another spelling of a blocked mailbox, and holds another address of the same domain', function () {
+    blockedHoldBlock('casey@example.com');
+
+    $this->postJson(tenantUrl('luna', '/api/v1/holds'), blockedHoldBody('casey+1@example.com'))->assertStatus(403);
+    $this->postJson(tenantUrl('luna', '/api/v1/holds'), blockedHoldBody('cas.ey@example.com'))->assertCreated();
+});
+
+it('asks the business to approve a booking under a blocked customer\'s phone, and says so in the dialog while it waits', function () {
+    $owner = User::query()->where('email', 'owner@luna.example')->sole();
+    $hold = function (string $email, string $at, string $phone): string {
+        $this->postJson(tenantUrl('luna', '/api/v1/holds'), [...blockedHoldBody($email, $at), 'customer_phone' => $phone])->assertCreated();
+
+        $uuid = DB::table('tenant_luna.bookings')->where('customer_email', $email)->value('uuid');
+
+        return is_string($uuid) ? $uuid : throw new LogicException('The hold wrote no booking.');
+    };
+    $shows = fn (string $uuid, bool $shown) => $this->actingAs($owner)->get(tenantUrl('luna', '/admin/bookings/'.$uuid))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('detail.blocked_phone', $shown)->etc());
+
+    $hold('casey@example.com', '10:00', '694 123 4567');
+    blockedHoldBlock('casey@example.com');
+    $same = $hold('other@example.com', '12:00', '+30 6941234567');
+    $another = $hold('third@example.com', '14:00', '6947654321');
+
+    $row = DB::table('tenant_luna.bookings')->where('uuid', $same)->sole();
+
+    expect([$row->status, $row->hold_class, $row->requires_approval, $row->on_approval_timeout])->toBe(['awaiting_approval', 'approval', true, 'expire'])
+        ->and(DB::table('tenant_luna.bookings')->where('uuid', $another)->value('status'))->toBe('pending');
+    $shows($same, true);
+    $shows($another, false);
+
+    DB::table('tenant_luna.customer_profiles')->update(['blocked_at' => null, 'blocked_reason' => null]);
+
+    $shows($same, false);
 });

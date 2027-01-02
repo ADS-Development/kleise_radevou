@@ -11,7 +11,7 @@ import { type BookingsKey, useBookings } from './words';
  * which action applies when: a name it does not know renders verbatim and posts to the route of
  * the same name, and the handler behind every button refuses again.
  *
- * Approve, Completed and No-show fire at once. Reject opens a styled overlay with an optional
+ * Approve, Completed, No-show and the Undo of either fire at once. Reject opens a styled overlay with an optional
  * reason, reset each time it opens, a destructive confirm that fires with whatever is in the box,
  * the empty string included, and Keep it; Cancel opens a confirm saying it cannot be undone.
  * Dismissing either fires nothing. Both overlays are the admin's one Confirm (components/ui), each
@@ -44,6 +44,7 @@ const LABELS: Readonly<Record<string, BookingsKey>> = {
     cancel: 'actions.cancel',
     complete: 'actions.complete',
     'no-show': 'actions.no_show',
+    reopen: 'actions.reopen',
 };
 
 const BUSY_LABELS: Readonly<Record<string, BookingsKey>> = {
@@ -52,6 +53,7 @@ const BUSY_LABELS: Readonly<Record<string, BookingsKey>> = {
     cancel: 'busy.cancel',
     complete: 'busy.complete',
     'no-show': 'busy.no_show',
+    reopen: 'busy.reopen',
 };
 
 /** An action's word from a table of keys, verbatim where the table holds none. */

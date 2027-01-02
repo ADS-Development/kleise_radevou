@@ -58,8 +58,8 @@ const CONSOLE_LOGOUT_URL = '/logout';
 /** The class that takes the brand's primary into the admin's tokens inside it, app.css. */
 const BRAND_SCOPE = 'brand-scope';
 
-/** The console's door, which renders outside the console's shell. */
-const CONSOLE_DOOR = 'console/Login';
+/** The console's door, its second step and the codes shown once after it, outside the console's shell. */
+const CONSOLE_DOORS: readonly string[] = ['console/Login', 'console/SecondStep', 'console/RecoveryCodes'];
 
 /** The console's first row names its clock once for every instant on the screen. */
 export function consoleZoneLine(zone: string): string {
@@ -261,7 +261,7 @@ export function ConsoleLayout({ children }: { children: ReactNode }) {
  * and every other page inside the admin's.
  */
 export function pageLayout(name: string): (page: ReactNode) => ReactNode {
-    if (name === CONSOLE_DOOR || name.startsWith('signup/')) {
+    if (CONSOLE_DOORS.includes(name) || name.startsWith('signup/')) {
         return (page) => <GuestLayout branded>{page}</GuestLayout>;
     }
 

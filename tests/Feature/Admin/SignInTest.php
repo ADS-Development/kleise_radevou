@@ -223,3 +223,31 @@ it('boxes a refused sign-in at one second on both doors, past one bcrypt verify 
             ->and((new ReflectionProperty(SessionGuard::class, 'timeboxDuration'))->getValue($guard))->toBe(1_000_000);
     }
 });
+
+it('signs a team member in while their row is active, refuses them in their own sentence while it is not, and lets them in again after', function () {
+    $user = User::factory()->create(['tenant_id' => lunaOwner()->tenant_id, 'email' => 'maria@luna.example', 'role' => 'staff', 'password' => 'password']);
+    $row = DB::table('tenant_luna.staff')->insertGetId(['name' => 'Maria', 'user_id' => $user->id, 'status' => 'active']);
+    $signIn = fn () => $this->post(tenantUrl('luna', '/admin/login'), ['email' => 'maria@luna.example', 'password' => 'password']);
+
+    $signIn()->assertSessionHasNoErrors();
+    $this->get(tenantUrl('luna', '/admin/calendar'))->assertOk();
+
+    DB::table('tenant_luna.staff')->where('id', $row)->update(['status' => 'inactive']);
+    $this->get(tenantUrl('luna', '/admin/calendar'))->assertRedirect(tenantUrl('luna', '/admin/login'));
+    Auth::guard('web')->logout();
+    $signIn()->assertSessionHasErrors(['email' => adminLine(LoginController::INACTIVE)]);
+    $this->assertGuest();
+    $this->post(tenantUrl('luna', '/admin/login'), ['email' => 'maria@luna.example', 'password' => 'wrong'])
+        ->assertSessionHasErrors(['email' => adminLine(LoginController::REFUSED)]);
+
+    DB::table('tenant_luna.staff')->where('id', $row)->update(['status' => 'active']);
+    $signIn()->assertSessionHasNoErrors();
+    $this->assertAuthenticatedAs($user);
+});
+
+it('keeps a manager signed in whatever their own row says', function () {
+    $user = User::factory()->create(['tenant_id' => lunaOwner()->tenant_id, 'role' => 'manager']);
+    DB::table('tenant_luna.staff')->insert(['name' => 'Nikos', 'user_id' => $user->id, 'status' => 'inactive']);
+
+    $this->actingAs($user)->get(tenantUrl('luna', '/admin/calendar'))->assertOk();
+});

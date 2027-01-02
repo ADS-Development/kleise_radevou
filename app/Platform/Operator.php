@@ -23,11 +23,12 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * @property string $name
  * @property string $email
  * @property string $password
+ * @property string|null $totp_secret the authenticator app's secret, encrypted; SecondStep reads and writes it
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password'])]
+#[Hidden(['password', 'totp_secret', 'recovery_codes'])]
 final class Operator extends Authenticatable
 {
     /**

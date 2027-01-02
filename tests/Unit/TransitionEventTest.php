@@ -84,6 +84,7 @@ it('is every record a committed write announces, a transition or the late paymen
         'BookingPaidLate',
         'BookingRejected',
         'BookingReleased',
+        'BookingReopened',
         'BookingRescheduled',
     ]);
 });

@@ -72,6 +72,9 @@ import { type PaymentsKey, usePayments } from './words';
  * The words are keys of the payments section, read through the words the page provides, every
  * sentence naming the provider whole with :provider; Keep it is the kit's, and the copy's line
  * the shell's copy control's.
+ *
+ * The connection is the owner's to change: any other viewer reads where it stands, with the line
+ * saying whose it is and none of the controls.
  */
 
 const PATH = '/admin/settings/payments';
@@ -101,6 +104,8 @@ type Props = {
     /** The sentence for the write in flight on the page, or null. */
     wait: string | null;
     visit: PageVisit;
+    /** Whether the viewer may change the connection: the owner alone. */
+    owner?: boolean;
     /** Where Connect through us posts, its Continue onboarding under it: Settings' own unless a screen showing the section sends the owner back to itself. */
     onboarding?: string;
     /** Told whether a credentials form is open, as one opens or closes, for a screen that asks before text typed into it is left. */
@@ -112,7 +117,7 @@ type Control = { busy: boolean; disabled: boolean };
 
 function nothing(): void {}
 
-export function PaymentsSection({ payments, clock, inFlight, wait, visit: page, onboarding = `${PATH}/platform`, onForm }: Props) {
+export function PaymentsSection({ payments, clock, inFlight, wait, visit: page, owner = true, onboarding = `${PATH}/platform`, onForm }: Props) {
     const [open, setOpen] = useState<string | null>(null);
     const [pressed, setPressed] = useState<string | null>(null);
     const [refusal, setRefusal] = useState<string | null>(null);
@@ -166,10 +171,11 @@ export function PaymentsSection({ payments, clock, inFlight, wait, visit: page, 
                     {refusal}
                 </Notice>
             )}
+            {!owner && <HelpLine className="admin-payments-owner">{words.text('owner_only')}</HelpLine>}
             {connection === null ? (
-                <ProviderList providers={providers} held={inFlight !== null} open={open} onOpen={show} platform={platform} onPlatform={connectPlatform} form={(provider) => form(provider, false)} />
+                <ProviderList owner={owner} providers={providers} held={inFlight !== null} open={open} onOpen={show} platform={platform} onPlatform={connectPlatform} form={(provider) => form(provider, false)} />
             ) : (
-                <ConnectionView connection={connection} provider={providers.find((candidate) => candidate.slug === connection.provider)} clock={clock} control={control} visit={visit} open={open} onOpen={show} form={(provider) => form(provider, true)} refusal={refusal} onboarding={onboarding} />
+                <ConnectionView owner={owner} connection={connection} provider={providers.find((candidate) => candidate.slug === connection.provider)} clock={clock} control={control} visit={visit} open={open} onOpen={show} form={(provider) => form(provider, true)} refusal={refusal} onboarding={onboarding} />
             )}
             {wait !== null && (
                 <HelpLine className="admin-payments__wait" role="status">
@@ -182,6 +188,7 @@ export function PaymentsSection({ payments, clock, inFlight, wait, visit: page, 
 }
 
 type ListProps = {
+    owner: boolean;
     providers: PaymentProvider[];
     held: boolean;
     open: string | null;
@@ -196,7 +203,7 @@ type ListProps = {
  * before any is chosen. Each provider is an inner card inside its list item, so the list stays a
  * list, and the card is a section that adds no landmark, being named by nothing.
  */
-function ProviderList({ providers, held, open, onOpen, platform, onPlatform, form }: ListProps) {
+function ProviderList({ owner, providers, held, open, onOpen, platform, onPlatform, form }: ListProps) {
     const words = usePayments();
 
     return (
@@ -211,7 +218,7 @@ function ProviderList({ providers, held, open, onOpen, platform, onPlatform, for
                             <h3 className="admin-payments-provider__name text-body font-semibold">{provider.name}</h3>
                             <ul className="flex flex-col gap-3">
                                 {provider.modes.map((mode) => (
-                                    <ModeRow key={mode.mode} mode={mode} provider={provider} disabled={held || open === provider.slug} onOwn={() => onOpen(provider.slug)} platform={platform(provider)} onPlatform={() => onPlatform(provider)} />
+                                    <ModeRow key={mode.mode} owner={owner} mode={mode} provider={provider} disabled={held || open === provider.slug} onOwn={() => onOpen(provider.slug)} platform={platform(provider)} onPlatform={() => onPlatform(provider)} />
                                 ))}
                             </ul>
                             {form(provider)}
@@ -223,7 +230,7 @@ function ProviderList({ providers, held, open, onOpen, platform, onPlatform, for
     );
 }
 
-type ModeProps = { mode: PaymentMode; provider: PaymentProvider; disabled: boolean; onOwn: () => void; platform: Control; onPlatform: () => void };
+type ModeProps = { owner: boolean; mode: PaymentMode; provider: PaymentProvider; disabled: boolean; onOwn: () => void; platform: Control; onPlatform: () => void };
 
 /**
  * One mode of one provider: how it connects, what it costs as the prop states it with the
@@ -234,7 +241,7 @@ type ModeProps = { mode: PaymentMode; provider: PaymentProvider; disabled: boole
  * words is wider than a phone, where a button that keeps to one line would push the whole page
  * sideways: below the admin's breakpoint each is held to its row's width, its label wrapping.
  */
-function ModeRow({ mode, provider, disabled, onOwn, platform, onPlatform }: ModeProps) {
+function ModeRow({ owner, mode, provider, disabled, onOwn, platform, onPlatform }: ModeProps) {
     const words = usePayments();
     const cost = costOf(mode, provider.name, words);
     const name: PaymentsKey | undefined = MODE_NAMES[mode.mode];
@@ -253,7 +260,7 @@ function ModeRow({ mode, provider, disabled, onOwn, platform, onPlatform }: Mode
             </span>
             {!mode.offered ? (
                 <span className="admin-payments-mode__unoffered text-sm text-muted-foreground">{words.text(NOT_OFFERED)}</span>
-            ) : mode.mode === 'own' ? (
+            ) : !owner ? null : mode.mode === 'own' ? (
                 <Button wrap className="admin-payments-own" disabled={disabled} onClick={onOwn}>
                     {words.text('buttons.own', { provider: provider.name })}
                 </Button>
@@ -348,6 +355,7 @@ function CredentialForm({ provider, replacing, control, onSave, onCancel }: Form
 }
 
 type ConnectionProps = {
+    owner: boolean;
     connection: PaymentConnection;
     /** The connection's provider as the registry declares it, or nothing where this build no longer registers it. */
     provider: PaymentProvider | undefined;
@@ -374,7 +382,7 @@ type ConnectionProps = {
  * list, linking the provider's page through the same onboarding wherever this build still
  * registers the provider. The connection is one inner card, Replace's form an inner card inside it.
  */
-function ConnectionView({ connection, provider, clock, control, visit, open, onOpen, form, refusal, onboarding }: ConnectionProps) {
+function ConnectionView({ owner, connection, provider, clock, control, visit, open, onOpen, form, refusal, onboarding }: ConnectionProps) {
     const own = connection.mode === 'own';
     const words = usePayments();
     const post = (action: PaymentAction, path: string) => () => visit(action, nothing, (options) => router.post(path, {}, options));
@@ -386,17 +394,17 @@ function ConnectionView({ connection, provider, clock, control, visit, open, onO
                 <HelpLine className="admin-payments-connection__mode">{modeLine(connection.mode, words)}</HelpLine>
                 {connection.fee !== null && <FeeInForce cost={feeInForceOf(connection.fee, connection.name, words)} rateUrl={provider?.rate_url} />}
             </div>
-            <Standing connection={connection} registered={provider !== undefined} control={control('resume')} onResume={post('resume', `${onboarding}/resume`)} />
+            <Standing connection={connection} resumable={owner && provider !== undefined} control={control('resume')} onResume={post('resume', `${onboarding}/resume`)} />
             <p className="admin-payments-checked text-sm">{own ? checkedSentence(connection, clock, words) : standingSentence(connection, clock, words)}</p>
             <StoredSecrets labels={storedSecretLabels(provider, connection.stored_secrets)} />
-            {own && connection.webhook_url !== null && <WebhookUrl url={connection.webhook_url} name={connection.name} control={control('rotate')} visit={visit} refusal={refusal} />}
-            <ConnectionControls connection={connection} provider={provider} control={control} visit={visit} post={post} open={open} onOpen={onOpen} refusal={refusal} onboarding={onboarding} />
+            {owner && own && connection.webhook_url !== null && <WebhookUrl url={connection.webhook_url} name={connection.name} control={control('rotate')} visit={visit} refusal={refusal} />}
+            {owner && <ConnectionControls connection={connection} provider={provider} control={control} visit={visit} post={post} open={open} onOpen={onOpen} refusal={refusal} onboarding={onboarding} />}
             {provider !== undefined && form(provider)}
         </Card>
     );
 }
 
-type StandingProps = { connection: PaymentConnection; registered: boolean; control: Control; onResume: () => void };
+type StandingProps = { connection: PaymentConnection; resumable: boolean; control: Control; onResume: () => void };
 
 /**
  * The state's sentence with what the provider said verbatim, or, on an active row made through
@@ -406,7 +414,7 @@ type StandingProps = { connection: PaymentConnection; registered: boolean; contr
  * tell it from the sentence's ink, so it is underlined at rest. What the provider said is a
  * sentence too, so it reads in the body face at the body weight under the notice's heavier one.
  */
-function Standing({ connection, registered, control, onResume }: StandingProps) {
+function Standing({ connection, resumable, control, onResume }: StandingProps) {
     const reason = connection.information_due ? null : reasonOf(connection.requirements);
     const words = usePayments();
 
@@ -419,7 +427,7 @@ function Standing({ connection, registered, control, onResume }: StandingProps) 
             {connection.information_due && (
                 <p className="admin-payments-due text-sm">
                     <span className="admin-payments-due__sentence">{informationSentence(connection.name, words)}</span>{' '}
-                    {registered && (
+                    {resumable && (
                         <Button variant="link" className="admin-payments-due__open underline" {...control} busyLabel={words.text('buttons.opening')} onClick={onResume}>
                             {words.text('give', { provider: connection.name })}
                         </Button>

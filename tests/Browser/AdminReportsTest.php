@@ -364,7 +364,7 @@ function reportsWalkScreenOf(AwaitableWebpage|Webpage $page, int $width, int $wi
 it('gives Bookings and Revenue each a line of its own on a phone and stands the other four tiles two to a line, a six-figure revenue on one line and nothing scrolling sideways, in English and in Greek', function (SiteLanguage $language) {
     reportsWalkDesignWeek($language);
 
-    $page = Admin::signInOnPhone($this, 'luna', Admin::owner('luna'));
+    $page = Admin::signInOnPhone($this, 'luna', Admin::owner('luna'))->assertVisible(Admin::HOME);
     $page->navigate(Admin::url('luna', '/reports'))
         ->assertVisible('.admin-reports-screen')
         ->assertScript(PhoneScripts::PAGE_LANGUAGE, $language->value)

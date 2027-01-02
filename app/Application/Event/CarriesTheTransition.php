@@ -34,7 +34,7 @@ use App\Domain\Enum\HoldClass;
  *
  * The properties say readonly although every record using this is a readonly class, because a
  * readonly class may not use a trait whose properties are not: the modifier is what lets the
- * one shape be used by all eight.
+ * one shape be used by all nine.
  *
  * The hold class is on every record because the row can no longer say: settling a booking nulls
  * it, and the acknowledgement rule is decided by it. The status it came from is there because
@@ -43,7 +43,7 @@ use App\Domain\Enum\HoldClass;
  * may have moved on by the time the queue reaches it.
  *
  * A later event that carries something of its own is not obliged to use this: BookingHeld,
- * BookingConfirmed and BookingRescheduled do not. It is the shape eight records happen to share,
+ * BookingConfirmed and BookingRescheduled do not. It is the shape nine records happen to share,
  * not a declaration that every event must.
  */
 trait CarriesTheTransition

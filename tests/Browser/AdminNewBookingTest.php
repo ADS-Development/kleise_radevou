@@ -69,7 +69,7 @@ it('books two services for a customer from the page header, sees the toast, find
     $colour = LunaFixture::id('services', 'Colour');
 
     $page = Admin::signedIn($this, 'luna', Admin::owner('luna'));
-    $page->click(navLabel('bookings'))->waitForText(adminLine('admin/bookings.page.empty'));
+    $page->click(navLabel('bookings'))->waitForText(adminLine('admin/bookings.page.none'));
 
     $page->click('.admin-new-booking')
         ->waitForText(adminLine('admin/customers.wizard.add_segment'))

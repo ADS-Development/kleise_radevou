@@ -10,7 +10,9 @@
  * menu is open and a press closes it, the link past it to the page's content, the first thing the
  * keyboard reaches, the sidebar's button folding it to its icons and opening it again, and the
  * pending count on an entry said in words, a choice by :count. login is the sign-in
- * page and its form, which the console's door renders too, in English. set_password is the
+ * page and its form, which the console's door renders too, in English. forgot_password is the page
+ * that asks for a link, the sign-in page's link to it, and what it says once the form is sent.
+ * set_password is the
  * set-password link's page outside the shell: its title, also its heading, the field, the help with
  * :floor, the button and its busy words, read as the sign-in page's are: with nobody signed in, in
  * the tenant default. top_bar is the bar's controls. banners holds the support session's and the
@@ -84,6 +86,19 @@ return [
         'password' => 'Password',
         'submit' => 'Sign in',
         'submitting' => 'Signing in...',
+    ],
+    'forgot_password' => [
+        'link' => 'Forgot your password?',
+        'title' => 'Forgot your password?',
+        'lead' => 'Enter the email you sign in with. We will send you a link to set a new password.',
+        'email' => 'Email',
+        'submit' => 'Send link',
+        'submitting' => 'Sending link...',
+        'sent_title' => 'Check your email',
+        'sent' => 'If this business has an account with that email, you will receive a link to set a new password. The link works for one hour.',
+        'sent_help' => 'Nothing arrived? Look in the spam folder, or ask the owner of the business to check the email on your account.',
+        'again' => 'Send another link',
+        'back' => 'Back to sign in',
     ],
     'set_password' => [
         'title' => 'Set your password',
@@ -237,6 +252,9 @@ return [
             'password_required' => 'Enter your password.',
             'password_string' => 'Enter the password as text.',
         ],
+        'forgot_password' => [
+            'email' => 'Enter a complete email address, for example name@example.com.',
+        ],
         'set_password' => [
             'too_short' => 'Choose a password of at least :floor characters.',
             'too_long' => 'Choose a shorter password: at most :ceiling characters, fewer if it uses letters outside the Latin alphabet.',
@@ -265,7 +283,9 @@ return [
     ],
     'refusals' => [
         'sign_in' => 'That email and password do not match an account at this business.',
-        'too_many' => 'Too many sign-in attempts from this address. Please wait a minute and try again.',
+        'inactive' => 'Your account is inactive. Please talk to the manager of the business.',
+        'too_many' => 'Too many sign-in attempts. Please wait a few minutes and try again.',
+        'too_many_links' => 'Too many link requests. Please wait an hour and try again, and look for the emails already sent to you.',
         'support_link' => 'This support link is not valid.',
     ],
     'flashes' => [

@@ -481,7 +481,7 @@ function cmkAsked(): array
 it('asks every line of {0} in the language the booking was made in, Greek for a Greek booking whatever the application\'s locale, its instant ICU\'s Greek and its calendar file\'s description with it', function (string $form) {
     $message = cmkForms()[$form](cmkBooking(language: 'el'));
     $asked = cmkAsked();
-    $notGreek = array_values(array_filter($asked, fn (array $line): bool => $line[1] !== 'el'));
+    $notGreek = array_values(array_unique(array_filter($asked, fn (array $line): bool => $line[1] !== 'el'), SORT_REGULAR));
 
     expect(array_filter($asked, fn (array $line): bool => $line[1] === 'el'))->not->toBe([])
         // The bookings link's lifetime is a choice, which the translator reads in the language

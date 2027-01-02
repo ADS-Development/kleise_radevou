@@ -160,6 +160,11 @@ final class MovingTestWriter implements BookingWriter
         throw new LogicException('A move frees no slot by unblocking: it deletes the old items and inserts new ones.');
     }
 
+    public function blockItems(): void
+    {
+        throw new LogicException('A move frees no slot by unblocking: it deletes the old items and inserts new ones.');
+    }
+
     public function insertHold(NewHold $hold): InsertedHold
     {
         throw new LogicException('A move inserts no booking: the container is already there.');

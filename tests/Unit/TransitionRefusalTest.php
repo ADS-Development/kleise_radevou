@@ -25,6 +25,8 @@ it('spells every refusal as one snake-case code, with no two cases saying the sa
         'not_rejectable',
         'not_confirmed',
         'too_early',
+        'not_marked',
+        'slot_taken',
     ])
         ->and($codes)->toBe(array_values(array_unique($codes)))
         ->and(array_filter($codes, fn (string $code): bool => preg_match('/^[a-z][a-z_]*[a-z]$/D', $code) !== 1))->toBe([]);

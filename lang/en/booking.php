@@ -112,7 +112,7 @@ return [
 
     // The details step: the summary card's Continue while the hold flies, the note's label, the
     // three fields' labels, the note's count, :count the characters typed and :n the most the
-    // note holds, and what a hold refused for an address the business blocked says.
+    // note holds, the spelling offered for a mistyped address, and what a hold refused for an address the business blocked says.
     'details' => [
         'busy' => 'Holding your time...',
         'note' => 'Anything we should know?',
@@ -120,6 +120,7 @@ return [
         'email' => 'Email',
         'phone' => 'Phone (optional)',
         'count' => ':count of :n characters',
+        'suggest' => 'Did you mean :email?',
         'blocked' => 'Booking online is not available for this address. Please contact the business.',
     ],
 

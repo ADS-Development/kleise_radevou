@@ -1,7 +1,8 @@
 import { Link } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
+import { Confirm } from '@/components/ui/confirm';
 import { CHECK_CARDS, CheckCard } from '@/components/ui/check-card';
 import { CheckField } from '@/components/ui/check-field';
 import { Combobox } from '@/components/ui/combobox';
@@ -14,6 +15,7 @@ import { Section } from '@/components/ui/section';
 import { Select } from '@/components/ui/select';
 import { StatusChip } from '@/components/ui/status-chip';
 import type { TenantClock } from '@/lib/format';
+import { intoView } from '@/lib/into-view';
 import { BIO_LIMIT, canSave, type CatalogService, characters, type Form, patternLine, type StaffPattern, STATUSES, statusWord, type TenantUser, TITLE_LIMIT, userOptions } from './model';
 import { type StaffKey, type StaffWords, useStaff } from './words';
 
@@ -248,11 +250,14 @@ function Basics({ form, set, users, implicit, photo, photoLimit }: BasicsProps) 
 }
 
 type DangerProps = {
+    /** The saved name of what would be deleted, which the question says. */
+    name: string;
     implicit: boolean;
     conflict: string | null;
     deleting: boolean;
     deactivating: boolean;
-    onDelete: () => void;
+    /** Deletes, and runs what it is given once the visit has finished. */
+    onDelete: (done: () => void) => void;
     onDeactivate: () => void;
 };
 
@@ -260,14 +265,15 @@ type DangerProps = {
 const IMPLICIT_KEPT = 'refusals.implicit' satisfies StaffKey;
 
 /**
- * The Danger zone: Delete, and beside it, only once a delete earned the referenced conflict,
+ * The Danger zone: Delete, which asks first, and beside it, only once a delete earned the referenced conflict,
  * the inline warning with Deactivate them instead, which patches the status and then leaves for
  * the list. The implicit member, the one row that stands for the business, is never deleted:
  * its zone carries the sentence and no Delete, and the server refuses the request whatever the
  * page offers.
  */
-export function StaffDangerZone({ implicit, conflict, deleting, deactivating, onDelete, onDeactivate }: DangerProps) {
+export function StaffDangerZone({ implicit, name, conflict, deleting, deactivating, onDelete, onDeactivate }: DangerProps) {
     const words = useStaff();
+    const [asking, setAsking] = useState(false);
 
     if (implicit) {
         return (
@@ -280,16 +286,31 @@ export function StaffDangerZone({ implicit, conflict, deleting, deactivating, on
     return (
         <Section id="danger" title={words.text('danger.title')} wide danger>
             <div className="flex flex-col gap-3">
-                <Button destructive wrap className="admin-staff-delete self-start" busy={deleting} busyLabel={words.text('danger.deleting')} onClick={onDelete}>
+                <Button destructive wrap className="admin-staff-delete self-start" busy={deleting} busyLabel={words.text('danger.deleting')} onClick={() => setAsking(true)}>
                     {words.text('danger.delete')}
                 </Button>
-                {conflict !== null && (
-                    <Notice kind="warning" className="admin-staff-conflict">
-                        {conflict}{' '}
-                        <Button variant="link" className="admin-staff-deactivate" busy={deactivating} busyLabel={words.text('danger.deactivating')} onClick={onDeactivate}>
-                            {words.text('danger.deactivate')}
-                        </Button>
-                    </Notice>
+                <Confirm
+                    open={asking}
+                    title={words.text('danger.ask', { name })}
+                    name="admin-staff-delete-prompt"
+                    confirmLabel={words.text('danger.delete')}
+                    busyLabel={words.text('danger.deleting')}
+                    pending={words.text('danger.pending')}
+                    busy={deleting}
+                    onConfirm={() => onDelete(() => setAsking(false))}
+                    onDismiss={() => setAsking(false)}
+                >
+                    <p>{words.text('danger.warning')}</p>
+                </Confirm>
+                {conflict !== null && !asking && (
+                    <div ref={intoView}>
+                        <Notice kind="warning" className="admin-staff-conflict">
+                            {conflict}{' '}
+                            <Button variant="link" className="admin-staff-deactivate" busy={deactivating} busyLabel={words.text('danger.deactivating')} onClick={onDeactivate}>
+                                {words.text('danger.deactivate')}
+                            </Button>
+                        </Notice>
+                    </div>
                 )}
             </div>
         </Section>

@@ -45,12 +45,16 @@ final readonly class PasswordLinks
     /** How long a link works from its mint, as elapsed time. */
     public const string LIFETIME = 'PT72H';
 
+    /** How long a link a user asked for at the sign-in page works, the reader waiting for it. */
+    public const string REQUESTED_LIFETIME = 'PT1H';
+
     /**
-     * How many whole hours LIFETIME spans, as Lifetime reads an interval.
+     * How many whole hours a lifetime spans, LIFETIME unless another is named, as Lifetime reads
+     * an interval.
      */
-    public static function hours(): int
+    public static function hours(string $lifetime = self::LIFETIME): int
     {
-        return Lifetime::hours(self::LIFETIME);
+        return Lifetime::hours($lifetime);
     }
 
     public function __construct(
@@ -62,14 +66,14 @@ final readonly class PasswordLinks
 
     /**
      * Mints a new link for the user in one statement, replacing whatever link the row held, and
-     * answers the clear token for the message.
+     * answers the clear token for the message. The link lapses LIFETIME on, or the lifetime given.
      *
      * @throws UnexpectedValueException where no row holds the user's id
      */
-    public function mint(User $user): string
+    public function mint(User $user, string $lifetime = self::LIFETIME): string
     {
         $token = bin2hex(random_bytes(32));
-        $expires = $this->clock->now()->setTimezone(new DateTimeZone('UTC'))->add(new DateInterval(self::LIFETIME));
+        $expires = $this->clock->now()->setTimezone(new DateTimeZone('UTC'))->add(new DateInterval($lifetime));
         $moved = $this->connection()->update(
             'update users set password_link_hash = ?, password_link_expires_at = ?::timestamptz, updated_at = now() where id = ?',
             [self::hashOf($token), SqlText::instant($expires), $user->id],
@@ -107,6 +111,22 @@ final readonly class PasswordLinks
         $this->mail->send($tenant, $sent['user'], $sent['token']);
 
         return $sent['user'];
+    }
+
+    /**
+     * The sign-in page's own send: a link minted for the tenant's user of that address, working
+     * REQUESTED_LIFETIME, and mailed to them through the same message. An address no user of the
+     * tenant signs in with writes nothing and sends nothing, and the caller is told neither way.
+     */
+    public function request(Tenant $tenant, string $email): void
+    {
+        $user = User::query()->where('tenant_id', $tenant->id)->where('email', $email)->first();
+
+        if ($user === null) {
+            return;
+        }
+
+        $this->mail->send($tenant, $user, $this->mint($user, self::REQUESTED_LIFETIME), $user->email_verified_at === null, self::REQUESTED_LIFETIME);
     }
 
     /**

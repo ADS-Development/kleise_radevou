@@ -1,11 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { FILTER_SHAPE, NO_FILTERS } from '@/bookings/model';
-import { readMemory, writeMemory } from './session-memory';
+import { type Filters, NO_FILTERS } from '@/bookings/model';
+import { readMemory, type Shape, writeMemory } from './session-memory';
 
 /*
  * Filter memory restores field by field with a shape check, and a browser blocking site
  * data costs the memory and never the screen.
  */
+
+const STATUSES = ['awaiting_approval', 'confirmed'];
+
+const isDay = (value: unknown): value is string => typeof value === 'string' && (value === '' || /^\d{4}-\d{2}-\d{2}$/.test(value));
+
+const isId = (value: unknown): value is number | null => value === null || (typeof value === 'number' && Number.isInteger(value) && value > 0);
+
+/** A filter bar's shape, as a screen that remembers its bar hands it over. */
+const FILTER_SHAPE: Shape<Filters> = {
+    from: isDay,
+    to: isDay,
+    status: (value): value is string => value === '' || (typeof value === 'string' && STATUSES.includes(value)),
+    staff: isId,
+    service: isId,
+    search: (value): value is string => typeof value === 'string',
+};
 
 function storageOf(entries: Record<string, string>): () => Storage {
     const map = new Map(Object.entries(entries));

@@ -16,7 +16,7 @@ function chunk(code: string, fileName = 'app.js'): Output {
 
 describe('the admin build escape', () => {
     it('spells each known character as an ASCII escape that reads back as the character', () => {
-        expect(KNOWN_NON_ASCII).toEqual(['\u00a0', '\u200e', '\u2013']);
+        expect(KNOWN_NON_ASCII).toEqual(['\u00a0', '\u200e', '\u2013', '\ufffd']);
 
         for (const character of KNOWN_NON_ASCII) {
             const escaped = escapeNonAscii(`"${character}"`);

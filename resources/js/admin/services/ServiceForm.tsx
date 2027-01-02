@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
+import { Confirm } from '@/components/ui/confirm';
 import { CHECK_CARDS, CheckCard } from '@/components/ui/check-card';
 import { CheckField } from '@/components/ui/check-field';
 import { Field } from '@/components/ui/field';
@@ -13,6 +14,7 @@ import { Select } from '@/components/ui/select';
 import { StatusChip } from '@/components/ui/status-chip';
 import { formatTimeOfDay, type TenantClock } from '@/lib/format';
 import { useShell } from '@/lib/strings';
+import { intoView } from '@/lib/into-view';
 import { canSave, type Form, HORIZON_MAX_DAYS, type Member, optionsIn, PAYMENT_MODES, STATUSES, statusWord, TIMEOUTS, weekdayLabel } from './model';
 import { type ServicesKey, useServices } from './words';
 
@@ -252,34 +254,53 @@ function StaffChecklist({ staff, staged, onStage, clock }: ChecklistProps) {
 }
 
 type DangerProps = {
+    /** The saved name of what would be deleted, which the question says. */
+    name: string;
     conflict: string | null;
     deleting: boolean;
     deactivating: boolean;
-    onDelete: () => void;
+    /** Deletes, and runs what it is given once the visit has finished. */
+    onDelete: (done: () => void) => void;
     onDeactivate: () => void;
 };
 
 /**
- * The Danger zone, 3.3 and 9.2: Delete, and beside it, only once a delete earned the referenced
+ * The Danger zone, 3.3 and 9.2: Delete, which asks first, and beside it, only once a delete earned the referenced
  * conflict, the inline warning with the remedy. Deactivate it instead patches the status and
  * keeps the page.
  */
-export function DangerZone({ conflict, deleting, deactivating, onDelete, onDeactivate }: DangerProps) {
+export function DangerZone({ name, conflict, deleting, deactivating, onDelete, onDeactivate }: DangerProps) {
     const words = useServices();
+    const [asking, setAsking] = useState(false);
 
     return (
         <Section id="danger" title={words.text('danger.title')} wide danger className={ACROSS}>
             <div className="flex flex-col gap-3">
-                <Button destructive className="admin-service-delete self-start" busy={deleting} busyLabel={words.text('danger.deleting')} onClick={onDelete}>
+                <Button destructive className="admin-service-delete self-start" busy={deleting} busyLabel={words.text('danger.deleting')} onClick={() => setAsking(true)}>
                     {words.text('danger.delete')}
                 </Button>
-                {conflict !== null && (
-                    <Notice kind="warning" className="admin-service-conflict">
-                        {conflict}{' '}
-                        <Button variant="link" className="admin-service-deactivate" busy={deactivating} busyLabel={words.text('danger.deactivating')} onClick={onDeactivate}>
-                            {words.text('danger.deactivate')}
-                        </Button>
-                    </Notice>
+                <Confirm
+                    open={asking}
+                    title={words.text('danger.ask', { name })}
+                    name="admin-service-delete-prompt"
+                    confirmLabel={words.text('danger.delete')}
+                    busyLabel={words.text('danger.deleting')}
+                    pending={words.text('danger.pending')}
+                    busy={deleting}
+                    onConfirm={() => onDelete(() => setAsking(false))}
+                    onDismiss={() => setAsking(false)}
+                >
+                    <p>{words.text('danger.warning')}</p>
+                </Confirm>
+                {conflict !== null && !asking && (
+                    <div ref={intoView}>
+                        <Notice kind="warning" className="admin-service-conflict">
+                            {conflict}{' '}
+                            <Button variant="link" className="admin-service-deactivate" busy={deactivating} busyLabel={words.text('danger.deactivating')} onClick={onDeactivate}>
+                                {words.text('danger.deactivate')}
+                            </Button>
+                        </Notice>
+                    </div>
                 )}
             </div>
         </Section>

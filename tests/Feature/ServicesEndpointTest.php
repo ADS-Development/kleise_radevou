@@ -47,7 +47,7 @@ function seedAssignment(string $schema, int $serviceId, int $staffId): void
  * matched no route never passed through.
  *
  * @param  TestResponse<Response>  $response
- * @return array{int, array<string, mixed>, string|false}
+ * @return array{int, array<mixed>, string|false}
  */
 function responseFingerprint(TestResponse $response): array
 {

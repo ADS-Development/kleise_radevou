@@ -149,6 +149,12 @@ return [
             'support' => 'Support (:staff) marked :customer as a no-show',
             'support_removed' => 'Support marked :customer as a no-show',
         ],
+        'reopened' => [
+            'user' => ':staff undid how :customer\'s booking was marked',
+            'removed' => 'A former team member undid how :customer\'s booking was marked',
+            'support' => 'Support (:staff) undid how :customer\'s booking was marked',
+            'support_removed' => 'Support undid how :customer\'s booking was marked',
+        ],
         'expired' => [
             'approval' => 'The request from :customer ran out',
             'checkout' => 'The unfinished booking for :customer ran out',
@@ -220,6 +226,12 @@ return [
                 'support' => 'Support (:staff) marked an erased customer as a no-show',
                 'support_removed' => 'Support marked an erased customer as a no-show',
             ],
+            'reopened' => [
+                'user' => ':staff undid how an erased customer\'s booking was marked',
+                'removed' => 'A former team member undid how an erased customer\'s booking was marked',
+                'support' => 'Support (:staff) undid how an erased customer\'s booking was marked',
+                'support_removed' => 'Support undid how an erased customer\'s booking was marked',
+            ],
             'expired' => [
                 'approval' => 'The request from an erased customer ran out',
                 'checkout' => 'The unfinished booking for an erased customer ran out',
@@ -257,7 +269,7 @@ return [
         'confirm' => [
             'completed' => '{1} Mark :count booking as completed?|[2,*] Mark :count bookings as completed?',
             'no_show' => '{1} Mark :count booking as a no-show?|[2,*] Mark :count bookings as no-shows?',
-            'undone' => 'This cannot be undone.',
+            'undone' => 'You can undo this from the booking itself.',
             'thanks' => '{1} The customer gets the thank-you email.|[2,*] Each customer gets the thank-you email.',
             'mark_completed' => 'Mark as completed',
             'mark_no_show' => 'Mark as no-show',

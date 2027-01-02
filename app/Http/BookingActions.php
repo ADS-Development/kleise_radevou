@@ -9,6 +9,7 @@ use App\Application\Clock;
 use App\Application\Dto\BookingRecord;
 use App\Application\MarkBookingOutcome;
 use App\Application\RejectBooking;
+use App\Application\UndoBookingOutcome;
 use App\Domain\Booking\Actor;
 use App\Domain\Booking\CancellationPolicy;
 use App\Tenancy\Permission;
@@ -25,12 +26,12 @@ use App\Tenancy\Tenant;
  * second idea of the rule: approve and reject of the status and the database's verdict on the
  * hold, the window binding on both surfaces; cancel of the status rule, which is all of the
  * policy for the business; completed and no-show of the status, the first start and the Clock
- * the outcome's guard reads. Beside the guards, the viewer's permissions, which are the
+ * the outcome's guard reads; reopen, the outcome taken back, of the status alone. Beside the guards, the viewer's permissions, which are the
  * principal's, a user's role's or support's, and the staff scope, ApproverScope, which a viewer
  * without manageBookings is held to.
  *
  * The wire spells each action as the last segment of its route, in the order the footer shows
- * them: approve, reject, cancel, complete, no-show. An empty list is a viewer who can do nothing
+ * them: approve, reject, cancel, complete, no-show, reopen. An empty list is a viewer who can do nothing
  * to this booking now, and the dialog renders no action bar for it.
  */
 final readonly class BookingActions
@@ -44,6 +45,8 @@ final readonly class BookingActions
     public const string COMPLETE = 'complete';
 
     public const string NO_SHOW = 'no-show';
+
+    public const string REOPEN = 'reopen';
 
     public function __construct(
         private ApproverScope $scope,
@@ -79,6 +82,10 @@ final readonly class BookingActions
         if (MarkBookingOutcome::refusal($booking->status, $booking->startsAt(), $this->clock->now()) === null) {
             $actions[] = self::COMPLETE;
             $actions[] = self::NO_SHOW;
+        }
+
+        if (UndoBookingOutcome::refusal($booking->status) === null) {
+            $actions[] = self::REOPEN;
         }
 
         return $actions;

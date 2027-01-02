@@ -172,7 +172,7 @@ return [
                 'answer' => [
                     'In Settings, open Payments and connect a payment provider with Use your own credentials or, where it is offered, with Connect through us. Then set a service\'s Payment mode to Online.',
                     'Until a provider is connected, online services take bookings and collect payment in person. Paying on site needs no connection.',
-                    'Only owners and managers can connect or change payments. Online payments are part of every plan.',
+                    'Only an owner can connect or change payments. Online payments are part of every plan.',
                 ],
             ],
             'paying_and_refunds' => [

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applicable, distinct, NO_FILTERS, queryOf, staffShown, startOf, type Booking } from './model';
+import { distinct, NO_FILTERS, queryOf, staffShown, startOf, type Booking } from './model';
 
 /*
  * The Bookings bar's rules, and the parameters it sends, 3.2.
@@ -14,13 +14,6 @@ describe('the staff axis', () => {
 
     it('never hides a control holding a value', () => {
         expect(staffShown([], 1, 3)).toBe(true);
-    });
-
-    it('drops a remembered staff value whose control would be hidden, and keeps it where the control shows', () => {
-        const remembered = { ...NO_FILTERS, staff: 3, status: 'confirmed' };
-
-        expect(applicable(remembered, [], 1)).toEqual({ ...remembered, staff: null });
-        expect(applicable(remembered, [], 3)).toEqual(remembered);
     });
 });
 

@@ -512,7 +512,7 @@ function RowDanger({ row, onDeactivated }: { row: StaffMember; onDeactivated: ()
     const [deactivating, setDeactivating] = useState(false);
     const [conflict, setConflict] = useState<string | null>(null);
 
-    const remove = () => {
+    const remove = (done: () => void) => {
         const owned = owning((failure) => {
             if (failure.status === 409 && failure.code === REFERENCED) {
                 setConflict(failure.sentence ?? words.text(DELETE_ERROR));
@@ -532,6 +532,7 @@ function RowDanger({ row, onDeactivated }: { row: StaffMember; onDeactivated: ()
             },
             onFinish: () => {
                 setDeleting(false);
+                done();
                 owned.onFinish();
             },
         });
@@ -562,5 +563,5 @@ function RowDanger({ row, onDeactivated }: { row: StaffMember; onDeactivated: ()
         );
     };
 
-    return <StaffDangerZone implicit={row.is_implicit} conflict={conflict} deleting={deleting} deactivating={deactivating} onDelete={remove} onDeactivate={deactivate} />;
+    return <StaffDangerZone name={row.name} implicit={row.is_implicit} conflict={conflict} deleting={deleting} deactivating={deactivating} onDelete={remove} onDeactivate={deactivate} />;
 }

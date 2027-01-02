@@ -84,5 +84,5 @@ it('keeps a list of facts per segment, each a map of fields reduced as a value i
 
 it('names the actions the trail writes, one per transition that leaves a trail and the erasure and the export of the customer beside them', function () {
     expect(array_map(fn (AuditAction $action): string => $action->value, AuditAction::cases()))
-        ->toBe(['held', 'expired', 'confirmed', 'cancelled', 'released', 'approved', 'rejected', 'completed', 'no_show', 'rescheduled', 'customer_erased', 'customer_exported']);
+        ->toBe(['held', 'expired', 'confirmed', 'cancelled', 'released', 'approved', 'rejected', 'completed', 'no_show', 'reopened', 'rescheduled', 'customer_erased', 'customer_exported']);
 });

@@ -71,6 +71,7 @@ const ACTIONS: Readonly<Record<string, BookingsKey>> = {
     rejected: 'trail.actions.rejected',
     completed: 'trail.actions.completed',
     no_show: 'trail.actions.no_show',
+    reopened: 'trail.actions.reopened',
     rescheduled: 'trail.actions.rescheduled',
     customer_erased: 'trail.actions.customer_erased',
     customer_exported: 'trail.actions.customer_exported',
@@ -550,6 +551,11 @@ export function BookingDialog({ state, staffShown, clock, weekStart = 1, onClose
             {found !== null && !move.moving && (
                 <div className="@container flex flex-col gap-5">
                     <When booking={found.booking} clock={clock} />
+                    {found.blocked_phone && (
+                        <Notice kind="warning" className="admin-booking-blocked-phone">
+                            {words.text('dialog.blocked_phone')}
+                        </Notice>
+                    )}
                     <Contact booking={found.booking} note={found.note} />
                     <Items booking={found.booking} staffShown={staffShown} clock={clock} />
                     <Trail trail={found.trail} clock={clock} />

@@ -10,9 +10,9 @@ import { ADMIN_BUILD_DIR, assertAscii, escapeKnownNonAscii } from './vite.shared
  * and nothing else. The embed's build leaves this directory alone in turn, and the size gate
  * measures the embed alone: the admin has no byte budget.
  *
- * The ASCII assertion the embed's build makes covers this output too. Before it runs, the three
- * characters the calendar grid's library spells as \uXXXX in its source, which the minifier
- * writes out literally, are rewritten back to escapes in every chunk; any other non-ASCII
+ * The ASCII assertion the embed's build makes covers this output too. Before it runs, the four
+ * characters its libraries spell as \uXXXX in their source, which the minifier writes out
+ * literally, are rewritten back to escapes in every chunk; any other non-ASCII
  * character in a chunk, and any at all in a text asset, fails the build by name, so a dependency
  * bringing one in is looked at rather than escaped unread. The one binary output is the admin's
  * two font faces: the app imports them from their packages, and this build writes their files

@@ -97,6 +97,11 @@ final class HoldBookingTestWriter implements BookingWriter
         throw new LogicException('A hold blocks its items; the reap is what unblocks any.');
     }
 
+    public function blockItems(): void
+    {
+        throw new LogicException('A hold blocks its items; the reap is what unblocks any.');
+    }
+
     public function deleteItems(): void
     {
         throw new LogicException('A hold has no items to delete; it is inserting them.');

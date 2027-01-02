@@ -360,7 +360,7 @@ function RowDanger({ row }: { row: Service }) {
     const [deactivating, setDeactivating] = useState(false);
     const [conflict, setConflict] = useState<string | null>(null);
 
-    const remove = () => {
+    const remove = (done: () => void) => {
         const owned = owning((failure) => {
             if (failure.status === 409 && failure.code === REFERENCED) {
                 setConflict(failure.sentence ?? words.text(DELETE_ERROR));
@@ -380,6 +380,7 @@ function RowDanger({ row }: { row: Service }) {
             },
             onFinish: () => {
                 setDeleting(false);
+                done();
                 owned.onFinish();
             },
         });
@@ -407,5 +408,5 @@ function RowDanger({ row }: { row: Service }) {
         );
     };
 
-    return <DangerZone conflict={conflict} deleting={deleting} deactivating={deactivating} onDelete={remove} onDeactivate={deactivate} />;
+    return <DangerZone name={row.name} conflict={conflict} deleting={deleting} deactivating={deactivating} onDelete={remove} onDeactivate={deactivate} />;
 }

@@ -1060,6 +1060,21 @@
     font-size: 0.75rem;
 }
 
+/* The address offered under a mistyped one: a line that reads as a link and presses as a button. */
+.kr-booking__suggestion {
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.875rem;
+    text-align: start;
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
 /*
  * The review step's and the manage view's summary of the booking the server answered, in a
  * card; on review the stylesheet alone moves the countdown reading from the step's head to

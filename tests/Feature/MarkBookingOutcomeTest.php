@@ -3,10 +3,12 @@
 use App\Application\Clock;
 use App\Application\Event\BookingCompleted;
 use App\Application\Event\BookingNoShow;
+use App\Application\Event\BookingReopened;
 use App\Application\MarkBookingOutcome;
 use App\Domain\Audit\Actor;
 use App\Domain\Booking\TransitionRefusal;
 use App\Domain\Enum\BookingOutcome;
+use App\Domain\Enum\BookingStatus;
 use App\Infrastructure\BookingTransitionFactory;
 use App\Infrastructure\Db\BlockingItems;
 use Illuminate\Database\Events\QueryExecuted;
@@ -238,4 +240,41 @@ it('holds the privacy assertion over an outcome: no actor and no payload of the 
         ->and($trail)->not->toContain(LunaFixture::CUSTOMER_NAME)
         ->and($trail)->not->toContain(LunaFixture::CUSTOMER_EMAIL)
         ->and($trail)->not->toContain(LunaFixture::CUSTOMER_PHONE);
+});
+
+it('takes an outcome back: confirmed again, every item blocking, the trail keeping both, and the record announced', function (BookingOutcome $outcome) {
+    $uuid = outcomeConfirmed();
+    outcomeClockAt('2026-11-03 09:00:00');
+    outcomeUseCase()->mark($uuid, $outcome, Actor::user(7));
+    $seen = [];
+    Event::listen(BookingReopened::class, function (BookingReopened $event) use (&$seen): void {
+        $seen[] = [$event->from, $event->to, $event->actor->value];
+    });
+
+    app(BookingTransitionFactory::class)->undoOutcome(LunaFixture::tenant())->undo($uuid, Actor::user(8));
+    $trail = LunaFixture::trail();
+
+    expect(LunaFixture::row($uuid))->toMatchArray(['status' => 'confirmed', 'blocks' => [true]])
+        ->and($trail)->toHaveCount(4)
+        ->and($trail[3])->toMatchArray(['uuid' => $uuid, 'action' => 'reopened', 'actor' => 'user:8'])
+        ->and($trail[3]['payload'])->toBe(['status_from' => $outcome->status()->value, 'status_to' => 'confirmed'])
+        ->and($seen)->toBe([[$outcome->status(), BookingStatus::Confirmed, 'user:8']]);
+
+    outcomeUseCase()->mark($uuid, BookingOutcome::Completed, Actor::user(8));
+    expect(LunaFixture::row($uuid)['status'])->toBe('completed');
+})->with([BookingOutcome::Completed, BookingOutcome::NoShow]);
+
+it('refuses to take back an outcome a booking does not carry, and one whose time another booking has taken since', function () {
+    $undo = fn (string $uuid) => LunaFixture::refusal(fn () => app(BookingTransitionFactory::class)->undoOutcome(LunaFixture::tenant())->undo($uuid, Actor::user(7)))->reason;
+    $uuid = outcomeConfirmed();
+
+    expect($undo($uuid))->toBe(TransitionRefusal::NotMarked);
+
+    outcomeClockAt('2026-11-03 09:00:00');
+    outcomeUseCase()->mark($uuid, BookingOutcome::NoShow, Actor::user(7));
+    outcomeClockAt('2026-11-02 06:00:00');
+    outcomeConfirmed();
+
+    expect($undo($uuid))->toBe(TransitionRefusal::SlotTaken)
+        ->and(LunaFixture::row($uuid))->toMatchArray(['status' => 'no_show', 'blocks' => [false]]);
 });

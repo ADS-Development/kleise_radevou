@@ -212,6 +212,8 @@ it('creates a service with a gap, sees it in the catalog, reprices a booked one,
     expect(DB::table('tenant_luna.services')->where('name', 'Haircut')->value('price_minor'))->toBe(4000);
 
     $page->click('.admin-service-delete')
+        ->assertSee(adminLine('admin/services.danger.warning'))
+        ->click('.admin-service-delete-prompt__confirm')
         ->waitForText(adminLine('admin/services.danger.deactivate'))
         ->assertSeeIn('.admin-section--danger .admin-service-conflict', adminLine(ServiceController::REFERENCED))
         ->assertCount('.admin-toast', 0)

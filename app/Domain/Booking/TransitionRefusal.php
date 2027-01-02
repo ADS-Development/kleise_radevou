@@ -113,4 +113,13 @@ enum TransitionRefusal: string
      * appointment's start passes.
      */
     case TooEarly = 'too_early';
+
+    /** The booking is marked neither completed nor a no-show, so there is no outcome to take back. */
+    case NotMarked = 'not_marked';
+
+    /**
+     * Another booking has taken the time since this one let it go, so this one cannot occupy it
+     * again.
+     */
+    case SlotTaken = 'slot_taken';
 }
