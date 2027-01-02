@@ -42,6 +42,10 @@ return [
         'website' => 'Ιστότοπος',
         'instagram' => 'Instagram',
         'facebook' => 'Facebook',
+        'tiktok' => 'TikTok',
+        'youtube' => 'YouTube',
+        'linkedin' => 'LinkedIn',
+        'maps' => 'Βρείτε μας στο Google Maps',
         'reviews' => 'Διαβάστε τις κριτικές μας',
         'photo' => 'Φωτογραφία :n από :count',
         'map' => 'Χάρτης με την τοποθεσία μας, ανοίγει τις οδηγίες μετάβασης',
@@ -62,6 +66,19 @@ return [
         'terms' => 'Όροι χρήσης',
         'terms_title' => 'Όροι χρήσης - :business',
         'description' => 'Κλείστε ραντεβού online: :business.',
+        // The consent banner and the cookie notice of a page that measures its visits with the
+        // business's own Google Analytics, and the footer's way back to the choice.
+        'cookies' => [
+            'title' => 'Τα cookies της σελίδας',
+            'page_title' => 'Τα cookies της σελίδας - :business',
+            'label' => 'Επιλογή για τα cookies',
+            'sentence' => 'Η επιχείρηση :business θέλει να χρησιμοποιεί cookies του Google Analytics, για να μετρά τις επισκέψεις σε αυτή τη σελίδα. Αν δεν τα δεχτείτε, δεν αποθηκεύεται κανένα από αυτά.',
+            'notice' => 'Διαβάστε για τα cookies',
+            'accept' => 'Αποδοχή',
+            'reject' => 'Απόρριψη',
+            'settings' => 'Ρυθμίσεις cookies',
+            'text' => "Αυτή η σελίδα χρησιμοποιεί δύο είδη cookies.\n\nΤα απαραίτητα. Με αυτά λειτουργούν η κράτηση και οι φόρμες, και η σελίδα θυμάται την απάντησή σας για τα cookies. Δεν χρειάζονται συγκατάθεση.\n\nΤου Google Analytics, μόνο αν τα δεχτείτε. Είναι το _ga και ένα που αρχίζει από _ga_. Διαρκούν έως δύο χρόνια και δείχνουν στην επιχείρηση :business πόσοι ανοίγουν τη σελίδα και τι διαβάζουν. Τα στοιχεία αυτά τα επεξεργάζεται η Google. Δεν στέλνουμε στο Google Analytics το όνομα, το τηλέφωνο και το email που γράφετε σε μια κράτηση.\n\nΜπορείτε να αλλάξετε γνώμη όποτε θέλετε, από τις «Ρυθμίσεις cookies» στο κάτω μέρος της σελίδας κρατήσεων. Η απάντησή σας ισχύει για 180 ημέρες.",
+        ],
         'form' => [
             'title' => 'Στείλτε μας μήνυμα',
             'name' => 'Το όνομά σας',

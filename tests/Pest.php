@@ -964,6 +964,11 @@ function languageSharedValues(): array
         // letters.
         'Instagram',
         'Facebook',
+        // pages.php's business.tiktok, .youtube and .linkedin and admin/page.php's contact group:
+        // the business page's further pills and their fields, brand names as the two above.
+        'TikTok',
+        'YouTube',
+        'LinkedIn',
         // admin/shell.php's shared.channels.google: a booking's channel naming the search
         // engine, a brand name Greek writes in Latin letters.
         'Google',

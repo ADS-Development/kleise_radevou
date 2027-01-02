@@ -1,6 +1,7 @@
 {{--
-    The tenant's own terms, GET /terms: the header of the logo and the name, a link back to the
-    business page, and the text as the owner typed it. It exists only while there is a text.
+    One text on a page of its own: the tenant's terms as the owner typed them, GET /terms, and the
+    cookie notice of a page that measures its visits, GET /cookies. The header of the logo and the
+    name leads back to the business page, and the notice's link to the cookie choice at its foot.
 --}}
 <!doctype html>
 <html lang="{{ $language }}">
@@ -18,8 +19,9 @@
     </header>
     <main class="hosted-main">
         <div class="hosted-section">
-            <h1 class="hosted-terms-title">{{ __(App\Http\BusinessPage::TERMS) }}</h1>
-            <p class="hosted-terms">{{ $terms }}</p>
+            <h1 class="hosted-terms-title">{{ __($heading) }}</h1>
+            <p class="hosted-terms">{{ $text }}</p>
+            @if ($settings !== null)<p><a class="hosted-terms-link" href="{{ $settings }}">{{ __(App\Http\BusinessPage::COOKIE_SETTINGS) }}</a></p>@endif
         </div>
     </main>
 </body>

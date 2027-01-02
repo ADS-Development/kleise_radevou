@@ -141,7 +141,21 @@ final readonly class BusinessPage
 
     public const string FACEBOOK = 'pages.business.facebook';
 
+    public const string TIKTOK = 'pages.business.tiktok';
+
+    public const string YOUTUBE = 'pages.business.youtube';
+
+    public const string LINKEDIN = 'pages.business.linkedin';
+
+    /** The owner's own Google Maps link, a pill of its own where no address carries it. */
+    public const string MAPS = 'pages.business.maps';
+
     public const string REVIEWS = 'pages.business.reviews';
+
+    /** The cookie notice's title, its text with :business, and the way back to the choice. */
+    public const string COOKIES = 'pages.business.cookies.title';
+
+    public const string COOKIE_SETTINGS = 'pages.business.cookies.settings';
 
     /** A gallery photo's alternative text: :n its place and :count the gallery's count. */
     public const string PHOTO = 'pages.business.photo';
@@ -228,7 +242,7 @@ final readonly class BusinessPage
      * the words this class spells in the language given, the request's. $channel is the link tag
      * the page was opened with, which the price list's links carry on.
      *
-     * @return array{design: string, stack: list<string>, menu: list<array{label: string, href: string}>, tagline: string|null, description: string, image: string|null, offer: array{title: string, text: string|null, until: string|null}|null, prices: list<array{category: string|null, services: list<array{name: string, duration: string, price: string, href: string}>}>, reviews: list<array{text: string, name: string}>, faq: list<array{question: string, answer: string}>, form: bool, terms: bool, meta: list<array{text: string, href: string|null, open: bool|null}>, grid: list<array{photo: string, place: int|null}>, more: int|null, gallery: list<string>, about: string|null, address: list<string>, map: string|null, directions: string|null, phone: string|null, tel: string|null, email: string|null, hours: list<array{day: string, times: string, open: bool, today: bool}>, team: list<array{name: string, title: string|null, photo: string|null, initials: string}>, links: list<array{label: string, href: string}>, site: string, jsonLd: string}
+     * @return array{design: string, title: string, stack: list<string>, menu: list<array{label: string, href: string}>, tagline: string|null, description: string, image: string|null, offer: array{title: string, text: string|null, until: string|null}|null, prices: list<array{category: string|null, services: list<array{name: string, duration: string, price: string, href: string}>}>, reviews: list<array{text: string, name: string}>, faq: list<array{question: string, answer: string}>, form: bool, terms: bool, meta: list<array{text: string, href: string|null, open: bool|null}>, grid: list<array{photo: string, place: int|null}>, more: int|null, gallery: list<string>, about: string|null, address: list<string>, map: string|null, directions: string|null, phone: string|null, tel: string|null, email: string|null, hours: list<array{day: string, times: string, open: bool, today: bool}>, team: list<array{name: string, title: string|null, photo: string|null, initials: string}>, links: list<array{label: string, href: string}>, site: string, jsonLd: string}
      */
     public function for(Tenant $tenant, Settings $settings, SiteLanguage $language, ShopPage $page, ?string $channel = null): array
     {
@@ -243,8 +257,11 @@ final readonly class BusinessPage
         $mapPath = $settings->mapPath;
         $point = $address === [] || $mapPath === null ? null : self::readyPoint($settings);
         $map = $point === null ? null : $this->urls->image($slug, TenantImages::fileOf($mapPath));
+        $links = $page->shows('contact') ? $page->details : [];
+        $maps = $links['maps'] ?? null;
         $directions = match (true) {
             $address === [] => null,
+            $maps !== null => $maps,
             $point !== null => self::MAPS_DIRECTIONS.$point->spelled(),
             default => self::MAPS_SEARCH.rawurlencode(implode(', ', $address)),
         };
@@ -254,6 +271,7 @@ final readonly class BusinessPage
 
         $parts = [
             'design' => $page->design->value,
+            'title' => $page->detail('seo_title') ?? $tenant->name,
             'stack' => $page->design->stack(),
             'tagline' => $page->tagline,
             'description' => $this->description($tenant, $page, $settings->profile, $language),
@@ -277,9 +295,9 @@ final readonly class BusinessPage
             'email' => $profile->publicEmail,
             'hours' => $this->hoursTable($week, $settings, (int) $now->format('N'), $language),
             'team' => $page->shows('team') ? $this->team($members, $slug) : [],
-            'links' => $this->links($profile, $language),
+            'links' => $this->links($profile, $links, $address === [], $language),
             'site' => $this->siteName,
-            'jsonLd' => $this->jsonLd($tenant, $profile, $week, $cover, $point, $services),
+            'jsonLd' => $this->jsonLd($tenant, $profile, $links, $week, $cover, $point, $services),
         ];
 
         return ['menu' => $page->shows('menu') ? $this->menu($parts, $language) : [], ...$parts];
@@ -311,14 +329,16 @@ final readonly class BusinessPage
     }
 
     /**
-     * The head's description, which a search result and a shared link's preview print: the line
-     * under the name, else About's first words on one line, else a sentence naming the business.
+     * The head's description, which a search result and a shared link's preview print: the owner's
+     * own sentence for it, else the line under the name, else About's first words on one line, else
+     * a sentence naming the business.
      */
-    private function description(Tenant $tenant, ShopPage $page, Profile $profile, SiteLanguage $language): string
+    public function description(Tenant $tenant, ShopPage $page, Profile $profile, SiteLanguage $language): string
     {
         $about = trim(preg_replace('/\s+/u', ' ', $profile->about ?? '') ?? '');
 
         return match (true) {
+            $page->detail('seo_description') !== null => $page->detail('seo_description'),
             $page->tagline !== null => $page->tagline,
             $about === '' => $this->line(self::DESCRIPTION, $language, ['business' => $tenant->name]),
             mb_strlen($about) <= self::DESCRIPTION_MAX => $about,
@@ -592,13 +612,23 @@ final readonly class BusinessPage
         }
     }
 
-    /** @return list<array{label: string, href: string}> */
-    private function links(Profile $profile, SiteLanguage $language): array
+    /**
+     * The links' pills: the profile's, the page's own beside them, and the map's where there is no
+     * address block to carry it.
+     *
+     * @param  array<string, string>  $own  the page's links by key
+     * @return list<array{label: string, href: string}>
+     */
+    private function links(Profile $profile, array $own, bool $placeless, SiteLanguage $language): array
     {
         $links = [
             [self::WEBSITE, $profile->website],
             [self::INSTAGRAM, $profile->instagram],
             [self::FACEBOOK, $profile->facebook],
+            [self::TIKTOK, $own['tiktok'] ?? null],
+            [self::YOUTUBE, $own['youtube'] ?? null],
+            [self::LINKEDIN, $own['linkedin'] ?? null],
+            [self::MAPS, $placeless ? $own['maps'] ?? null : null],
             [self::REVIEWS, $profile->googleReviewsUrl],
         ];
 
@@ -612,10 +642,11 @@ final readonly class BusinessPage
      * One LocalBusiness, JSON-encoded so that nothing in it can close the script element: every
      * angle bracket, ampersand and quote is written as a JSON escape.
      *
+     * @param  array<string, string>  $own  the page's links by key
      * @param  array<int, list<array{0: string, 1: string}>>  $week
      * @param  list<CatalogService>  $services
      */
-    private function jsonLd(Tenant $tenant, Profile $profile, array $week, ?string $cover, ?Coordinates $point, array $services): string
+    private function jsonLd(Tenant $tenant, Profile $profile, array $own, array $week, ?string $cover, ?Coordinates $point, array $services): string
     {
         $slug = Slug::of($tenant->slug);
         $data = ['@context' => 'https://schema.org', '@type' => 'LocalBusiness', 'name' => $tenant->name, 'url' => $this->urls->hostedPage($slug)];
@@ -655,7 +686,11 @@ final readonly class BusinessPage
             $data['openingHoursSpecification'] = $hours;
         }
 
-        $sameAs = array_values(array_filter([$profile->website, $profile->instagram, $profile->facebook], fn (?string $url): bool => $url !== null));
+        if (isset($own['maps'])) {
+            $data['hasMap'] = $own['maps'];
+        }
+
+        $sameAs = array_values(array_filter([$profile->website, $profile->instagram, $profile->facebook, $own['tiktok'] ?? null, $own['youtube'] ?? null, $own['linkedin'] ?? null], fn (?string $url): bool => $url !== null));
 
         if ($sameAs !== []) {
             $data['sameAs'] = $sameAs;

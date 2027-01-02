@@ -220,7 +220,7 @@ it('carries neither the banner nor the loader on any tenant host\'s root view or
     }
 });
 
-it('includes the banner from the site\'s layout and the signup\'s frame alone, and names the consent script nowhere else', function () {
+it('includes the banner from the site\'s layout and the signup\'s frame alone, and names the consent script nowhere else but in a business page\'s own banner', function () {
     $including = [];
     $naming = [];
 
@@ -244,9 +244,10 @@ it('includes the banner from the site\'s layout and the signup\'s frame alone, a
     }
 
     sort($including);
+    sort($naming);
 
     expect($including)->toBe(['central/app.blade.php', 'site/layout.blade.php'])
-        ->and($naming)->toBe(['site/partials/consent.blade.php']);
+        ->and($naming)->toBe(['booking/consent.blade.php', 'site/partials/consent.blade.php']);
 });
 
 it('reads the consent cookie in no server code: its name is the consent script\'s alone', function () {

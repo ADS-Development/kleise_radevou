@@ -30,7 +30,31 @@ const partsOf = (on: boolean): Parts => ({ menu: on, offer: true, prices: on, te
 
 const DESIGNS: DesignChoice[] = (['classic', 'photo', 'side'] as Design[]).map((value) => ({ value, parts: partsOf(value !== 'classic'), href: `https://luna.test/?design=${value}` }));
 
-const STORED: Stored = { design: 'classic', parts: partsOf(false), tagline: null, offer_title: null, offer_text: null, offer_until: null, reviews: [], faq: [], terms: null };
+const STORED: Stored = {
+    design: 'classic',
+    parts: partsOf(false),
+    tagline: null,
+    offer_title: null,
+    offer_text: null,
+    offer_until: null,
+    reviews: [],
+    faq: [],
+    terms: null,
+    phone: null,
+    public_email: null,
+    website: null,
+    instagram: null,
+    facebook: null,
+    google_reviews_url: null,
+    tiktok: null,
+    youtube: null,
+    linkedin: null,
+    maps: null,
+    seo_title: null,
+    seo_description: null,
+    search_console: null,
+    analytics: null,
+};
 
 function type(selector: string, value: string): void {
     const input = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector);
@@ -46,6 +70,8 @@ const q = (selector: string) => document.querySelector<HTMLInputElement>(selecto
 
 const sent = () => inertia.put.mock.calls.at(-1)?.[1] as Record<string, unknown>;
 
+const WAS = { phone: null, public_email: null, website: null, instagram: null, facebook: null, google_reviews_url: null };
+
 describe('the Page look screen', () => {
     let view: Mounted;
 
@@ -58,8 +84,9 @@ describe('the Page look screen', () => {
             strings: { shell: {}, page: KEYED_PAGE },
             page: STORED,
             hosted: 'https://luna.test/',
+            described: 'Book at Luna.',
             designs: DESIGNS,
-            limits: { tagline: 140, offer_title: 80, offer_text: 300, reviews: 2, review: 500, reviewer: 60, questions: 12, question: 150, answer: 1000, terms: 20000 },
+            limits: { tagline: 140, offer_title: 80, offer_text: 300, reviews: 2, review: 500, reviewer: 60, questions: 12, question: 150, answer: 1000, terms: 20000, seo_title: 70, seo_description: 200, link: 500, maps: 2000, phone: 40 },
         };
         view = mount();
         view.render(
@@ -100,7 +127,7 @@ describe('the Page look screen', () => {
         type('#faq-0-answer', 'Yes');
         save();
 
-        expect(sent()).toEqual({ ...STORED, tagline: 'Cuts', faq: [{ question: 'Parking?', answer: 'Yes' }] });
+        expect(sent()).toEqual({ ...STORED, tagline: 'Cuts', faq: [{ question: 'Parking?', answer: 'Yes' }], was: WAS });
     });
 
     it('holds the save for half a review and for an offer with no title, saying why', () => {
@@ -115,6 +142,53 @@ describe('the Page look screen', () => {
 
         expect(q('#page-offer-title-error')?.textContent).toBe(words.text('validation.offer_title'));
         expect(q('.admin-shop-page__save')?.disabled).toBe(true);
+    });
+
+    it('sends the contact details and the Google codes as typed, and a cleared one as null', () => {
+        type('#page-instagram', 'instagram.com/luna');
+        type('#page-analytics', 'G-ABC1234567');
+        type('#page-maps', 'x');
+        type('#page-maps', ' ');
+        save();
+
+        expect(sent()).toEqual({ ...STORED, instagram: 'instagram.com/luna', analytics: 'G-ABC1234567', was: WAS });
+    });
+
+    it('shows each text as the server kept it once the save lands, but one typed in again since', () => {
+        type('#page-tiktok', 'tiktok.com/@luna');
+        type('#page-phone', '1');
+        save();
+        type('#page-phone', '12');
+        inertia.props = { ...inertia.props, page: { ...STORED, tiktok: 'https://tiktok.com/@luna', phone: '1' } };
+        act(() => {
+            const options = inertia.put.mock.calls.at(-1)?.[2] as Record<'onStart' | 'onSuccess' | 'onFinish', (value?: unknown) => void>;
+
+            options.onStart();
+            options.onSuccess({ props: {} });
+            options.onFinish({});
+        });
+
+        expect(q('#page-tiktok')?.value).toBe('https://tiktok.com/@luna');
+        expect(q('#page-phone')?.value).toBe('12');
+
+        save();
+        expect(sent()).toMatchObject({ phone: '12', was: { ...WAS, phone: '1' } });
+    });
+
+    it('samples the search result: the name and the page sentence until the owner writes their own', () => {
+        const sample = () => q('.admin-sample')?.textContent ?? '';
+
+        expect(sample()).toContain('Luna');
+        expect(sample()).toContain('Book at Luna.');
+
+        type('#page-tagline', 'Cuts and colour');
+        expect(sample()).toContain('Cuts and colour');
+
+        type('#page-seo_title', 'Hair in Athens');
+        type('#page-seo_description', 'a'.repeat(160));
+        expect(sample()).toContain('Hair in Athens');
+        expect(sample()).toContain(`${'a'.repeat(155)}...`);
+        expect(sample()).not.toContain('Cuts and colour');
     });
 
     it('offers no more rows than the page takes', () => {

@@ -19,7 +19,7 @@ import { GalleryPhotos } from '@/settings/GalleryPhotos';
 import { COVER_ERROR, COVER_HELP, COVER_PREVIEW, COVER_URL, COVER_WORDS, LOGO_ERROR, LOGO_HELP, LOGO_PREVIEW, LOGO_URL, LOGO_WORDS, slotWords } from '@/settings/images';
 import { ImageSlot } from '@/settings/ImageSlot';
 import { LinksCard } from '@/settings/LinksCard';
-import { audienceTag, type BusinessMap, firstProblem, hoursBranch, isOn, type Limits, type Links, LOCKED_SENTENCE, type Logo, problemsOf, type RosterMember, saveable, seedForm, type SettingsForm, type StoredImage, startIntervalOptions, switched, upperCurrency, type Urls, type Values, wholePatchOf } from '@/settings/model';
+import { audienceTag, type BusinessMap, firstProblem, hoursBranch, isOn, type Limits, type Links, LOCKED_SENTENCE, type Logo, problemsOf, profileRecord, type RosterMember, saveable, seedForm, type SettingsForm, type StoredImage, startIntervalOptions, switched, upperCurrency, type Urls, type Values, wholePatchOf } from '@/settings/model';
 import { OpeningHours } from '@/settings/OpeningHours';
 import { PaymentsSection } from '@/settings/PaymentsSection';
 import { ProfileFields } from '@/settings/ProfileFields';
@@ -185,7 +185,7 @@ export default function Settings() {
     // The owner's, and while the account is closing everybody's who reads the page, for its sentence.
     const danger = owns || (manages && props.close.notice !== null);
 
-    const save = (form: SettingsForm) => {
+    const save = (form: SettingsForm, opened: SettingsForm) => {
         if (!saveable(form, props.settings.granularity)) {
             return;
         }
@@ -194,7 +194,7 @@ export default function Settings() {
             'settings',
             plainly(words.text(SAVE_ERROR)),
             () => setSeed((count) => count + 1),
-            (options) => router.put(PATH, wholePatchOf(form), options),
+            (options) => router.put(PATH, { ...wholePatchOf(form), was: profileRecord((field) => opened[field]) }, options),
         );
     };
 
@@ -346,7 +346,8 @@ type EditorProps = {
     languages: LanguageChoice[];
     saving: boolean;
     wait: string | null;
-    onSave: (form: SettingsForm) => void;
+    /** The form, and the values it was opened with, which the server tells the moved fields by. */
+    onSave: (form: SettingsForm, opened: SettingsForm) => void;
     logo: (control: FieldControl) => ReactNode;
     /** The map's line under the address fields, read from the props. */
     map: BusinessMap;
@@ -370,11 +371,13 @@ function Editor({ seed, initial, settings, urls, links, limits, countries, langu
     const words = useSettings();
     const emails = useEmails();
     const [form, setForm] = useState<SettingsForm>(initial);
+    const [opened, setOpened] = useState<SettingsForm>(initial);
     const [seeded, setSeeded] = useState(seed);
     const snippet = useCopy(words.text(COPY_FAILED), true);
 
     if (seeded !== seed) {
         setSeeded(seed);
+        setOpened(initial);
         setForm(initial);
     }
 
@@ -392,7 +395,7 @@ function Editor({ seed, initial, settings, urls, links, limits, countries, langu
             className="admin-settings flex flex-col gap-4"
             onSubmit={(event) => {
                 event.preventDefault();
-                onSave(form);
+                onSave(form, opened);
             }}
         >
             <Section id="general" title={words.text('sections.general')}>

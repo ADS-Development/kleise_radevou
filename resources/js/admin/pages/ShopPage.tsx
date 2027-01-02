@@ -19,7 +19,9 @@ import type { PageStrings, SharedProps } from '@/types';
  * The Page look screen, under Settings: the business page's layout as three cards, each with a
  * small drawing of where its parts stand and a link that opens the business's own page under it
  * without saving; the parts the page shows, one checkbox each; and the texts only the page
- * carries, the line under the name, the offer, the reviews, the questions and the terms.
+ * carries, the line under the name, the offer, the reviews, the questions and the terms; the
+ * contact details and links; and what Google reads, the search result's title and sentence, the
+ * Search Console code and the owner's own Analytics id. All of it is optional.
  *
  * Save sends the whole choice at once. A change of layout moves each part still standing where
  * the old layout starts it to where the new one does, and leaves every part the owner set. A
@@ -33,6 +35,20 @@ const DESIGNS = ['classic', 'photo', 'side'] as const;
 
 const PARTS = ['menu', 'offer', 'prices', 'team', 'about', 'photos', 'reviews', 'faq', 'hours', 'contact', 'form'] as const;
 
+/** The contact fields in the screen's order: the phone and the address, then the links, the map's last. */
+const LINKS = ['website', 'instagram', 'facebook', 'google_reviews_url', 'tiktok', 'youtube', 'linkedin', 'maps'] as const;
+
+/** The optional one-line texts, which the form holds as strings and the save sends as null when blank. */
+const OPTIONAL = ['tagline', 'offer_title', 'offer_text', 'offer_until', 'terms', 'phone', 'public_email', ...LINKS, 'seo_title', 'seo_description', 'search_console', 'analytics'] as const;
+
+/** The contact fields the Settings screen writes too: a save names what each was when the screen opened. */
+const SHARED = ['phone', 'public_email', 'website', 'instagram', 'facebook', 'google_reviews_url'] as const;
+
+type Optional = (typeof OPTIONAL)[number];
+
+/** About the most of a description a search result shows, and the most its sample here does. */
+const SHOWN = 155;
+
 export type Design = (typeof DESIGNS)[number];
 
 export type Parts = Record<(typeof PARTS)[number], boolean>;
@@ -44,25 +60,22 @@ type Question = { question: string; answer: string };
 export type Stored = {
     design: Design;
     parts: Parts;
-    tagline: string | null;
-    offer_title: string | null;
-    offer_text: string | null;
-    offer_until: string | null;
     reviews: Review[];
     faq: Question[];
-    terms: string | null;
-};
+} & Record<Optional, string | null>;
 
 type Form = { [K in keyof Stored]: NonNullable<Stored[K]> };
 
 export type DesignChoice = { value: Design; parts: Parts; href: string };
 
-type Limits = Record<'tagline' | 'offer_title' | 'offer_text' | 'reviews' | 'review' | 'reviewer' | 'questions' | 'question' | 'answer' | 'terms', number>;
+type Limits = Record<'tagline' | 'offer_title' | 'offer_text' | 'reviews' | 'review' | 'reviewer' | 'questions' | 'question' | 'answer' | 'terms' | 'seo_title' | 'seo_description' | 'link' | 'maps' | 'phone', number>;
 
 type Props = SharedProps & {
     strings: SharedProps['strings'] & { page: PageStrings };
     page: Stored;
     hosted: string;
+    /** The description a search engine gets where neither it nor the line under the name is written. */
+    described: string;
     designs: DesignChoice[];
     limits: Limits;
 };
@@ -74,6 +87,28 @@ export function partsUnder(parts: Parts, from: Parts, to: Parts): Parts {
     return Object.fromEntries(PARTS.map((part) => [part, parts[part] === from[part] ? to[part] : parts[part]])) as Parts;
 }
 
+/** The page as the form holds it: an unwritten text as an empty string. */
+function formOf(page: Stored): Form {
+    return { ...page, ...(Object.fromEntries(OPTIONAL.map((key) => [key, page[key] ?? ''])) as Record<Optional, string>) };
+}
+
+/** The form after a save: each text as the server kept it, but one typed in again since it was sent. */
+function landed(held: Form, sent: Form, page: Stored): Form {
+    const kept = formOf(page);
+
+    return { ...held, ...(Object.fromEntries(OPTIONAL.map((key) => [key, held[key] === sent[key] ? kept[key] : held[key]])) as Record<Optional, string>) };
+}
+
+/** A text as typed, trimmed, or null while it is blank. */
+function written(value: string): string | null {
+    return value.trim() === '' ? null : value.trim();
+}
+
+/** A description cut about where a search result cuts it. */
+function shortened(value: string): string {
+    return value.length > SHOWN ? `${value.slice(0, SHOWN).trimEnd()}...` : value;
+}
+
 /** Whether exactly one of a row's two halves is written. */
 function half(one: string, other: string): boolean {
     return (one.trim() === '') !== (other.trim() === '');
@@ -81,15 +116,9 @@ function half(one: string, other: string): boolean {
 
 /** The body the save sends: blank texts as null and the wholly empty rows left out. */
 export function bodyOf(form: Form) {
-    const text = (value: string) => (value.trim() === '' ? null : value);
-
     return {
         ...form,
-        tagline: text(form.tagline),
-        offer_title: text(form.offer_title),
-        offer_text: text(form.offer_text),
-        offer_until: text(form.offer_until),
-        terms: text(form.terms),
+        ...(Object.fromEntries(OPTIONAL.map((key) => [key, form[key].trim() === '' ? null : form[key]])) as Record<Optional, string | null>),
         reviews: form.reviews.filter((review) => review.text.trim() !== '' || review.name.trim() !== ''),
         faq: form.faq.filter((item) => item.question.trim() !== '' || item.answer.trim() !== ''),
     };
@@ -136,14 +165,17 @@ export default function ShopPage() {
     const words: PageWords = stringsOf<PageStrings>(props.strings.page, shell.language);
     const { page, designs, limits } = props;
     const write = useOneWrite<'save'>({ save: words.text('save.wait') });
-    const [form, setForm] = useState<Form>({
-        ...page,
-        tagline: page.tagline ?? '',
-        offer_title: page.offer_title ?? '',
-        offer_text: page.offer_text ?? '',
-        offer_until: page.offer_until ?? '',
-        terms: page.terms ?? '',
-    });
+    const [form, setForm] = useState<Form>(() => formOf(page));
+    // The page the fields were last seeded from, the saves landed, and the form the last one sent.
+    const [opened, setOpened] = useState(page);
+    const [saves, setSaves] = useState({ landed: 0, seeded: 0 });
+    const [sent, setSent] = useState(form);
+
+    if (saves.landed !== saves.seeded) {
+        setSaves({ ...saves, seeded: saves.landed });
+        setOpened(page);
+        setForm(landed(form, sent, page));
+    }
     const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm({ ...form, [key]: value });
 
     const untitled = form.offer_title.trim() === '' && (form.offer_text.trim() !== '' || form.offer_until !== '') ? words.text('validation.offer_title') : null;
@@ -159,11 +191,12 @@ export default function ShopPage() {
 
     const save = () => {
         if (problem === null) {
+            setSent(form);
             write.visit(
                 'save',
                 (failure) => failure.sentence ?? words.text('save.error'),
-                () => undefined,
-                (options) => router.put(PATH, bodyOf(form), options),
+                () => setSaves((held) => ({ ...held, landed: held.landed + 1 })),
+                (options) => router.put(PATH, { ...bodyOf(form), was: Object.fromEntries(SHARED.map((key) => [key, opened[key]])) }, options),
             );
         }
     };
@@ -232,6 +265,21 @@ export default function ShopPage() {
                     </Field>
                 </Section>
 
+                <Section id="contact" title={words.text('contact.title')}>
+                    <HelpLine className="@xl:col-span-2">{words.text('contact.help')}</HelpLine>
+                    <Field id="page-phone" label={words.text('contact.phone')}>
+                        {(control) => <TextInput {...control} type="tel" value={form.phone} maxLength={limits.phone} autoComplete="off" onChange={(event) => set('phone', event.target.value)} />}
+                    </Field>
+                    <Field id="page-public_email" label={words.text('contact.public_email')}>
+                        {(control) => <TextInput {...control} inputMode="email" value={form.public_email} maxLength={255} autoComplete="off" onChange={(event) => set('public_email', event.target.value)} />}
+                    </Field>
+                    {LINKS.map((link) => (
+                        <Field key={link} id={`page-${link}`} label={words.text(`contact.${link}`)} help={link === 'maps' ? words.text('contact.maps_help') : undefined}>
+                            {(control) => <TextInput {...control} inputMode="url" placeholder="https://" value={form[link]} maxLength={link === 'maps' ? limits.maps : limits.link} autoComplete="off" onChange={(event) => set(link, event.target.value)} />}
+                        </Field>
+                    ))}
+                </Section>
+
                 <Section id="offer" title={words.text('offer.title')}>
                     <Field id="page-offer-title" label={words.text('offer.name')} error={untitled}>
                         {(control) => <TextInput {...control} value={form.offer_title} maxLength={limits.offer_title} autoComplete="off" onChange={(event) => set('offer_title', event.target.value)} />}
@@ -290,6 +338,31 @@ export default function ShopPage() {
                             </>
                         )}
                     </Rows>
+                </Section>
+
+                <Section id="google" title={words.text('google.title')} wide>
+                    <HelpLine>{words.text('google.help')}</HelpLine>
+                    <Field id="page-seo_title" label={words.text('google.seo_title')} help={words.text('google.seo_title_help')}>
+                        {(control) => <TextInput {...control} value={form.seo_title} maxLength={limits.seo_title} autoComplete="off" onChange={(event) => set('seo_title', event.target.value)} />}
+                    </Field>
+                    <Field id="page-seo_description" label={words.text('google.seo_description')} help={words.text('google.seo_description_help')}>
+                        {(control) => <Textarea {...control} rows={2} value={form.seo_description} maxLength={limits.seo_description} onChange={(event) => set('seo_description', event.target.value)} />}
+                    </Field>
+                    <figure className="admin-sample flex flex-col gap-1 rounded-inner border border-border bg-card p-4">
+                        <figcaption className="text-label font-medium text-muted-foreground">{words.text('google.sample')}</figcaption>
+                        <span className="truncate text-body-sm">{props.hosted}</span>
+                        <span className="text-body font-semibold break-words">{written(form.seo_title) ?? props.tenant.name}</span>
+                        <span className="text-body-sm break-words text-muted-foreground">{shortened(written(form.seo_description) ?? written(form.tagline) ?? props.described)}</span>
+                    </figure>
+                    <Field id="page-search_console" label={words.text('google.search_console')} help={words.text('google.search_console_help')}>
+                        {(control) => <TextInput {...control} value={form.search_console} maxLength={300} autoComplete="off" spellCheck={false} onChange={(event) => set('search_console', event.target.value)} />}
+                    </Field>
+                </Section>
+
+                <Section id="analytics" title={words.text('analytics.title')} wide>
+                    <Field id="page-analytics" label={words.text('analytics.label')} help={words.text('analytics.help')}>
+                        {(control) => <TextInput {...control} value={form.analytics} placeholder="G-" maxLength={40} autoComplete="off" spellCheck={false} onChange={(event) => set('analytics', event.target.value)} />}
+                    </Field>
                 </Section>
 
                 <Section id="terms" title={words.text('terms.title')} wide>

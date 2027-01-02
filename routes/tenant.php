@@ -66,6 +66,7 @@ use App\Http\Controllers\MyBookingsController;
 use App\Http\Controllers\PayController;
 use App\Http\Controllers\PayLinkController;
 use App\Http\Controllers\ProbeController;
+use App\Http\Controllers\ShopCookiesController;
 use App\Http\Controllers\ShopMessageController;
 use App\Http\Controllers\ShopTermsController;
 use App\Http\Controllers\TenantImageController;
@@ -144,11 +145,13 @@ TenantPages::register(function (): void {
     Route::get('/', HostedPageController::class)->middleware(PublicRoute::NAME)->name('hosted');
 });
 
-// The business page's own two: the tenant's terms, a page that exists while it wrote some, and the
+// The business page's own three: the tenant's terms, a page that exists while it wrote some, the
+// cookie notice, a page that exists while the business page measures its visits, and the
 // contact form's post, answered while the form is on, under a limit of its own; public like the
 // page.
 TenantPages::register(function (): void {
     Route::get(BookingPage::TERMS_PATH, ShopTermsController::class)->middleware(PublicRoute::NAME)->name('terms');
+    Route::get(BookingPage::COOKIES_PATH, ShopCookiesController::class)->middleware(PublicRoute::NAME)->name('cookies');
     Route::post(BookingPage::MESSAGE_PATH, ShopMessageController::class)->middleware(['throttle:shop-message', PublicRoute::NAME])->name('message');
 });
 

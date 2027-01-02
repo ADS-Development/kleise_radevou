@@ -551,7 +551,7 @@ describe('General\'s default language', () => {
         pick('#settings-language', 'en');
         press(document.querySelector('.admin-settings-save'));
         const [, body] = lastVisit(inertia.put);
-        expect(body).toEqual({ ...wholeBody(), language: 'en', ...BLANK_PROFILE });
+        expect(body).toEqual({ ...wholeBody(), language: 'en', ...BLANK_PROFILE, was: BLANK_PROFILE });
     });
 });
 
@@ -623,7 +623,7 @@ describe('Booking page', () => {
 
         press(document.querySelector('.admin-settings-save'));
         const [, body] = lastVisit(inertia.put);
-        expect(body).toEqual({ ...wholeBody(), theme: 'blue', ...BLANK_PROFILE });
+        expect(body).toEqual({ ...wholeBody(), theme: 'blue', ...BLANK_PROFILE, was: BLANK_PROFILE });
         expect(body).not.toHaveProperty('brand_accent');
     });
 
@@ -664,7 +664,7 @@ describe('Booking page', () => {
 
         press(document.querySelector('.admin-settings-save'));
         const [, body] = lastVisit(inertia.put);
-        expect(body).toEqual({ ...wholeBody(), theme: 'blue', ...BLANK_PROFILE });
+        expect(body).toEqual({ ...wholeBody(), theme: 'blue', ...BLANK_PROFILE, was: BLANK_PROFILE });
     });
 
     it('leaves an arrow, Home or End pressed with Alt, Ctrl or Cmd held to the browser, the theme and the focus where they were', () => {
@@ -896,7 +896,7 @@ describe('Booking page profile', () => {
         press(document.querySelector('.admin-settings-save'));
 
         const [, body, visit] = lastVisit(inertia.put);
-        expect(body).toEqual({ ...wholeBody(), ...BLANK_PROFILE, about: 'A small studio by the sea.', website: 'https://luna.example', country: 'CY', important_info: 'Please arrive five minutes early.' });
+        expect(body).toEqual({ ...wholeBody(), ...BLANK_PROFILE, about: 'A small studio by the sea.', website: 'https://luna.example', country: 'CY', important_info: 'Please arrive five minutes early.', was: BLANK_PROFILE });
         start(visit);
         land(visit, propsWith({ values: { ...VALUES, about: 'Saved about.', website: 'https://luna.example', country: 'CY', important_info: null } }));
         expect(value('#settings-about')).toBe('Saved about.');
@@ -1235,7 +1235,7 @@ describe('Save', () => {
 
         const [url, body, visit] = lastVisit(inertia.put);
         expect(url).toBe('/admin/settings');
-        expect(body).toEqual({ currency: 'USD', theme: 'rose', language: 'en', checkout_ttl_min: 15, approval_ttl_hours: 48, payment_ttl_hours: 24, reminder_lead_hours: 0, start_interval_min: 15, emails_off: ['mystery_key', 'reminder'], ...BLANK_PROFILE });
+        expect(body).toEqual({ currency: 'USD', theme: 'rose', language: 'en', checkout_ttl_min: 15, approval_ttl_hours: 48, payment_ttl_hours: 24, reminder_lead_hours: 0, start_interval_min: 15, emails_off: ['mystery_key', 'reminder'], ...BLANK_PROFILE, was: BLANK_PROFILE });
         expect(Object.values(body)).not.toContain(null);
         expect(body).not.toHaveProperty('rules');
         start(visit);
@@ -1264,7 +1264,7 @@ describe('Save', () => {
 
         const [url, body, visit] = lastVisit(inertia.put);
         expect(url).toBe('/admin/settings');
-        expect(body).toEqual({ currency: 'EUR', theme: 'violet', language: 'en', checkout_ttl_min: 15, approval_ttl_hours: 48, payment_ttl_hours: 24, reminder_lead_hours: 24, start_interval_min: 30, emails_off: ['mystery_key'], ...BLANK_PROFILE });
+        expect(body).toEqual({ currency: 'EUR', theme: 'violet', language: 'en', checkout_ttl_min: 15, approval_ttl_hours: 48, payment_ttl_hours: 24, reminder_lead_hours: 24, start_interval_min: 30, emails_off: ['mystery_key'], ...BLANK_PROFILE, was: BLANK_PROFILE });
         start(visit);
         land(visit, propsWith({ values: { ...VALUES, start_interval_min: 60 } }));
         expect(value('#settings-start-interval')).toBe('60');

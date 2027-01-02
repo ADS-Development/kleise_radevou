@@ -76,12 +76,14 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $tenant->name }}</title>
+    <title>{{ $business['title'] ?? $tenant->name }}</title>
     @includeWhen($business !== null, 'booking.share')
     @include('booking.style')
 @if ($business === null)
     <meta name="robots" content="noindex">
 @else
+    @if ($searchConsole !== null)<meta name="google-site-verification" content="{{ $searchConsole }}">@endif
+
     @include('booking.design')
     <script type="application/ld+json">{!! $business['jsonLd'] !!}</script>
 @endif
@@ -115,9 +117,11 @@
         <span>{{ $tenant->name }}</span>
         @if ($myBookings !== null)<a href="{{ $myBookings }}">{{ __(BusinessPage::MY_BOOKINGS) }}</a>@endif
         @if ($business['terms'])<a href="{{ $termsHref }}">{{ __(BusinessPage::TERMS) }}</a>@endif
+        @if ($consent !== null)<a id="cookies" class="site-consent-settings" href="{{ $consent->notice }}">{{ $consent->settings }}</a>@endif
         <span class="hosted-by">{{ __(BusinessPage::BOOKING_BY, ['name' => $business['site']]) }}</span>
     </footer>
     <nav class="hosted-bar"><a href="#book">{{ __(BusinessPage::BOOK_NOW) }}</a></nav>
+    @includeWhen($consent !== null, 'booking.consent')
 @endif
 </body>
 </html>

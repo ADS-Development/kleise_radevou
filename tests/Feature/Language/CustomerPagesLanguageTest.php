@@ -362,7 +362,7 @@ function cplFullProfile(): void
         'page' => json_encode([
             'parts' => ['menu' => true, 'prices' => true, 'form' => true],
             'offer_title' => '-20%', 'offer_until' => '2026-11-30',
-            'reviews' => [['text' => '5/5', 'name' => 'Ada']], 'faq' => [['question' => 'Wi-Fi?', 'answer' => 'Wi-Fi.']], 'terms' => '24h.',
+            'reviews' => [['text' => '5/5', 'name' => 'Ada']], 'faq' => [['question' => 'Wi-Fi?', 'answer' => 'Wi-Fi.']], 'terms' => '24h.', 'analytics' => 'G-ABC1234567',
         ]),
     ]);
 }
@@ -425,12 +425,13 @@ it('walks the business page in Greek by the keys of pages.php: every business ke
         $shown = [...$shown, ...$walk['greek']];
     }
 
-    // The photo layout's own button, the terms' page, and the form's refusal and its two flashes.
+    // The photo layout's own button, the terms' page, the cookie notice, and the form's refusal and its two flashes.
     $greek = fn (string $path): string => tenantUrl('luna', ($greekDefault ? '' : '/el').$path);
     $form = ['name' => 'Ada', 'contact' => '-', 'message' => 'x'];
     $others = [
         fn (): TestResponse => $this->get($address.'?design=photo'),
         fn (): TestResponse => $this->get($greek('/terms')),
+        fn (): TestResponse => $this->get($greek('/cookies')),
         fn (): TestResponse => $this->followingRedirects()->post($greek('/message')),
         fn (): TestResponse => $this->followingRedirects()->post($greek('/message'), [...$form, 'name' => str_repeat('x', 201)]),
         fn (): TestResponse => $this->followingRedirects()->post($greek('/message'), [...$form, ShopMessageRequest::TRAP => 'x']),
@@ -447,8 +448,9 @@ it('walks the business page in Greek by the keys of pages.php: every business ke
     }
 
     $business = array_map(fn (string $key): string => 'business.'.$key, array_keys(Arr::dot((array) __('pages.business', [], 'en'))));
-    // Two brand names spelled alike in both, and the head's sentence, which ShopPageTest reads.
-    $shared = ['business.instagram', 'business.facebook', 'business.description'];
+    // The brand names spelled alike in both; and, read by ShopPageTest, the head's sentence, the
+    // map's pill, which a page with an address has not, and the cookie notice's lines.
+    $shared = ['business.instagram', 'business.facebook', 'business.tiktok', 'business.youtube', 'business.linkedin', 'business.maps', 'business.cookies.text', 'business.description'];
 
     expect(array_values(array_diff([...$business, 'noscript'], $shared, $shown)))->toBe([])
         ->and(array_values(array_diff($shown, [...$business, 'noscript'])))->toBe([])

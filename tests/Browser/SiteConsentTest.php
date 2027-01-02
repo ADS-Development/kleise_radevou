@@ -1,5 +1,6 @@
 <?php
 
+use App\Tenancy\PageDesign;
 use App\Tenancy\TenantUrls;
 use Database\Seeders\DemoTenantsSeeder;
 use Tests\Browser\Support\Admin;
@@ -7,7 +8,8 @@ use Tests\Browser\Support\Admin;
 /*
  * The consent banner in a real browser: nothing of the analytics tag loads before consent,
  * Accept loads it, Reject keeps it off, and no tenant host ever loads it or shows the banner,
- * the same browser having accepted on the central host.
+ * the same browser having accepted on the central host, but for a business page whose owner saved
+ * an id of their own, which asks for itself.
  *
  * The tag's address is pointed at the central host, under a path no route holds, so the request
  * Accept makes is answered by this application, the site's 404, and no test reaches Google; a
@@ -136,6 +138,30 @@ it('asks before anything loads, keeps the tag off after Reject, loads it after A
             ->assertScript(SITE_CONSENT_LOCAL);
     }
 });
+
+it('asks on a business page whose owner saved an id of their own, in every layout, and runs that id alone after Accept', function (PageDesign $design) {
+    $own = 'G-SHOP1234';
+    settingsOf('luna')->update(['page_design' => $design->value, 'page' => json_encode(['analytics' => $own])]);
+
+    $page = $this->visit(hostedPage('luna'))
+        ->assertVisible('.site-consent')
+        ->assertScript(siteConsentRequests(), 0)
+        ->assertScript('window.dataLayer === undefined')
+        ->click('[data-consent-choice="denied"]')
+        ->assertMissing('.site-consent')
+        ->refresh()
+        ->assertMissing('.site-consent')
+        ->assertScript(siteConsentRequests(), 0)
+        ->assertNoJavaScriptErrors();
+
+    $page->click('.site-consent-settings')
+        ->assertVisible('.site-consent')
+        ->click('[data-consent-choice="granted"]')
+        ->assertMissing('.site-consent')
+        ->assertScript(siteConsentRequested())
+        ->assertScript("Array.from(document.scripts).filter((script) => script.src.startsWith('".siteConsentScript()."')).map((script) => new URL(script.src).searchParams.get('id')).join()", $own)
+        ->assertNoJavaScriptErrors();
+})->with(PageDesign::cases());
 
 it('reloads on Reject where the tag had run, expiring its _ga cookies, and asks nothing more', function () {
     $page = $this->visit(app(TenantUrls::class)->central('/'))
