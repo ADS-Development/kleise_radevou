@@ -20,7 +20,7 @@ return [
     ],
     'off' => [
         'title' => 'Own domain',
-        'what' => 'Connecting your own domain is an extra that costs :amount a month.',
+        'what' => 'Connecting your own domain is an extra that costs :amount a month + VAT.',
         'next' => 'To switch it on, write to us from Help.',
         'stopped' => 'The own domain extra is off, so :host leads to :address.',
         'inactive' => 'Your subscription is not active, so :host leads to :address.',
@@ -31,7 +31,7 @@ return [
     ],
     'form' => [
         'title' => 'Connect your domain',
-        'price' => 'The own domain extra costs :amount a month.',
+        'price' => 'The own domain extra costs :amount a month + VAT.',
         'label' => 'Your domain',
         'help' => 'For example mybusiness.com. Your page will open at www.mybusiness.com.',
         'site' => 'Is there another website on this domain already? Write a different name in front, for example book.mybusiness.com, so that the site stays as it is.',

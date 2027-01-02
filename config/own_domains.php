@@ -16,7 +16,7 @@ return [
 
     'provider' => env('OWN_DOMAINS_PROVIDER', ''),
 
-    // What the add-on costs a month, in minor units, as the Own domain screen shows it. It must agree
+    // What the add-on costs a month ex VAT, in minor units, as the Own domain screen shows it. It must agree
     // with what is charged, which nothing here can check.
     'price' => ['amount' => 2500, 'currency' => 'EUR'],
 

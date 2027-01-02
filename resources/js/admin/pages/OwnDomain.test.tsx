@@ -62,7 +62,7 @@ describe('the Own domain screen', () => {
 
     it('says what the add-on is where it is off, and offers no field', () => {
         open({ bought: false });
-        expect(text()).toMatch(/costs \S*25\S* a month/);
+        expect(text()).toMatch(/costs \S*25\S* a month \+ VAT/);
         expect(document.querySelector('input')).toBeNull();
     });
 
