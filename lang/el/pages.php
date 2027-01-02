@@ -49,6 +49,12 @@ return [
         'reviews' => 'Διαβάστε τις κριτικές μας',
         'photo' => 'Φωτογραφία :n από :count',
         'map' => 'Χάρτης με την τοποθεσία μας, ανοίγει τις οδηγίες μετάβασης',
+        // The share button, what it says once the link is copied, and what stands before the link
+        // where the browser cannot copy it; and the button on a row of the price list.
+        'share' => 'Κοινοποίηση',
+        'share_copied' => 'Ο σύνδεσμος αντιγράφηκε.',
+        'share_by_hand' => 'Αντιγράψτε τον σύνδεσμο:',
+        'book_service' => 'Κράτηση',
         // What the owner may add to the page: the menu's name and its short links, the call button, the price list, an offer's last day, :day spelled in full, the
         // customers' words, the questions, the terms with their page's title, the description a
         // search engine shows where the owner wrote none, and the contact form with its refusals.

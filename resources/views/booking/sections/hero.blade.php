@@ -6,6 +6,7 @@
         <h1>{{ $tenant->name }}</h1>
         @if ($business['tagline'] !== null)<p class="hosted-tagline">{{ $business['tagline'] }}</p>@endif
         @include('booking.sections.meta')
+        @include('booking.sections.sharing')
         <div class="hosted-hero-acts"><a href="#book">{{ __(BusinessPage::BOOK_NOW) }}</a>@if ($business['tel'] !== null)<a href="{{ $business['tel'] }}">{{ __(BusinessPage::CALL) }}</a>@endif</div>
     </div>
 </section>

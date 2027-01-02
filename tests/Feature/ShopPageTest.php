@@ -42,7 +42,7 @@ beforeEach(function () {
 /** @param  array<string, mixed>  $stored */
 function shopPageIs(PageDesign $design, array $stored = []): void
 {
-    settingsOf('luna')->update(['page_design' => $design->value, 'page' => json_encode($stored)]);
+    settingsOf('luna')->update(['page_design' => $design->value, 'page' => json_encode((object) $stored)]);
 }
 
 /**
@@ -237,7 +237,7 @@ it('refuses a body it cannot keep with the field\'s sentence and writes nothing'
     expect(settingsOf('luna')->value('page'))->toBe('{}');
 })->with([
     'an unknown layout' => [['design' => 'neon'], 'design'],
-    'a part missing' => [['parts' => ['menu' => true]], 'parts.offer'],
+    'a part missing' => [['parts' => ['menu' => true]], 'parts.share'],
     'an offer with a day and no title' => [['offer_until' => '2027-01-31'], 'offer_title'],
     'a day that is none' => [['offer_title' => 'x', 'offer_until' => '2027-02-31'], 'offer_until'],
     'half a review' => [['reviews' => [['text' => 'Great', 'name' => '']]], 'reviews.0.name'],
@@ -365,4 +365,45 @@ it('writes a contact field only where the save moved it, so neither screen undoe
     ];
     $this->actingAs(User::query()->where('email', 'owner@luna.example')->sole())->put(tenantUrl('luna', '/admin/settings'), $body)->assertSessionHasNoErrors();
     expect(settingsOf('luna')->value('phone'))->toBe('2')->and(settingsOf('luna')->value('about'))->toBe('New');
+});
+
+it('offers the page\'s own address to share in every layout, whatever link it was opened by, and neither the button nor its script with the part off', function (PageDesign $design) {
+    shopPageIs($design);
+    $xpath = shopXPath($this, '/el?ch=instagram&design='.$design->value);
+
+    expect($xpath->query('//button[@class="hosted-share"][@hidden]'))->toHaveCount(1)
+        ->and(shopAttributes($xpath, '//link[@rel="canonical"]/@href'))->toBe([tenantUrl('luna', '/el')])
+        ->and(shopAttributes($xpath, '//button/@data-copied | //button/@data-by-hand'))->toBe([__('pages.business.share_copied', [], 'el'), __('pages.business.share_by_hand', [], 'el')]);
+
+    shopPageIs($design, ['parts' => ['share' => false]]);
+    expect(shopXPath($this)->query('//*[contains(@class, "hosted-shar")]'))->toHaveCount(0);
+})->with(PageDesign::cases());
+
+it('draws a button on each row of the price list inside the row\'s one link, and none with the part off', function () {
+    shopPageIs(PageDesign::Photo);
+    $xpath = shopXPath($this, '/en');
+    $rows = $xpath->query('//section[@id="prices"]//a');
+
+    expect($rows === false ? 0 : $rows->length)->toBeGreaterThan(0)
+        ->and($xpath->query('//section[@id="prices"]//a/span[@class="hosted-price-book"][.="Book"]'))->toHaveCount($rows === false ? 0 : $rows->length);
+
+    shopPageIs(PageDesign::Photo, ['parts' => ['buttons' => false]]);
+    expect(shopXPath($this)->query('//*[@class="hosted-price-book"]'))->toHaveCount(0);
+});
+
+it('folds the hours and adds a way to the booking on a side card that stays, and draws the plain card with the part off', function () {
+    shopPageIs(PageDesign::Side);
+    $xpath = shopXPath($this, '/en');
+
+    expect($xpath->query('//aside[@data-stays]//details[@class="hosted-card-week"]/ul/li'))->toHaveCount(7)
+        ->and($xpath->query('//aside//details/summary/span[contains(@class, "hosted-status")]'))->toHaveCount(1)
+        ->and(shopAttributes($xpath, '//a[@class="hosted-card-book"]/@href'))->toBe(['#book']);
+
+    shopPageIs(PageDesign::Side, ['parts' => ['hours' => false]]);
+    expect(shopXPath($this)->query('//aside//details'))->toHaveCount(0);
+
+    shopPageIs(PageDesign::Side, ['parts' => ['card' => false]]);
+    $off = shopXPath($this);
+    expect($off->query('//aside[@data-stays] | //aside//details | //a[@class="hosted-card-book"]'))->toHaveCount(0)
+        ->and($off->query('//aside//ul[@class="hosted-hours"]'))->toHaveCount(1);
 });
