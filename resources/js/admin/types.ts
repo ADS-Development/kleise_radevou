@@ -85,7 +85,7 @@ export type ShellStrings = {
     };
     boundary: { notice: string; rest: string };
     not_found: { title: string; sentence: string };
-    toaster: { dismiss: string; fallback: string; not_done: string; offline: string };
+    toaster: { dismiss: string; fallback: string; not_done: string; offline: string; signed_out: string; sign_in: string };
     copy: { copied: string; failed: string; booking_link: string; link: string };
     kit: {
         statuses: {

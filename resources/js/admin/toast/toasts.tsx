@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useR
 import { Alert, Cross } from '@/components/glyphs';
 import { Button } from '@/components/ui/button';
 import { FORCED_EDGE } from '@/components/ui/input';
+import { SIGNED_OUT_SENTENCE } from '@/lib/sentence';
 import { useShell } from '@/lib/strings';
 import { headlineOf } from '../../headline';
 import type { Flash } from '../types';
@@ -13,7 +14,8 @@ import type { Flash } from '../types';
  *
  * The API is one hook: useToasts().push(kind, message) from anywhere under the provider, and
  * dismiss(id). A kind the admin does not recognise is shown as given and clears like any other
- * non-error; the message is always shown verbatim. The toaster's own word, Dismiss, is the shell's,
+ * non-error; the message is always shown verbatim. An error said twice is shown once, the newer in
+ * the older's place, so a press repeated does not pile the same words up. The toaster's own word, Dismiss, is the shell's,
  * in the page's language on every host.
  */
 
@@ -21,6 +23,9 @@ export const AUTO_CLEAR_MS = 5000;
 
 /** The toast's dismiss control, a key of the shell's section. */
 export const DISMISS = 'toaster.dismiss';
+
+/** Where the toast of a session that ended leads, on a tab of its own so the page behind keeps what was typed. */
+const SIGN_IN_URL = '/admin/login';
 
 type Toast = { id: number; kind: string; message: string };
 
@@ -52,7 +57,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         (kind: string, message: string) => {
             const id = next.current++;
 
-            setToasts((current) => [...current, { id, kind, message }]);
+            setToasts((current) => [...current.filter((toast) => kind !== 'error' || toast.kind !== 'error' || toast.message !== message), { id, kind, message }]);
 
             if (kind !== 'error') {
                 timers.current.set(
@@ -138,7 +143,14 @@ function Toaster({ toasts, dismiss }: { toasts: Toast[]; dismiss: (id: number) =
                     className={`admin-toast pointer-events-auto flex items-center gap-2 rounded-inner bg-foreground py-2 pr-2 pl-4 text-body-sm font-semibold text-background shadow-float ${FORCED_EDGE}`}
                 >
                     {toast.kind === 'error' && <Alert />}
-                    <p className="min-w-0 flex-1 py-2 wrap-anywhere"><Said message={toast.message} /></p>
+                    <p className="min-w-0 flex-1 py-2 wrap-anywhere">
+                        <Said message={toast.message} />
+                        {toast.message === shell.text(SIGNED_OUT_SENTENCE) && (
+                            <a href={SIGN_IN_URL} target="_blank" rel="noopener noreferrer" className="admin-toast__sign-in mt-1 block underline">
+                                {shell.text('toaster.sign_in')}
+                            </a>
+                        )}
+                    </p>
                     <Button
                         variant="tertiary"
                         size="small"

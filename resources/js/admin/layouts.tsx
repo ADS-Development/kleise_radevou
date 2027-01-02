@@ -16,7 +16,8 @@ import { clockOf } from '@/lib/format';
 import { useShell } from '@/lib/strings';
 import { cn } from '@/lib/utils';
 import { useWide } from '@/lib/viewport';
-import { isOwned, NOT_DONE, OFFLINE, owningFailure } from '@/lib/visits';
+import { SIGNED_OUT_SENTENCE } from '@/lib/sentence';
+import { isOwned, NOT_DONE, OFFLINE, owningFailure, wasSignedOut } from '@/lib/visits';
 import { NewBookingProvider, useNewBooking } from './wizard/NewBooking';
 
 /*
@@ -141,6 +142,30 @@ function useLostConnection(): void {
     );
 }
 
+/**
+ * Says that the session ended meanwhile where a write was refused for it, whoever sent the write.
+ * The page stays as it is, so nothing typed is lost, and the toast carries the way to sign in on
+ * another tab. A screen that words its own refusals says the same sentence, and the toaster shows
+ * one of the two.
+ */
+function useSignedOut(): void {
+    const toasts = useToasts();
+    const shell = useShell();
+    const say = useRef(() => {});
+    say.current = () => toasts.push('error', shell.text(SIGNED_OUT_SENTENCE));
+
+    useEffect(
+        () =>
+            router.on('invalid', (event) => {
+                if (wasSignedOut(event)) {
+                    event.preventDefault();
+                    say.current();
+                }
+            }),
+        [],
+    );
+}
+
 function useTheme(): [Theme, () => void] {
     const [theme, setTheme] = useState<Theme>(() => readTheme(localStorageOf));
 
@@ -181,6 +206,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     useDocumentLanguage(page.props.language);
     useColourTheme(page.props.theme);
     useLostConnection();
+    useSignedOut();
 
     const signOut = () => {
         router.post(LOGOUT_URL, {}, { onStart: () => setSigningOut(true), onFinish: () => setSigningOut(false) });

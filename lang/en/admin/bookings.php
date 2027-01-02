@@ -108,13 +108,13 @@ return [
     ],
     'reject' => [
         'title' => 'Reject this request',
-        'pending' => 'The rejection has been sent. This closes once the server answers.',
+        'pending' => 'The rejection has been sent. This closes once it is done.',
         'reason' => 'Reason (optional)',
         'reason_help' => 'Kept with the booking for your team. The customer is not shown it.',
     ],
     'cancel' => [
         'title' => 'Cancel this booking',
-        'pending' => 'The cancellation has been sent. This closes once the server answers.',
+        'pending' => 'The cancellation has been sent. This closes once it is done.',
         'warning' => 'Cancelling cannot be undone. The time is given back to the diary.',
     ],
     // The Move form inside the dialog and the confirmation over it.
@@ -153,7 +153,7 @@ return [
             'tell_help' => 'Sends them the new time. Unticked, they are sent nothing about this move.',
             'move' => 'Move booking',
             'busy' => 'Moving',
-            'pending' => 'The move has been sent. This closes once the server answers.',
+            'pending' => 'The move has been sent. This closes once it is done.',
             'closed_title' => 'This time is closed',
             'booking' => 'Booking: :customer, :services.',
             'sure' => 'Are you sure you want to move the booking?',

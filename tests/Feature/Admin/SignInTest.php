@@ -132,6 +132,14 @@ it('says on the sign-in page that a change pressed after the session ended was n
         ->assertSessionMissing('flash');
 });
 
+it('answers the admin\'s own client 401 for a write after the session ended, so the page keeps what was typed', function () {
+    $this->put(tenantUrl('luna', '/admin/settings'), ['anything' => 'at all'], ['X-Inertia' => 'true'])
+        ->assertStatus(401)
+        ->assertHeaderMissing('X-Inertia')
+        ->assertJsonPath('code', 'unauthenticated')
+        ->assertSessionMissing('flash');
+});
+
 it('does not honour a session of pier\'s user at luna', function () {
     $pierOwner = User::query()->where('email', 'owner@pier.example')->sole();
 

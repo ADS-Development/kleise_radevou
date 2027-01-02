@@ -818,12 +818,14 @@ describe('a customer\'s Export', () => {
 
         expect(q('.admin-toast')?.textContent).toContain(own.text(EXPORT_ERROR));
 
+        press(q('.admin-toast-dismiss'));
+        expect(q('.admin-toast')).toBeNull();
         press(q('.admin-customer-export'));
         refuse(new TypeError('Failed to fetch'));
         await settle();
 
-        expect(document.body.querySelectorAll('.admin-toast')).toHaveLength(2);
-        expect([...document.body.querySelectorAll('.admin-toast')].map((toast) => toast.textContent).at(-1)).toContain(own.text(EXPORT_ERROR));
+        expect(document.body.querySelectorAll('.admin-toast')).toHaveLength(1);
+        expect(q('.admin-toast')?.textContent).toContain(own.text(EXPORT_ERROR));
         expect(saved).toEqual([]);
         expect(q('.admin-customer-export')?.getAttribute('aria-busy')).toBeNull();
     });

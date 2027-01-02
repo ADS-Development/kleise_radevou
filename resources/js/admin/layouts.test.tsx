@@ -121,6 +121,23 @@ describe('the first row\'s New booking button', () => {
         expect(isOwned()).toBe(false);
     });
 
+    it('keeps the page and says to sign in on another tab where a write found the session ended, once however many say it', () => {
+        render(PROPS);
+        const refused = () => new CustomEvent('inertia:invalid', { cancelable: true, detail: { response: { status: 401, data: { code: 'unauthenticated', message: 'unauthenticated', data: { status: 401, detail: 'You are not signed in.' } } } } });
+        const first = refused();
+        act(() => inertia.listeners.get('invalid')?.(first));
+        act(() => inertia.listeners.get('invalid')?.(refused()));
+
+        expect(first.defaultPrevented).toBe(true);
+        expect(document.querySelectorAll('.admin-toast')).toHaveLength(1);
+        expect(document.querySelector('.admin-toast')?.textContent).toContain(shell.text('toaster.signed_out'));
+        expect(document.querySelector('.admin-toast__sign-in')).not.toBeNull();
+
+        const other = new CustomEvent('inertia:invalid', { cancelable: true, detail: { response: { status: 500, data: {} } } });
+        act(() => inertia.listeners.get('invalid')?.(other));
+        expect(other.defaultPrevented).toBe(false);
+    });
+
     it('renders for nobody else', () => {
         render({ ...PROPS, permissions: ['viewBookings', 'approveBookings'], catalog: null, wizard: null });
 

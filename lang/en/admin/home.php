@@ -262,7 +262,7 @@ return [
             'mark_completed' => 'Mark as completed',
             'mark_no_show' => 'Mark as no-show',
             'back' => 'Back',
-            'pending' => 'The marks have been sent. This closes once the server answers.',
+            'pending' => 'The marks have been sent. This closes once it is done.',
         ],
         'flashes' => [
             'completed' => '{1} :count booking marked completed.|[2,*] :count bookings marked completed.',
