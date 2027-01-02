@@ -51,7 +51,7 @@ pest()->use(DatabaseTruncation::class);
  * included, no English line of either file left but the shared, no :word unfilled, the instants
  * ICU's in Greek in the tenant's clock; the same form's English copy shows no Greek line; the
  * time left's three forms are read in Greek; one message is read back from the transport with its
- * Greek intact; and the last case holds the walks to business-mail.php's 48 keys. Every sentence
+ * Greek intact; and the last case holds the walks to business-mail.php's 52 keys. Every sentence
  * is read through the translator and every instant is compared with the formatter's answer, never
  * with a Greek literal.
  *
@@ -299,6 +299,16 @@ function bmlForms(): array
         'the move of the request by a user since removed' => [$moved(true, Actor::user(PHP_INT_MAX)->value), BML_OWNER, $mail('move_notice.request.subject'), array_map($mail, ['move_notice.request.opening', 'move_notice.by.removed'])],
         'the move of the booking by the platform\'s support' => [$moved(false, Actor::support(1)->value), BML_OWNER, $mail('move_notice.booking.subject'), array_map($mail, ['move_notice.booking.opening', 'move_notice.by.support'])],
         'the move of the request by the system' => [$moved(true, Actor::SYSTEM), BML_OWNER, $mail('move_notice.request.subject'), array_map($mail, ['move_notice.request.opening', 'move_notice.by.system'])],
+        'the request given to another member at its own time' => [function (int $tenant, string $uuid) use ($only, $manager): object {
+            $only(MessageKey::MoveNotice);
+
+            return new SendMoveNotice($tenant, $uuid, true, $manager(), SqlText::instant(bmlStart()), true);
+        }, BML_OWNER, $mail('move_notice.request.staff_subject'), array_map($mail, ['move_notice.request.staff_opening', 'move_notice.by.user'])],
+        'the booking given to another member at its own time' => [function (int $tenant, string $uuid) use ($only, $manager): object {
+            $only(MessageKey::MoveNotice);
+
+            return new SendMoveNotice($tenant, $uuid, false, $manager(), SqlText::instant(bmlStart()), true);
+        }, BML_OWNER, $mail('move_notice.booking.staff_subject'), array_map($mail, ['move_notice.booking.staff_opening', 'move_notice.by.user'])],
         'the late payment' => [function (int $tenant, string $uuid) use ($only): object {
             $only(MessageKey::LatePayment);
 
@@ -555,5 +565,5 @@ it('walks every key of business-mail.php across the forms above, so no line of t
     sort($keys);
 
     expect(bmlKeysWalked())->toBe($keys)
-        ->and($keys)->toHaveCount(49);
+        ->and($keys)->toHaveCount(53);
 });

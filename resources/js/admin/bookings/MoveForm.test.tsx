@@ -212,9 +212,14 @@ describe('the Move form', () => {
         expect(options('#move-time')[0]).toEqual(['', words.text('move.choose')]);
     });
 
-    it('shows the marked group alone on a day with only marked times', async () => {
+    it('says a day has no free time and shows the marked group alone once it is asked for', async () => {
         answer = () => day([STARTS[1], STARTS[2]]);
         await openMove();
+
+        expect(one('.admin-move__none')?.textContent).toBe(words.text('move.none'));
+        expect(one('.admin-move__next')).toBeNull();
+        expect(one('#move-time')).toBeNull();
+        press(one('.admin-move__beyond'));
 
         expect([...document.body.querySelectorAll<HTMLOptGroupElement>('#move-time optgroup')].map((group) => group.label)).toEqual([words.text('move.group_marked')]);
     });
@@ -222,6 +227,7 @@ describe('the Move form', () => {
     it('marks a time on a closure alone as on a closure', async () => {
         answer = () => day([{ start: FREE, crossings: [{ segment: 1, staff_id: 2, kind: 'closure' }] }]);
         await openMove();
+        press(one('.admin-move__beyond'));
 
         expect(options('#move-time')[1]).toEqual([FREE, words.text('move.time_closure', { time: '10:00' })]);
     });
@@ -300,6 +306,55 @@ describe('the Move form', () => {
 
         expect(fetched).toHaveBeenCalledTimes(2);
         expect(readQuery(2).query.get('date')).toBe('2026-11-06');
+    });
+
+    it('offers the next free time where a member has none that day, and goes to it with the member kept', async () => {
+        const OWN = '2026-11-03T22:30:00+00:00';
+        const NEXT = '2026-11-05T08:00:00+00:00';
+        answer = (url) => (url.includes('2026-11-05') ? day([{ start: NEXT, crossings: [] }]) : url.includes('staff') ? new Response(JSON.stringify({ date: '2026-11-04', segments: SEGMENTS, starts: [{ start: AFTER_HOURS, crossings: STARTS[1]?.crossings }, { start: OWN, crossings: STARTS[1]?.crossings }], next: NEXT }), { status: 200 }) : day());
+        await openMove();
+        choose('#move-staff-0', '3');
+        await settle();
+
+        expect(one('#move-time')).toBeNull();
+        expect(one('.admin-move__none')?.textContent).toBe(words.text('move.none_today'));
+        expect(one('.admin-move__next')?.textContent).toBe(words.text('move.next', { when: '05/11/2026 10:00' }));
+
+        press(one('.admin-move__beyond'));
+        expect(document.body.querySelector<HTMLSelectElement>('#move-time')?.value).toBe(OWN);
+        choose('#move-time', '');
+
+        // Chosen or not, the way to the next free time is the day's own; asking again brings it back.
+        choose('#move-staff-0', '2');
+        await settle();
+        choose('#move-staff-0', '3');
+        await settle();
+        press(one('.admin-move__next'));
+        await settle();
+
+        const last = readQuery(fetched.mock.calls.length).query;
+        expect([last.get('date'), last.get('staff[0]')]).toEqual(['2026-11-05', '3']);
+        expect(document.body.querySelector<HTMLSelectElement>('#move-time')?.value).toBe(NEXT);
+        expect(save()?.disabled).toBe(false);
+    });
+
+    it('chooses the booking\'s own time once a member changes and is free then, and leaves a marked one to be chosen', async () => {
+        const own = (crossings: unknown[]) => [{ start: '2026-11-03T22:30:00Z', crossings }, ...STARTS];
+        answer = (url) => day(url.includes('staff') ? own([]) : STARTS);
+        await openMove();
+        expect(document.body.querySelector<HTMLSelectElement>('#move-time')?.value).toBe('');
+        choose('#move-staff-0', '3');
+        await settle();
+        expect(document.body.querySelector<HTMLSelectElement>('#move-time')?.value).toBe('2026-11-03T22:30:00Z');
+        expect(save()?.disabled).toBe(false);
+
+        view.unmount();
+        view = mount();
+        answer = (url) => day(url.includes('staff') ? own([{ segment: 0, staff_id: 3, kind: 'hours' }]) : STARTS);
+        await openMove();
+        choose('#move-staff-0', '3');
+        await settle();
+        expect(document.body.querySelector<HTMLSelectElement>('#move-time')?.value).toBe('');
     });
 
     it('says while the times load, when the read fails, when its answer is unreadable and when the day has none', async () => {
@@ -468,6 +523,7 @@ describe('the Move form', () => {
         const holiday = { business: true, date: '2026-11-04', until: null, start: null, end: null, reason: 'Holiday' };
         answer = () => day([{ start: AFTER_HOURS, crossings: [{ segment: 0, staff_id: 2, kind: 'closure', date: '2026-11-04', hours: [], day_off: null, closures: [holiday] }] }]);
         await openMove();
+        press(one('.admin-move__beyond'));
         await toConfirmation(AFTER_HOURS);
 
         const wednesday = words.text('move.confirm.days.wednesday', { date: '04/11/2026' });

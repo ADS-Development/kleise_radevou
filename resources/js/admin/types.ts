@@ -548,6 +548,9 @@ export type BookingsStrings = {
         group_marked: string;
         loading: string;
         none: string;
+        none_today: string;
+        next: string;
+        beyond: string;
         unreadable: string;
         save: string;
         save_why: string;

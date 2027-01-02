@@ -124,10 +124,14 @@ return [
         'request' => [
             'subject' => 'A request at :business was moved',
             'opening' => 'A request at :business was moved. It was on :from and it is now on :to:',
+            'staff_subject' => 'A request at :business went to another member',
+            'staff_opening' => 'A request at :business went to another member of the team. The time stays the same, :to:',
         ],
         'booking' => [
             'subject' => 'A booking at :business was moved',
             'opening' => 'A booking at :business was moved. It was on :from and it is now on :to:',
+            'staff_subject' => 'A booking at :business went to another member',
+            'staff_opening' => 'A booking at :business went to another member of the team. The time stays the same, :to:',
         ],
         'by' => [
             'customer' => 'The customer, :customer, moved it.',
