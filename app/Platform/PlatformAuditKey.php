@@ -36,4 +36,7 @@ enum PlatformAuditKey: string
      * a word of its messages.
      */
     case Ticket = 'ticket';
+
+    /** The digits of the relevant activity added or removed. */
+    case Activity = 'activity';
 }

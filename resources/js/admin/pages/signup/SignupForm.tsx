@@ -40,6 +40,9 @@ import { Turnstile, type TurnstileWidget } from './Turnstile';
  * every field's does, and the box announces it as the field shell marks a control, so the focus
  * move finds it. Ticked, the field posts TERMS_TICKED, one value of the server's accepted rule;
  * unticked, it posts nothing the rule accepts.
+ *
+ * The tax number follows the business's name, its help the shape it is typed in. The news' box
+ * follows the terms': a consent of its own, optional, unticked at the start, and refused never.
  */
 
 /** What the terms box posts once ticked, one value of the server's accepted rule. */
@@ -50,6 +53,7 @@ export type SignupCategory = { value: string; label: string };
 export type SignupData = {
     slug: string;
     name: string;
+    tax_id: string;
     category: string;
     timezone: string;
     currency: string;
@@ -57,6 +61,7 @@ export type SignupData = {
     owner_email: string;
     password: string;
     terms: string;
+    marketing: string;
     turnstile_token: string;
 };
 
@@ -72,6 +77,8 @@ type Props = {
     timezones: string[];
     centralHost: string;
     legal: SignupLegal;
+    /** Whether the business registry will be asked about the tax number, which its help then says. */
+    taxCheck: boolean;
     refusal: string | null;
     turnstile: TurnstileWidget | null;
     attempt: number;
@@ -81,7 +88,7 @@ type Props = {
     onSubmit: () => void;
 };
 
-export function SignupForm({ data, strings, categories, timezones, centralHost, legal, refusal, turnstile, attempt, errors, processing, onChange, onSubmit }: Props) {
+export function SignupForm({ data, strings, categories, timezones, centralHost, legal, taxCheck, refusal, turnstile, attempt, errors, processing, onChange, onSubmit }: Props) {
     const form = useFocusFirstFailing(errors);
     const labels = strings.form;
     const submit = (event: FormEvent) => {
@@ -108,6 +115,9 @@ export function SignupForm({ data, strings, categories, timezones, centralHost, 
                 {(control) => <TextInput {...control} name="slug" autoComplete="off" value={data.slug} onChange={(event) => onChange('slug', event.target.value)} />}
             </Field>
             {text('name', labels.name, 'text', 'organization')}
+            <Field id="signup-tax_id" label={labels.tax_id} help={taxCheck ? `${labels.tax_id_help} ${labels.tax_id_check}` : labels.tax_id_help} error={errors.tax_id}>
+                {(control) => <TextInput {...control} name="tax_id" autoComplete="off" value={data.tax_id} maxLength={30} onChange={(event) => onChange('tax_id', event.target.value)} />}
+            </Field>
             <Field id="signup-category" label={labels.category} error={errors.category}>
                 {(control) => (
                     <Select
@@ -155,6 +165,19 @@ export function SignupForm({ data, strings, categories, timezones, centralHost, 
                     </label>
                 </div>
                 {terms !== '' && <ErrorLine id="signup-terms-error">{terms}</ErrorLine>}
+            </div>
+            <div className="admin-field admin-signup-marketing flex items-start gap-2">
+                <input
+                    type="checkbox"
+                    id="signup-marketing"
+                    name="marketing"
+                    className={`admin-check-field__tick ${CHECK_BOX}`}
+                    checked={data.marketing === TERMS_TICKED}
+                    onChange={(event) => onChange('marketing', event.target.checked ? TERMS_TICKED : '')}
+                />
+                <label htmlFor="signup-marketing" className="admin-check-field__label text-sm">
+                    {labels.marketing}
+                </label>
             </div>
             {turnstile !== null && (
                 <div

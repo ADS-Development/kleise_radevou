@@ -272,6 +272,7 @@ export default function Settings() {
                     <Editor
                         seed={seed}
                         initial={seedForm(props.values)}
+                        owns={owns}
                         settings={props.settings}
                         urls={props.urls}
                         links={props.links}
@@ -335,6 +336,8 @@ type EditorProps = {
     /** Bumped by the page's own landed save and by nothing else; a new seed re-seeds the fields. */
     seed: number;
     initial: SettingsForm;
+    /** Whether the viewer is an owner, who alone reads the way to Business details. */
+    owns: boolean;
     /** The shared settings: the message catalog Emails lists, and the granularity the start intervals are filtered to. */
     settings: SharedProps['settings'];
     urls: Urls;
@@ -367,7 +370,7 @@ type EditorProps = {
  * fails, which holds Enter in a field too, so no submit is refused and nothing here moves focus;
  * the handler refuses such a save as well and sends nothing.
  */
-function Editor({ seed, initial, settings, urls, links, limits, countries, languages, saving, wait, onSave, logo, map, cover, gallery, hours, payments }: EditorProps) {
+function Editor({ seed, initial, owns, settings, urls, links, limits, countries, languages, saving, wait, onSave, logo, map, cover, gallery, hours, payments }: EditorProps) {
     const words = useSettings();
     const emails = useEmails();
     const [form, setForm] = useState<SettingsForm>(initial);
@@ -405,6 +408,14 @@ function Editor({ seed, initial, settings, urls, links, limits, countries, langu
                 <Field id="settings-language" label={words.text('general.language')} help={words.text('general.language_help')} error={null}>
                     {(control) => <Select {...control} options={languages.map((language) => ({ value: language.value, label: language.name }))} value={form.language} onChange={set('language')} />}
                 </Field>
+                {owns && (
+                    <div className="admin-settings-business flex flex-col items-start gap-1.5 @xl:col-span-2">
+                        <Link href="/admin/settings/business" className={buttonLook()} aria-describedby="settings-business-help">
+                            {words.text('general.business')}
+                        </Link>
+                        <HelpLine id="settings-business-help">{words.text('general.business_help')}</HelpLine>
+                    </div>
+                )}
             </Section>
 
             <Section id="booking-page" title={words.text('sections.booking_page')}>

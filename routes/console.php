@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\BeatCommand;
+use App\Console\Commands\CheckBusinessesCommand;
 use App\Console\Commands\LapseGraceCommand;
 use App\Console\Commands\NotifyTrialsCommand;
 use App\Console\Commands\ResetDemoCommand;
@@ -76,6 +77,12 @@ Schedule::command(ResetDemoCommand::class)->dailyAt('04:00')->timezone('Europe/A
  * stand down rather than run beside it; the mutex is the scheduler's, as the reset's is.
  */
 Schedule::command(RetentionSweepCommand::class)->dailyAt('04:30')->timezone('Europe/Athens')->withoutOverlapping();
+
+/*
+ * The business registry's check of the businesses it has not answered about. Once a day: a signup
+ * queues its own, and this finds the ones met while the registry was down or had no codes yet.
+ */
+Schedule::command(CheckBusinessesCommand::class)->dailyAt('05:00')->timezone('Europe/Athens');
 
 /*
  * The failed jobs, kept a fortnight: long enough to send a lost message once more with queue:retry,

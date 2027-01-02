@@ -10,6 +10,7 @@ import { type RangeFigures, RangeRow, Tiles, TopTables } from '@/home/figures';
 import { ToMark, type ToMarkList } from '@/home/ToMark';
 import { type HomeWords, homeWordsOf } from '@/home/words';
 import { Card } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { PageHeader } from '@/components/ui/page-header';
 import { isoWeekday } from '@/lib/day';
 import { clockOf, formatCount } from '@/lib/format';
@@ -66,6 +67,8 @@ type Props = SharedProps & {
     activity: HomeActivityRow[];
     /** How many staff rows the tenant has, the rows half of the one-value rule. */
     members: number;
+    /** Whether the viewer owns a business that has given no tax number. */
+    tax_id_missing: boolean;
     detail: Detail | null;
     /** Setup while it is open, to an owner it is offered to; absent for everybody else. */
     setup?: Setup;
@@ -182,6 +185,14 @@ export default function Home() {
             <div className="admin-home-screen @container flex flex-col gap-4.5 max-wide:gap-3.5">
                 <SetupOnHome setup={props.setup} strings={props.strings.setup} finished={props.setup_finished === true} />
                 <PageHeader title={words.text('title')} />
+                {props.tax_id_missing && (
+                    <Notice kind="info" className="admin-home-tax-id">
+                        {words.text('tax_id.text')}{' '}
+                        <Link href="/admin/settings/business" className="font-semibold underline">
+                            {words.text('tax_id.link')}
+                        </Link>
+                    </Notice>
+                )}
                 <div className={ROW}>
                     <Awaiting rows={props.awaiting} clock={clock} words={words} staffShown={shown} onOpen={opening.open} pending={pending} />
                     <NextUp rows={props.next_up} clock={clock} words={words} staffShown={shown} onOpen={opening.open} />

@@ -8,12 +8,15 @@ import { Textarea } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { statusLabel } from '@/components/ui/status-chip';
 import { Table, TableBody, TableHead, TableRow, Td, Th } from '@/components/ui/table';
+import { useOneWrite } from '@/lib/one-write';
 import { useShell } from '@/lib/strings';
+import { cn } from '@/lib/utils';
 import { NOT_DONE, owningFailure } from '@/lib/visits';
 import { useToasts } from '@/toast/toasts';
 import type { ConsoleProps } from '@/types';
+import { dotted } from './Businesses';
 import { chosenIn, FeatureBoxes, type FeatureChoice, useFeatureChoice } from './FeatureBoxes';
-import { type BookingStatus, NO_PLAN, type PlanName, planWord, STATE_WORDS, STATUS_WORDS, type SubscriptionState, type TenantPlan, type TenantStatus } from './vocabulary';
+import { type BookingStatus, NO_PLAN, type PlanName, planWord, STATE_WORDS, STATUS_WORDS, REASON_WORDS, type ReviewReason, type SubscriptionState, type TenantPlan, type TenantStatus } from './vocabulary';
 
 /*
  * A tenant's detail: one tenant read whole, inside the console's shell, in four sections. The
@@ -142,8 +145,26 @@ export type TenantFeatures = { current: string[]; offered: FeatureChoice[] } | n
 /** An open support session at the tenant, its two instants spelled by the server on the console's clock. */
 export type OpenSupportSession = { id: number; operator: string; opened: string; ends: string };
 
+/** Who the business is to the tax office, as it gave it or the registry filled it, and why it is worth a look. */
+export type TenantBusiness = {
+    tax_id: string;
+    legal_name: string | null;
+    tax_office: string | null;
+    activity: string | null;
+    activity_codes: string[];
+    address: string;
+    invoice_email: string | null;
+    /** The instant the registry confirmed the number, or null where it has not. */
+    checked: string | null;
+    reasons: ReviewReason[];
+    /** The instant an operator let it be, or null. */
+    reviewed: string | null;
+    /** Whether the registry can be asked again. */
+    askable: boolean;
+};
+
 /** The links, or null on a closed row, which has no origin left and no slug its audit is named by. */
-type Props = ConsoleProps & { tenant: TenantDetail; plan_names: PlanName[]; links: TenantLinks | null; features: TenantFeatures; support_sessions: OpenSupportSession[] };
+type Props = ConsoleProps & { business: TenantBusiness | null; tenant: TenantDetail; plan_names: PlanName[]; links: TenantLinks | null; features: TenantFeatures; support_sessions: OpenSupportSession[] };
 
 /** Each role in words, one per case of the vocabulary. */
 const ROLE_WORDS: Record<Role, string> = {
@@ -159,6 +180,8 @@ const NONE = 'None';
 const NOT_YET = 'None yet';
 
 export const NO_SUBSCRIPTION = 'No subscription with the billing provider.';
+
+export const NO_TAX_NUMBER = 'This business has given no tax number yet.';
 
 export const NO_USERS = 'This account has no users.';
 
@@ -457,6 +480,76 @@ function Plan({ tenant, names, features }: { tenant: TenantDetail; names: PlanNa
                     </dl>
                 )}
                 {features !== null && <Features key={features.offer.current.join(',')} slug={features.slug} current={features.offer.current} offered={features.offer.offered} />}
+            </div>
+        </Section>
+    );
+}
+
+/** Who the business is to the tax office, with Check again where the registry can be asked. */
+function Business({ slug, business }: { slug: string; business: TenantBusiness | null }) {
+    const shell = useShell();
+    const write = useOneWrite<'ask'>({ ask: '' });
+
+    if (business === null) {
+        return (
+            <Section id="business" title="Business">
+                <p className="admin-tenant-business__none text-sm text-muted-foreground">{NO_TAX_NUMBER}</p>
+            </Section>
+        );
+    }
+
+    return (
+        <Section id="business" title="Business">
+            <div className="flex flex-col items-start gap-4">
+                <dl className={cn(FACTS, 'w-full')}>
+                    <Fact label="Tax number" className="admin-tenant-business__tax-id">
+                        {business.tax_id}
+                    </Fact>
+                    <Fact label="Legal name" className="admin-tenant-business__legal-name">
+                        {business.legal_name ?? NONE}
+                    </Fact>
+                    <Fact label="Tax office" className="admin-tenant-business__tax-office">
+                        {business.tax_office ?? NONE}
+                    </Fact>
+                    <Fact label="Activity" className="admin-tenant-business__activity">
+                        {business.activity ?? NONE}
+                    </Fact>
+                    <Fact label="Activity codes" className="admin-tenant-business__codes">
+                        {business.activity_codes.length === 0 ? NONE : business.activity_codes.map(dotted).join(', ')}
+                    </Fact>
+                    <Fact label="Registered address" className="admin-tenant-business__address">
+                        {business.address === '' ? NONE : business.address}
+                    </Fact>
+                    <Fact label="Email for invoices" className="admin-tenant-business__invoice-email">
+                        {business.invoice_email ?? NONE}
+                    </Fact>
+                    <Fact label="Confirmed by the registry" className="admin-tenant-business__checked">
+                        {business.checked ?? 'Not yet'}
+                    </Fact>
+                    {business.reviewed !== null && (
+                        <Fact label="Looked at by us" className="admin-tenant-business__reviewed">
+                            {business.reviewed}
+                        </Fact>
+                    )}
+                </dl>
+                {business.reasons.length > 0 && <p className="admin-tenant-business__reasons text-sm">{business.reasons.map((reason) => REASON_WORDS[reason]).join(' ')}</p>}
+                {business.askable && (
+                    <Button
+                        className="admin-tenant-business__ask"
+                        busy={write.inFlight !== null}
+                        busyLabel="Asking"
+                        onClick={() =>
+                            write.visit(
+                                'ask',
+                                (failure) => failure.sentence ?? shell.text(NOT_DONE),
+                                () => undefined,
+                                (options) => router.post(`/tenants/${encodeURIComponent(slug)}/business-check`, {}, options),
+                            )
+                        }
+                    >
+                        Check again
+                    </Button>
+                )}
             </div>
         </Section>
     );
@@ -909,6 +1002,7 @@ export default function Tenant() {
                     </>
                 )}
                 <Account tenant={tenant} />
+                {slug !== null && <Business slug={slug} business={props.business} />}
                 <Plan tenant={tenant} names={props.plan_names} features={slug === null || props.features === null ? null : { slug, offer: props.features }} />
                 {slug === null ? (
                     <Section id="people" title="People">

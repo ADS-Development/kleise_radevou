@@ -73,6 +73,8 @@ return [
         'emails' => 'Emails',
     ],
     'general' => [
+        'business' => 'Business details',
+        'business_help' => 'Your tax number, legal name and tax office, and whether you want news from us by email.',
         'currency' => 'Currency',
         'currency_help' => 'Three letters, such as EUR. New services are priced in it; existing services and bookings keep theirs.',
         'language' => 'Default language',

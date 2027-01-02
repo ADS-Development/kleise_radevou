@@ -53,6 +53,13 @@ final class SiteRoutes
     public const string SWITCH = 'site_switch';
 
     /**
+     * The key of a route's action naming the language file its title and description are in, for a
+     * route that renders the layout and is no page of the site, such as one a mail's link opens:
+     * the registry never lists it and it carries noindex.
+     */
+    public const string HEAD = 'site_head';
+
+    /**
      * The web group's session middleware, which a page of the site runs without: no session
      * started and none saved, so no session row and no cookie; no errors shared from a session
      * it does not have, and no cross-site token, whose cookie needs one. The cookies' encryption

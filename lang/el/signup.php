@@ -32,6 +32,10 @@
  * constants, Slug::MAX_LENGTH and PasswordRule's, never spelled here. The seven kinds of business
  * are the select's options, by BusinessCategory's value; the console keeps BusinessCategory's own
  * labels.
+ *
+ * The tax number's help is the shape it is typed in, and tax_id_check, shown while the business
+ * registry is on, says what is done with it. The news' box, marketing, is a consent of its own and
+ * never a condition: changing its wording moves App\Tenancy\MarketingConsent::VERSION.
  */
 
 return [
@@ -42,6 +46,9 @@ return [
         'slug_example' => 'i-epixeirisi-sas',
         'slug_final' => 'Διαλέξτε την προσεκτικά: δεν αλλάζει μετά την εγγραφή.',
         'name' => 'Όνομα επιχείρησης',
+        'tax_id' => 'ΑΦΜ επιχείρησης',
+        'tax_id_help' => 'Εννέα ψηφία. Αν η έδρα σας δεν είναι στην Ελλάδα, βάλτε μπροστά τα δύο γράμματα της χώρας, για παράδειγμα CY.',
+        'tax_id_check' => 'Μόλις επιβεβαιώσετε το email σας, το ελέγχουμε στο μητρώο της ΑΑΔΕ. Η ΑΑΔΕ θα σας ενημερώσει ότι έγινε έλεγχος.',
         'category' => 'Είδος επιχείρησης',
         'category_placeholder' => 'Επιλέξτε είδος επιχείρησης',
         'timezone' => 'Ζώνη ώρας',
@@ -52,6 +59,7 @@ return [
         'owner_email' => 'Η διεύθυνση email σας',
         'password' => 'Κωδικός πρόσβασης',
         'terms' => 'Αποδέχομαι τους <terms>όρους χρήσης</terms> και την <privacy>πολιτική απορρήτου</privacy>.',
+        'marketing' => 'Θέλω να λαμβάνω νέα και προσφορές με email. Προαιρετικό, το σταματάτε όποτε θέλετε.',
         'check' => 'Έλεγχος κατά του spam',
         'submit' => 'Εγγραφή',
         'submitting' => 'Γίνεται εγγραφή...',
@@ -93,6 +101,7 @@ return [
             'held_by_signup' => 'Κάποιος άλλος κάνει εγγραφή με αυτή τη διεύθυνση. Επιλέξτε άλλη ή δοκιμάστε ξανά αύριο.',
         ],
         'name' => 'Γράψτε το όνομα της επιχείρησής σας.',
+        'tax_id' => 'Το ΑΦΜ δεν είναι σωστό. Ελέγξτε τα ψηφία και γράψτε το ξανά.',
         'category' => 'Επιλέξτε το είδος της επιχείρησης από τη λίστα.',
         'timezone' => 'Επιλέξτε τη ζώνη ώρας της επιχείρησής σας από τη λίστα.',
         'currency' => 'Το νόμισμα γράφεται με τρία γράμματα, για παράδειγμα EUR.',

@@ -102,6 +102,8 @@ final readonly class TenantProvisioner
         private TenantMigrator $migrator,
         private DatabaseManager $db,
         private Clock $clock,
+        private BusinessRecords $businesses,
+        private MarketingList $marketing,
         #[Config('site.demo_slug')]
         private string $demoSlug,
     ) {}
@@ -295,6 +297,9 @@ final readonly class TenantProvisioner
      * only writers that can win the index are another reserve() and the console's claim, and both
      * write a provisioning row.
      *
+     * The tax number the form asked for goes in beside them, and the owner's consent to the
+     * platform's news where the box was ticked.
+     *
      * A verified signup names the sha256 of its owner's link, written on the owner in the same
      * commit, so no reserved row exists whose owner has no link to click.
      *
@@ -307,7 +312,15 @@ final readonly class TenantProvisioner
                 $tenant = $this->newRow($signup);
                 $tenant->subscription_state = SubscriptionState::Incomplete->value;
                 $tenant->save();
-                $this->createOwner($tenant, $signup);
+                $owner = $this->createOwner($tenant, $signup);
+
+                if ($signup->taxNumber !== null) {
+                    $this->businesses->open($this->connection(), $tenant->id, $signup->taxNumber);
+                }
+
+                if ($signup->marketing !== null) {
+                    $this->marketing->join($owner->id, $signup->marketing);
+                }
 
                 if ($verificationHash !== null) {
                     $this->connection()->table('users')->where('tenant_id', $tenant->id)->update(['verification_token_hash' => $verificationHash]);
@@ -503,9 +516,9 @@ final readonly class TenantProvisioner
         });
     }
 
-    private function createOwner(Tenant $tenant, Signup $signup): void
+    private function createOwner(Tenant $tenant, Signup $signup): User
     {
-        User::query()->firstOrCreate(
+        return User::query()->firstOrCreate(
             ['tenant_id' => $tenant->id, 'email' => $signup->ownerEmail],
             ['name' => $signup->ownerName, 'password' => $signup->ownerPassword, 'role' => Role::Owner],
         );

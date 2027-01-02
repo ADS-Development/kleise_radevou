@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Console;
 
+use App\Application\Registry\BusinessRegistry;
 use App\Billing\PlanCatalogue;
 use App\Http\ConsoleFeatures;
+use App\Platform\BusinessReview;
 use App\Platform\ClosingWindow;
 use App\Platform\ConsoleTime;
 use App\Platform\SupportSession;
@@ -18,7 +20,10 @@ use App\Platform\TenantPlan;
 use App\Platform\TenantReadout;
 use App\Site\SiteLanguage;
 use App\Site\TermsVersion;
+use App\Tenancy\BusinessDetails;
 use App\Tenancy\Slug;
+use App\Tenancy\TaxNumber;
+use App\Tenancy\Tenant;
 use App\Tenancy\TenantUrls;
 use DateTimeImmutable;
 use Illuminate\Http\Request;
@@ -65,6 +70,8 @@ final readonly class TenantController
         private TenantLookup $tenants,
         private SupportSessions $support,
         private PlanCatalogue $catalogue,
+        private BusinessReview $review,
+        private BusinessRegistry $registry,
         private NotFoundController $notFound,
     ) {}
 
@@ -94,6 +101,7 @@ final readonly class TenantController
                 'opened' => $this->time->onScreen($session->openedAt),
                 'ends' => $this->time->onScreen($session->endsAt),
             ], $this->support->openAt($tenant)),
+            'business' => $this->business($tenant),
         ])->toResponse($request);
     }
 
@@ -114,7 +122,37 @@ final readonly class TenantController
             'links' => null,
             'features' => null,
             'support_sessions' => [],
+            'business' => null,
         ])->toResponse($request);
+    }
+
+    /**
+     * Who the business is to the tax office, why it is worth a look, and whether the registry can
+     * be asked again; null where it has given nothing.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function business(Tenant $tenant): ?array
+    {
+        $details = BusinessDetails::of($tenant);
+
+        if ($details === null || $details->taxId === null) {
+            return null;
+        }
+
+        return [
+            'tax_id' => $details->shownTaxId(),
+            'legal_name' => $details->legalName,
+            'tax_office' => $details->taxOffice,
+            'activity' => $details->activity,
+            'activity_codes' => $details->activityCodes,
+            'address' => implode(', ', array_filter([$details->addressLine, trim($details->postalCode.' '.$details->city)], fn (?string $part): bool => $part !== null && $part !== '')),
+            'invoice_email' => $details->invoiceEmail,
+            'checked' => $this->onScreen($details->checkedAt),
+            'reasons' => $this->review->reasons($tenant),
+            'reviewed' => $this->onScreen($details->reviewedAt),
+            'askable' => $this->registry->on() && $details->country === TaxNumber::GREECE,
+        ];
     }
 
     /**

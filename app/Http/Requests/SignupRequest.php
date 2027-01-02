@@ -10,9 +10,11 @@ use App\Http\TurnstileGate;
 use App\Site\SiteLanguage;
 use App\Tenancy\BusinessCategory;
 use App\Tenancy\InvalidSlug;
+use App\Tenancy\MarketingConsent;
 use App\Tenancy\Signup;
 use App\Tenancy\SlugProblem;
 use App\Tenancy\SlugRules;
+use App\Tenancy\TaxNumber;
 use App\Tenancy\TermsAcceptance;
 use Closure;
 use DateTimeZone;
@@ -37,6 +39,11 @@ use Illuminate\Validation\Validator;
  * passes carries the owner's acceptance of the terms, the version the terms file names, which the
  * reservation records on the row.
  *
+ * The tax number is judged by TaxNumber, its digits alone: whether a business holds it is asked
+ * of the registry once the owner's email is confirmed and never here, so the form tells nobody
+ * which numbers exist, nor that one already has an account. The news' box is optional and refuses
+ * nothing: ticked it is the owner's consent, and absent there is none.
+ *
  * With Cloudflare Turnstile on, both its keys set, the widget's token is a field of its own,
  * judged here like every other: absent, empty or longer than any token Cloudflare issues, it is
  * refused with the check's sentence, and once every field has passed the token is asked about
@@ -49,6 +56,9 @@ final class SignupRequest extends FormRequest
 {
     /** The terms' box's field. */
     public const string TERMS = 'terms';
+
+    /** The news' box's field. */
+    public const string MARKETING = 'marketing';
 
     public function authorize(): bool
     {
@@ -69,6 +79,11 @@ final class SignupRequest extends FormRequest
                 }
             }],
             'name' => ['required', 'string'],
+            'tax_id' => ['required', 'string', function (string $attribute, mixed $value, Closure $fail) use ($strings): void {
+                if (TaxNumber::tryFrom(is_string($value) ? $value : '') === null) {
+                    $fail($strings->error('tax_id'));
+                }
+            }],
             'category' => ['required', 'string', Rule::enum(BusinessCategory::class)],
             'timezone' => ['required', 'string', 'timezone:all'],
             'currency' => ['required', 'string', 'regex:'.SettingsRequest::CURRENCY_PATTERN],
@@ -76,6 +91,7 @@ final class SignupRequest extends FormRequest
             'owner_email' => ['required', 'string', 'email'],
             'password' => ['required', 'string', new PasswordRule($strings->error('password_short'), $strings->error('password_long'))],
             self::TERMS => ['accepted'],
+            self::MARKETING => ['sometimes', 'nullable', 'string'],
         ];
 
         if ($turnstile->on()) {
@@ -115,6 +131,7 @@ final class SignupRequest extends FormRequest
             'slug.required' => $strings->slug(SlugProblem::Empty),
             'slug.string' => $strings->slug(SlugProblem::Empty),
             'name.*' => $strings->error('name'),
+            'tax_id.*' => $strings->error('tax_id'),
             'category.*' => $strings->error('category'),
             'timezone.*' => $strings->error('timezone'),
             'currency.*' => $strings->error('currency'),
@@ -145,6 +162,8 @@ final class SignupRequest extends FormRequest
             category: $this->string('category')->toString(),
             locale: $locale,
             terms: new TermsAcceptance($termsVersion),
+            taxNumber: TaxNumber::tryFrom($this->string('tax_id')->toString()),
+            marketing: $this->boolean(self::MARKETING) ? new MarketingConsent : null,
         );
     }
 }

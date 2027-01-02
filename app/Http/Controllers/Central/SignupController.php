@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Central;
 
+use App\Application\Registry\BusinessRegistry;
 use App\Http\Middleware\HandleCentralInertiaRequests;
 use App\Http\Requests\SignupRequest;
 use App\Http\SignupHolder;
@@ -30,7 +31,7 @@ use Inertia\Response as InertiaResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The signup form on the central host: the slug and the business with its category, its clock and
+ * The signup form on the central host: the slug and the business with its tax number, its category, its clock and
  * its currency, and the owner. No plan and no card: a valid POST reserves the slug with a row in
  * state provisioning, the owner's acceptance of the terms on it, the owner under it and the hash
  * of a verification link beside the owner, then, the reservation committed, mails the link through
@@ -153,7 +154,8 @@ final readonly class SignupController
      * The categories with their labels from the file, the timezones a business may keep, the host
      * the slug becomes a subdomain of, where the form posts, the POST's path in the request's
      * language, the terms' and the privacy policy's addresses in it, which the box's sentence
-     * links, and Turnstile's site key and the signup's script while both its keys are set, null
+     * links, whether the business registry will be asked about the tax number, which its help then
+     * says, and Turnstile's site key and the signup's script while both its keys are set, null
      * while either is unset: this form and the site's contact page are the two pages that carry
      * them.
      *
@@ -167,6 +169,7 @@ final readonly class SignupController
             'centralHost' => $urls->centralHost(),
             'action' => $links->storePath($strings->language()),
             'legal' => $links->legal($strings->language()),
+            'taxCheck' => app(BusinessRegistry::class)->on(),
             'refusal' => $refusal,
             'turnstile' => $turnstile->widget(TurnstileForm::Signup),
         ];
