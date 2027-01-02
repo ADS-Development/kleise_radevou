@@ -284,3 +284,28 @@ it('asks over the opening hours of a business with no team for the bookings on i
 
     expect(hobStatus($uuid))->toBe('confirmed');
 });
+
+it('asks over the one week setup gives every member for the bookings of each, and writes it to all once answered', function () {
+    DB::table('tenant_luna.settings')->where('id', 1)->update(['setup_opened_at' => null, 'setup_finished_at' => null, 'setup_link_finished_at' => null, 'hours_confirmed_at' => null]);
+    $nikos = LunaFixture::id('staff', 'Nikos Georgiou');
+    WeeklyHours::week('tenant_luna', hobElena(), [[2, '09:00', '18:00'], [3, '09:00', '18:00']]);
+    WeeklyHours::week('tenant_luna', $nikos, [[2, '09:00', '18:00'], [3, '09:00', '18:00']]);
+    $hers = LunaFixture::booking('confirmed', start: '2026-11-03 11:00');
+    $his = LunaFixture::booking('confirmed', start: '2026-11-03 15:00');
+    LunaFixture::booking('confirmed', start: '2026-11-04 11:00');
+    DB::table('tenant_luna.booking_items')->whereIn('booking_id', DB::table('tenant_luna.bookings')->where('uuid', $his)->select('id'))->update(['staff_id' => $nikos]);
+    $rules = [['weekday' => 3, 'start' => '09:00', 'end' => '18:00']];
+    $before = DB::table('tenant_luna.shift_patterns')->orderBy('staff_id')->pluck('windows', 'staff_id')->all();
+
+    $seen = hobSeen(hobWrite($this, '/admin/setup/hours', ['rules' => $rules]));
+    expect(array_column($seen, 'uuid'))->toBe([$hers, $his])
+        ->and(DB::table('tenant_luna.shift_patterns')->orderBy('staff_id')->pluck('windows', 'staff_id')->all())->toBe($before);
+
+    hobWrite($this, '/admin/setup/hours', ['rules' => $rules, 'choice' => 'cancel', 'seen' => $seen])
+        ->assertRedirect()->assertSessionHas('flash', ['kind' => 'success', 'message' => trans_choice(HoursAnswered::CANCELLED, 2)]);
+
+    $after = DB::table('tenant_luna.shift_patterns')->pluck('windows', 'staff_id')->all();
+    expect([hobStatus($hers), hobStatus($his)])->toBe(['cancelled', 'cancelled'])
+        ->and($after[hobElena()])->toBe($after[$nikos])
+        ->and($after[$nikos])->not->toBe($before[$nikos]);
+});
