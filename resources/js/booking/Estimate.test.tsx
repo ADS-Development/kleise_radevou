@@ -5,7 +5,7 @@ import { ENGLISH_WORDS, keyed, KEYED_WORDS, said, saidBy } from '../bookingWords
 import type { Catalog } from './catalog';
 import { formatDuration } from './duration';
 import { ANY_PROFESSIONAL_LINE, BRIEF_LINE, briefOf, CONTINUE_LABEL, Estimate, ESTIMATE_LABEL, ESTIMATE_TOTAL, PICK_A_SERVICE, PICK_A_TIME_LABEL, REMOVE_LABEL, WITH_STAFF_LINE, type Proceed } from './Estimate';
-import type { Segment, StripName } from './flow';
+import type { Segment, StripName } from './flow-state';
 import { BOOKING_LINES_EN } from './lines.generated';
 import { formatMoney } from './money';
 import { PLACEHOLDER_NAME } from './ServiceStep';

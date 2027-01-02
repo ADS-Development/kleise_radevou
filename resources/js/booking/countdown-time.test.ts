@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EXPIRED_MILESTONE, formatRemaining, holdIsLive, milestoneOf, NEAR_MILESTONE, remainingSeconds, untilNextTick } from './countdown';
+import { EXPIRED_MILESTONE, formatRemaining, holdIsLive, milestoneOf, NEAR_MILESTONE, remainingSeconds, untilNextTick } from './countdown-time';
 
 /*
  * The countdown's arithmetic, held as pure functions: the remaining whole seconds by ceiling

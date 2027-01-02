@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { serviceById, type Catalog, type CatalogService } from './catalog';
 import { formatDuration } from './duration';
-import type { Segment, StripName } from './flow';
+import type { Segment, StripName } from './flow-state';
 import { CrossIcon } from './icons';
 import { initialsOf } from './initials';
 import { formatMoney } from './money';

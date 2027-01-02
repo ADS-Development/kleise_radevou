@@ -6,7 +6,7 @@ import { ApiError, TRANSPORT_SENTENCE } from './api';
 import { type Catalog, type CatalogService, OTHER_HEADING } from './catalog';
 import { formatDuration } from './duration';
 import { CONTINUE_LABEL, Estimate, REMOVE_LABEL } from './Estimate';
-import type { Segment } from './flow';
+import type { Segment } from './flow-state';
 import { BOOKING_LINES_EN } from './lines.generated';
 import { formatMoney } from './money';
 import { CHIPS_LABEL, EMPTY_SENTENCE, LIMIT_SENTENCE, LOADING_SERVICES_SENTENCE, PLACEHOLDER_NAME, REMOVED_SENTENCE, ServiceStep, STALE_SENTENCE, useRemoval, type CatalogState } from './ServiceStep';
