@@ -2,19 +2,19 @@
     The FAQ, every sentence from faq.php in the page's language, the public name filled in: its
     heading over a lead, then the file's questions in its order, each a heading over its answer's
     paragraphs, the question's key its anchor. Every answer is in the HTML as served, and nothing
-    folds one away. The trial's length, $trialDays, fills :count where an answer names it.
+    folds one away.
 --}}
 @extends('site.layout')
 
 @section('main')
-        <h1 class="max-w-3xl text-4xl font-bold tracking-tight text-balance sm:text-5xl">{{ __('faq.heading', ['name' => $name]) }}</h1>
-        <p class="site-faq-lead mt-6 max-w-2xl text-lg text-brand-muted">{{ __('faq.lead', ['name' => $name]) }}</p>
-        <div class="site-faq mt-16 grid max-w-3xl gap-10">
-@foreach (__('faq.items', ['name' => $name, 'count' => $trialDays]) as $key => $item)
-            <section class="site-faq-item" id="{{ $key }}" aria-labelledby="{{ $key }}-heading">
-                <h2 id="{{ $key }}-heading" class="text-xl font-semibold">{{ $item['question'] }}</h2>
+        <h1 class="site-title max-w-4xl">{{ __('faq.heading', ['name' => $name]) }}</h1>
+        <p class="site-faq-lead site-lead mt-6 max-w-2xl">{{ __('faq.lead', ['name' => $name]) }}</p>
+        <div class="site-faq mt-14 max-w-3xl border-t border-brand-line">
+@foreach (__('faq.items', ['name' => $name]) as $key => $item)
+            <section class="site-faq-item border-b border-brand-line py-8" id="{{ $key }}" aria-labelledby="{{ $key }}-heading">
+                <h2 id="{{ $key }}-heading" class="text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{{ $item['question'] }}</h2>
 @foreach ($item['answer'] as $paragraph)
-                <p class="mt-3 text-brand-muted">{{ $paragraph }}</p>
+                <p class="mt-3 text-lg leading-relaxed text-brand-muted">{{ $paragraph }}</p>
 @endforeach
             </section>
 @endforeach

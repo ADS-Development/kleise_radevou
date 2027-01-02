@@ -13,17 +13,17 @@
 @extends('site.layout')
 
 @section('main')
-        <h1 class="max-w-3xl text-4xl font-bold tracking-tight text-balance sm:text-5xl">{{ __('contact.heading', ['name' => $name]) }}</h1>
-        <p class="site-contact-lead mt-6 max-w-2xl text-lg text-brand-muted">{{ __('contact.lead', ['name' => $name]) }}</p>
+        <h1 class="site-title max-w-4xl">{{ __('contact.heading', ['name' => $name]) }}</h1>
+        <p class="site-contact-lead site-lead mt-6 max-w-2xl">{{ __('contact.lead', ['name' => $name]) }}</p>
 @if ($notice !== null)
-        <p class="site-contact-notice mt-10 max-w-2xl rounded-lg border border-brand-line bg-brand-paper px-5 py-4 font-medium" role="status">{{ $notice }}</p>
+        <p class="site-contact-notice mt-10 max-w-2xl rounded-2xl bg-brand-paper px-5 py-4 font-medium" role="status">{{ $notice }}</p>
 @endif
-        <form method="post" action="{{ $action }}" class="site-contact relative mt-10 grid max-w-2xl gap-6">
+        <form method="post" action="{{ $action }}" class="site-contact relative mt-10 grid max-w-2xl gap-6 rounded-tile bg-white p-6 shadow-card sm:p-9">
             @csrf
 @foreach (['name' => ['text', 'name', \App\Http\Requests\ContactRequest::NAME_MAX], 'email' => ['email', 'email', \App\Http\Requests\ContactRequest::EMAIL_MAX]] as $field => [$type, $autocomplete, $max])
             <div class="site-contact-field grid gap-2">
                 <label for="contact-{{ $field }}" class="site-contact-label font-semibold">{{ __('contact.fields.'.$field) }}</label>
-                <input id="contact-{{ $field }}" name="{{ $field }}" type="{{ $type }}" autocomplete="{{ $autocomplete }}" maxlength="{{ $max }}" required value="{{ $input[$field] }}" class="rounded-lg border border-brand-line bg-brand-paper px-4 py-2.5 text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary" @error($field) aria-invalid="true" aria-describedby="contact-{{ $field }}-error" @enderror>
+                <input id="contact-{{ $field }}" name="{{ $field }}" type="{{ $type }}" autocomplete="{{ $autocomplete }}" maxlength="{{ $max }}" required value="{{ $input[$field] }}" class="rounded-xl border border-[#7c879f] bg-white px-4 py-3 text-lg text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary" @error($field) aria-invalid="true" aria-describedby="contact-{{ $field }}-error" @enderror>
 @error($field)
                 <p id="contact-{{ $field }}-error" class="site-contact-error text-sm font-medium text-red-700">{{ $message }}</p>
 @enderror
@@ -31,7 +31,7 @@
 @endforeach
             <div class="site-contact-field grid gap-2">
                 <label for="contact-message" class="site-contact-label font-semibold">{{ __('contact.fields.message') }}</label>
-                <textarea id="contact-message" name="message" rows="8" maxlength="{{ \App\Http\Requests\ContactRequest::MESSAGE_MAX }}" required class="rounded-lg border border-brand-line bg-brand-paper px-4 py-2.5 text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary" @error('message') aria-invalid="true" aria-describedby="contact-message-error" @enderror>{{ $input['message'] }}</textarea>
+                <textarea id="contact-message" name="message" rows="8" maxlength="{{ \App\Http\Requests\ContactRequest::MESSAGE_MAX }}" required class="rounded-xl border border-[#7c879f] bg-white px-4 py-3 text-lg text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary" @error('message') aria-invalid="true" aria-describedby="contact-message-error" @enderror>{{ $input['message'] }}</textarea>
 @error('message')
                 <p id="contact-message-error" class="site-contact-error text-sm font-medium text-red-700">{{ $message }}</p>
 @enderror

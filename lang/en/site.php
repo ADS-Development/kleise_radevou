@@ -12,7 +12,17 @@ return [
     'language' => 'English',
     // The accessible names of the header's nav and the footer's.
     'nav' => 'Main',
+    // The header's two actions, and the accessible name of the button that opens the menu on a phone.
+    'signin' => 'Sign in',
+    'signup' => 'Sign up',
+    'menu' => 'Menu',
     'footer' => 'Site',
+    // The headings over the footer's groups of links.
+    'footer_groups' => [
+        'product' => 'The product',
+        'trades' => 'For every shop',
+        'legal' => 'Legal',
+    ],
     // Each page's link in the nav and the footer, by its route's name after site.; a page is
     // linked once its route exists, and a page served once per key under each of its keys.
     'pages' => [
@@ -20,6 +30,7 @@ return [
         'pricing' => 'Pricing',
         'faq' => 'Questions',
         'contact' => 'Contact',
+        'sign-in' => 'Sign in',
         'terms' => 'Terms of service',
         'privacy' => 'Privacy policy',
         'cookies' => 'Cookie notice',

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Site;
 
 use App\Site\Brand;
-use App\Tenancy\TenantProvisioner;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 
@@ -18,6 +17,6 @@ final readonly class FaqController
 {
     public function __invoke(Brand $brand, Factory $views): View
     {
-        return $views->make('site.faq', ['name' => $brand->name, 'trialDays' => (string) TenantProvisioner::trialDays()]);
+        return $views->make('site.faq', ['name' => $brand->name]);
     }
 }

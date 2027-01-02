@@ -3,106 +3,77 @@
 /*
  * The pricing page in Greek: translated from the English of lang/en/pricing.php; the keys and the
  * placeholders are that file's. Its title and meta description are the head's and its heading the
- * page's h1. No plan's name, no amount and no count of plans is spelled here: they are the plan
- * catalogue's, in config/billing.php, and the amount is formatted in Greek, with a decimal comma
- * and the euro sign after it (App\Site\SiteMoney). Every amount is followed by card.period, which
- * says it is a month's price and ex VAT, with the Greek VAT term. The FAQ answers the six
- * objections to the price, each true of the product as built; the commission answer keeps the
- * narrowed form the home's hero carries, word for word, and the trial's end is answered as faq.php
- * answers it, word for word. The admin's screens are named by the labels the admin shows, between
- * Greek quotation marks. The title, the description, the heading, the lead and the FAQ's items are
- * read with the public name filled in as :name; the cards, the floor's lines, the features and the
- * table are read with nothing filled in, so none of those names :name. The trial's length is :count
- * wherever a value names it, its days from the code's constant, so a changed trial changes the page
- * with no edit to this file.
+ * page's h1. The product is free and one thing costs, a shop's own domain; its amount is never
+ * spelled here: it is config/site.php's (App\Site\DomainPrice), formatted in Greek, and the words
+ * after it on the card are period's, chosen by what the configuration says of VAT. The free and
+ * domain cards also stand on the home page. The commission answer keeps the narrowed form the
+ * home's hero carries, word for word. The title, the description, the heading, the lead and the
+ * FAQ's items are read with the public name filled in as :name.
  */
 
 return [
     'title' => 'Τιμές - :name',
-    'description' => 'Μηνιαίες τιμές για το :name, χωρίς ΦΠΑ, χωρίς προμήθεια στις κρατήσεις και χωρίς δέσμευση. :count ημέρες δωρεάν, χωρίς κάρτα.',
-    'heading' => 'Τιμές',
-    'lead' => 'Μία σταθερή τιμή τον μήνα για την επιχείρησή σας, όσες κρατήσεις κι αν δέχεστε. Ξεκινήστε με :count ημέρες δωρεάν. Χωρίς κάρτα.',
-    // Each plan's card: its name and amount are the catalogue's; this line follows the amount.
-    'card' => [
-        'period' => 'τον μήνα, χωρίς ΦΠΑ',
-        'trial' => ':count ημέρες δωρεάν, χωρίς κάρτα.',
-        'includes' => 'Τι περιλαμβάνει',
-        'action' => 'Ξεκινήστε τη δωρεάν δοκιμή',
+    'description' => 'Το :name είναι δωρεάν για όλη την ομάδα, χωρίς κάρτα και χωρίς προμήθεια στις κρατήσεις. Πληρώνετε μόνο αν συνδέσετε δικό σας domain.',
+    'heading' => 'Δωρεάν, για όλη την ομάδα',
+    'lead' => 'Πληρώνετε μόνο αν θέλετε τη σελίδα σας σε δικό σας domain. Χωρίς δέσμευση, και χωρίς κάρτα για να ξεκινήσετε.',
+    // What follows the domain's amount: with nothing said of VAT, with VAT on top, or inside it.
+    'period' => [
+        'plain' => 'τον μήνα',
+        'excluded' => 'τον μήνα, συν ΦΠΑ',
+        'included' => 'τον μήνα, με ΦΠΑ',
     ],
-    // What every plan includes, the floor: each card's first lines, and the table's first rows.
+    'free' => [
+        'name' => 'Όλο το πρόγραμμα',
+        'body' => 'Για ένα άτομο ή για είκοσι, όσες κρατήσεις κι αν δέχεστε. Χωρίς κάρτα.',
+        'action' => 'Ξεκινήστε δωρεάν',
+    ],
+    'domain' => [
+        'name' => 'Δικό σας domain',
+        'body' => 'Προαιρετικό. Η σελίδα σας ανοίγει και σε διεύθυνση που έχετε αγοράσει, π.χ. tomagazisas.gr. Χωρίς αυτό, κρατάτε τη δωρεάν διεύθυνση που σας δίνουμε.',
+    ],
+    // What the free product includes, the list on the pricing page.
     'includes' => [
-        'Υπηρεσίες, κρατήσεις και ημερολόγιο',
-        'Δική σας σελίδα κρατήσεων, και το ίδιο σύστημα στην ιστοσελίδα σας',
-        'Επιβεβαιώσεις και υπενθυμίσεις με email',
-        'Online πληρωμές ή πληρωμή επί τόπου',
-    ],
-    // Each feature a plan may grant, by its slug: its row in the table, with what a plan with it
-    // and a plan without it reads there, and the line a card carries with it and without it.
-    'features' => [
-        'staff' => [
-            'label' => 'Μέλη της ομάδας',
-            'has' => 'Όσα θέλετε',
-            'lacks' => 'Ένα',
-            'with' => 'Όσα μέλη της ομάδας θέλετε, το καθένα με το δικό του ωράριο, τις υπηρεσίες του και το ημερολόγιό του',
-            'without' => 'Ένα μέλος της ομάδας',
+        'heading' => 'Τι παίρνετε δωρεάν',
+        'items' => [
+            'Δική σας σελίδα κρατήσεων, στα ελληνικά και στα αγγλικά',
+            'Ημερολόγιο για κάθε άτομο της ομάδας',
+            'Βάρδιες, διαλείμματα και ρεπό',
+            'Πελατολόγιο, με εισαγωγή από Excel ή CSV',
+            'Επιβεβαιώσεις και υπενθυμίσεις με email',
+            'Πληρωμή online μέσω του δικού σας λογαριασμού Stripe ή στο μαγαζί',
+            'Αναφορές για κρατήσεις και έσοδα',
+            'Ρόλοι για κάτοχο, διευθυντή και ομάδα',
+            'Κρατήσεις και μέσα από το site που ήδη έχετε',
+            'Διαχειριστικό που δουλεύει και στο κινητό',
         ],
-    ],
-    // The table of what each plan has: its heading, the head of the rows' column, and the cell a
-    // plan reads under a row every plan has.
-    'table' => [
-        'heading' => 'Σύγκριση πακέτων',
-        'item' => 'Τι παίρνετε',
-        'included' => 'Περιλαμβάνεται',
     ],
     // The questions a business asks about the price, each a heading over its answer's paragraphs,
     // the key its anchor.
     'faq' => [
         'heading' => 'Ερωτήσεις για την τιμή',
         'items' => [
+            'free' => [
+                'question' => 'Θα μείνει δωρεάν;',
+                'answer' => [
+                    'Σήμερα όλα είναι δωρεάν. Αν αυτό αλλάξει κάποτε, θα σας το πούμε πριν γίνει, και δεν θα χρεωθείτε ποτέ για κάτι που δεν διαλέξατε εσείς.',
+                ],
+            ],
             'commission' => [
                 'question' => 'Παίρνετε προμήθεια;',
                 'answer' => [
-                    'Χωρίς προμήθεια στις κρατήσεις, ούτε στις πληρωμές μέσω του δικού σας παρόχου. Πληρώνετε τη μηνιαία τιμή του πακέτου σας, την ίδια όσες κρατήσεις κι αν δέχεστε.',
+                    'Χωρίς προμήθεια στις κρατήσεις, ούτε στις πληρωμές μέσω του δικού σας παρόχου. Αν δέχεστε κάρτες online, η Stripe κρατά τη δική της χρέωση, απευθείας στον λογαριασμό που έχετε εκεί.',
                 ],
             ],
-            // Whether a cancellation runs to the end of the paid month is the billing provider's
-            // portal setting, not this application's, so the answer says no more than any
-            // setting makes true.
-            'contract' => [
-                'question' => 'Υπάρχει δέσμευση;',
+            'domain' => [
+                'question' => 'Τι περιλαμβάνει η τιμή για το domain;',
                 'answer' => [
-                    'Όχι. Πληρώνετε μήνα με μήνα και μπορείτε να ακυρώσετε όποτε θέλετε.',
+                    'Τη σύνδεση ενός domain που έχετε με τη σελίδα σας, και το πιστοποιητικό ασφαλείας του. Το ίδιο το domain το αγοράζετε από όποια εταιρεία θέλετε.',
                 ],
             ],
-            'card' => [
-                'question' => 'Χρειάζομαι κάρτα για τη δωρεάν δοκιμή;',
+            'stop' => [
+                'question' => 'Τι γίνεται αν σταματήσω το domain;',
                 'answer' => [
-                    'Όχι. Οι :count ημέρες είναι δωρεάν και δεν χρειάζεται κάρτα. Προσθέτετε κάρτα μόνο όταν επιλέξετε πακέτο.',
-                ],
-            ],
-            // The checkout collects the business's VAT number and asks the billing provider for
-            // automatic tax where billing.provider.automatic_tax is on, so whether the invoice
-            // carries VAT rests on the provider's own tax setup; the answer names the invoice
-            // alone.
-            'invoice' => [
-                'question' => 'Παίρνω τιμολόγιο;',
-                'answer' => [
-                    'Ναι. Για κάθε πληρωμή της συνδρομής σας εκδίδεται τιμολόγιο, που το ανοίγετε από την οθόνη «Χρέωση» του διαχειριστικού σας.',
-                ],
-            ],
-            'trial' => [
-                'question' => 'Τι γίνεται όταν λήξει η δοκιμή;',
-                'answer' => [
-                    'Σας στέλνουμε email τρεις ημέρες πριν από τη λήξη και ξανά την τελευταία ημέρα. Για να συνεχίσετε, επιλέξτε πακέτο και προσθέστε κάρτα στην οθόνη «Χρέωση» του διαχειριστικού σας.',
-                    'Αν δεν το κάνετε, οι αλλαγές παγώνουν: η σελίδα κρατήσεών σας συνεχίζει να δέχεται κρατήσεις, αλλά δεν μπορείτε να αλλάξετε τις υπηρεσίες, την ομάδα, το ωράριο λειτουργίας ή τις ρυθμίσεις σας. Τριάντα ημέρες μετά τη λήξη της δοκιμής, ξεκινάμε το κλείσιμο του λογαριασμού. Σας στέλνουμε email, και έχετε άλλες τριάντα ημέρες για να επιλέξετε πακέτο και να τον διατηρήσετε.',
-                ],
-            ],
-            // Change plan is offered while a subscription runs (active, grace and past_due), never
-            // in the trial, whose road is the plan choice.
-            'change' => [
-                'question' => 'Μπορώ να αλλάξω πακέτο;',
-                'answer' => [
-                    'Ναι. Όσο τρέχει η συνδρομή σας, αλλάξτε το από την οθόνη «Χρέωση» του διαχειριστικού σας. Η προσθήκη μελών στην ομάδα ισχύει αμέσως. Για να επιστρέψετε σε ένα μέλος, αφήστε πρώτα ενεργό μόνο ένα.',
+                    'Δεν χάνεται τίποτα. Η σελίδα σας συνεχίζει στη δωρεάν διεύθυνσή σας, με τις κρατήσεις και τους πελάτες σας.',
                 ],
             ],
         ],

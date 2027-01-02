@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Site;
 
 use App\Site\Demo;
+use App\Site\DomainPrice;
 use App\Site\SiteLanguage;
 use App\Site\SiteLinks;
 use App\Site\SitePages;
-use App\Tenancy\TenantProvisioner;
 use App\Tenancy\TenantUrls;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -28,13 +28,16 @@ use Illuminate\Http\Request;
  */
 final readonly class HomeController
 {
-    public function __invoke(Request $request, SitePages $pages, SiteLinks $links, Demo $demo, TenantUrls $urls, Factory $views): View
+    public function __invoke(Request $request, SitePages $pages, SiteLinks $links, Demo $demo, DomainPrice $price, TenantUrls $urls, Factory $views): View
     {
         $language = SiteLanguage::ofPath($request->path());
 
         return $views->make('site.home', [
             'signup' => $pages->signup($language),
-            'trialDays' => (string) TenantProvisioner::trialDays(),
+            'features' => $pages->url(SitePages::FEATURES, $language),
+            'pricing' => $pages->url(SitePages::PRICING, $language),
+            'faq' => $pages->url(SitePages::FAQ, $language),
+            'price' => $price->in($language),
             'verticals' => $links->to([SitePages::VERTICAL], $language),
             'demo' => [
                 'script' => $urls->embedScript($demo->slug()),
