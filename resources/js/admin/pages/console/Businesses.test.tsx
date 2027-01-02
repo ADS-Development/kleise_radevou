@@ -21,7 +21,7 @@ vi.mock('@inertiajs/react', () => ({
     router: { post: inertia.post, get: inertia.get, on: () => () => undefined },
 }));
 
-const BUTCHER = { slug: 'butcher', name: 'Meat', tax_id: '094014201', legal_name: 'ΚΡΕΑΣ ΙΚΕ', activity: 'ΚΡΕΟΠΩΛΕΙΟ', reasons: ['activity', 'shared'] };
+const BUTCHER = { slug: 'butcher', name: 'Meat', tax_id: '094014201', legal_name: 'Meat Ltd', activity: 'Butchery', reasons: ['activity', 'shared'] };
 
 let view: Mounted;
 

@@ -26,7 +26,7 @@ vi.mock('@inertiajs/react', () => ({
     router: { put: inertia.put, get: vi.fn(), on: () => () => undefined },
 }));
 
-const partsOf = (on: boolean): Parts => ({ menu: on, offer: true, prices: on, team: true, about: true, photos: true, reviews: true, faq: true, hours: true, contact: true, form: false });
+const partsOf = (on: boolean): Parts => ({ menu: on, share: true, card: true, offer: true, prices: on, buttons: true, team: true, about: true, photos: true, reviews: true, faq: true, hours: true, contact: true, form: false });
 
 const DESIGNS: DesignChoice[] = (['classic', 'photo', 'side'] as Design[]).map((value) => ({ value, parts: partsOf(value !== 'classic'), href: `https://luna.test/?design=${value}` }));
 
@@ -117,6 +117,15 @@ describe('the Page look screen', () => {
 
         expect(q('#part-menu')?.checked).toBe(false);
         expect(q('#part-team')?.checked).toBe(false);
+    });
+
+    it('offers the staying card under the side layout alone', () => {
+        expect(q('#part-card')).toBeNull();
+        press(q('input[value="side"]'));
+        press(q('#part-card'));
+        save();
+
+        expect(sent()).toMatchObject({ design: 'side', parts: { card: false, share: true, buttons: true } });
     });
 
     it('sends the whole choice, blank texts as null and empty rows left out', () => {

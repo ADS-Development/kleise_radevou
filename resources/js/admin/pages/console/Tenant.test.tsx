@@ -361,7 +361,7 @@ describe('a tenant\'s detail', () => {
     });
 
     it('reads who the business is to the tax office and why it is worth a look, and asks the registry again', () => {
-        const business: TenantBusiness = { tax_id: '094014201', legal_name: 'ΛΟΥΝΑ ΙΚΕ', tax_office: null, activity: null, activity_codes: ['96211000'], address: '', invoice_email: null, checked: null, reasons: ['shared'], reviewed: null, askable: true };
+        const business: TenantBusiness = { tax_id: '094014201', legal_name: 'Luna Ltd', tax_office: null, activity: null, activity_codes: ['96211000'], address: '', invoice_email: null, checked: null, reasons: ['shared'], reviewed: null, askable: true };
         show(LUNA, null, [], business);
 
         expect(text('.admin-tenant-business__tax-id')).toBe('094014201');

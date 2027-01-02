@@ -33,12 +33,12 @@ function aadeError(string $code): string
 function aadeBusiness(string $flag = '1'): string
 {
     return aadeAnswer('<error_rec><error_code/><error_descr/></error_rec>
-        <basic_rec><afm>094014201 </afm><doy>1190</doy><doy_descr>ΧΑΛΑΝΔΡΙΟΥ</doy_descr><deactivation_flag>'.$flag.'</deactivation_flag>
-        <onomasia>ΠΑΠΑΔΟΠΟΥΛΟΥ   ΜΑΡΙΑ</onomasia><postal_address>ΑΓ ΠΑΡΑΣΚΕΥΗΣ</postal_address><postal_address_no>12</postal_address_no>
-        <postal_zip_code>15234</postal_zip_code><postal_area_description>ΧΑΛΑΝΔΡΙ</postal_area_description></basic_rec>
-        <firm_act_tab><item><firm_act_code>47750000</firm_act_code><firm_act_descr>ΛΙΑΝΙΚΟ ΕΜΠΟΡΙΟ</firm_act_descr><firm_act_kind>2</firm_act_kind></item>
-        <item><firm_act_code>96211000</firm_act_code><firm_act_descr>ΚΟΜΜΩΤΗΡΙΟ</firm_act_descr><firm_act_kind>1</firm_act_kind></item>
-        <item><firm_act_code>1110000</firm_act_code><firm_act_descr>ΣΙΤΑΡΙ</firm_act_descr><firm_act_kind>2</firm_act_kind></item></firm_act_tab>');
+        <basic_rec><afm>094014201 </afm><doy>1190</doy><doy_descr>CHALANDRIOU</doy_descr><deactivation_flag>'.$flag.'</deactivation_flag>
+        <onomasia>PAPADOPOULOU   MARIA</onomasia><postal_address>AG PARASKEVIS</postal_address><postal_address_no>12</postal_address_no>
+        <postal_zip_code>15234</postal_zip_code><postal_area_description>'."\u{3A7}\u{391}\u{39B}\u{391}\u{39D}\u{394}\u{3A1}\u{399}".'</postal_area_description></basic_rec>
+        <firm_act_tab><item><firm_act_code>47750000</firm_act_code><firm_act_descr>RETAIL</firm_act_descr><firm_act_kind>2</firm_act_kind></item>
+        <item><firm_act_code>96211000</firm_act_code><firm_act_descr>HAIRDRESSER</firm_act_descr><firm_act_kind>1</firm_act_kind></item>
+        <item><firm_act_code>1110000</firm_act_code><firm_act_descr>WHEAT</firm_act_descr><firm_act_kind>2</firm_act_kind></item></firm_act_tab>');
 }
 
 it('is off while either code is unset and asks nothing then', function (array $unset) {
@@ -54,12 +54,12 @@ it('sends the codes escaped, the number and the Athens day, and reads the busine
     $business = app(AadeRegistry::class)->ask('094014201')?->business;
 
     expect($business?->active)->toBeTrue()
-        ->and($business?->legalName)->toBe('ΠΑΠΑΔΟΠΟΥΛΟΥ ΜΑΡΙΑ')
-        ->and($business?->taxOffice)->toBe('ΧΑΛΑΝΔΡΙΟΥ')
-        ->and($business?->activity)->toBe('ΚΟΜΜΩΤΗΡΙΟ')
-        ->and($business?->addressLine)->toBe('ΑΓ ΠΑΡΑΣΚΕΥΗΣ 12')
+        ->and($business?->legalName)->toBe('PAPADOPOULOU MARIA')
+        ->and($business?->taxOffice)->toBe('CHALANDRIOU')
+        ->and($business?->activity)->toBe('HAIRDRESSER')
+        ->and($business?->addressLine)->toBe('AG PARASKEVIS 12')
         ->and($business?->postalCode)->toBe('15234')
-        ->and($business?->city)->toBe('ΧΑΛΑΝΔΡΙ')
+        ->and($business?->city)->toBe("\u{3A7}\u{391}\u{39B}\u{391}\u{39D}\u{394}\u{3A1}\u{399}")
         ->and($business?->activityCodes)->toBe(['96211000', '47750000', '01110000']);
 
     Http::assertSent(function (Request $request): bool {

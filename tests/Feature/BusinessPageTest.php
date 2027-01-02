@@ -479,7 +479,7 @@ it('keeps a closing tag in the profile as data inside the structured data', func
 
     $page = $this->get(hostedPage('acme'))->assertOk()->getContent();
 
-    expect(substr_count((string) $page, '</script>'))->toBe(3)
+    expect(substr_count((string) $page, '</script>'))->toBe(4)
         ->and(jsonLdOf(businessXPath($this))['name'])->toBe('Acme</script><script>alert(1)</script>');
 });
 

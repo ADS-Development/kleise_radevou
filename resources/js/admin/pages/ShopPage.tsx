@@ -18,7 +18,8 @@ import type { PageStrings, SharedProps } from '@/types';
 /*
  * The Page look screen, under Settings: the business page's layout as three cards, each with a
  * small drawing of where its parts stand and a link that opens the business's own page under it
- * without saving; the parts the page shows, one checkbox each; and the texts only the page
+ * without saving; the parts the page shows, one checkbox each, the staying card's under the side
+ * layout alone; and the texts only the page
  * carries, the line under the name, the offer, the reviews, the questions and the terms; the
  * contact details and links; and what Google reads, the search result's title and sentence, the
  * Search Console code and the owner's own Analytics id. All of it is optional.
@@ -33,7 +34,10 @@ const PATH = '/admin/settings/page';
 
 const DESIGNS = ['classic', 'photo', 'side'] as const;
 
-const PARTS = ['menu', 'offer', 'prices', 'team', 'about', 'photos', 'reviews', 'faq', 'hours', 'contact', 'form'] as const;
+const PARTS = ['menu', 'share', 'card', 'offer', 'prices', 'buttons', 'team', 'about', 'photos', 'reviews', 'faq', 'hours', 'contact', 'form'] as const;
+
+/** The parts whose name needs a word more. */
+const EXPLAINED = { share: 'parts.share_help', card: 'parts.card_help', buttons: 'parts.buttons_help', form: 'parts.form_help' } as const;
 
 /** The contact fields in the screen's order: the phone and the address, then the links, the map's last. */
 const LINKS = ['website', 'instagram', 'facebook', 'google_reviews_url', 'tiktok', 'youtube', 'linkedin', 'maps'] as const;
@@ -254,8 +258,8 @@ export default function ShopPage() {
 
                 <Section id="parts" title={words.text('parts.title')}>
                     <HelpLine className="@xl:col-span-2">{words.text('parts.help')}</HelpLine>
-                    {PARTS.map((part) => (
-                        <CheckField key={part} id={`part-${part}`} label={words.text(`parts.${part}`)} help={part === 'form' ? words.text('parts.form_help') : undefined} checked={form.parts[part]} onChange={(on) => set('parts', { ...form.parts, [part]: on })} />
+                    {PARTS.filter((part) => part !== 'card' || form.design === 'side').map((part) => (
+                        <CheckField key={part} id={`part-${part}`} label={words.text(`parts.${part}`)} help={part in EXPLAINED ? words.text(EXPLAINED[part as keyof typeof EXPLAINED]) : undefined} checked={form.parts[part]} onChange={(on) => set('parts', { ...form.parts, [part]: on })} />
                     ))}
                 </Section>
 

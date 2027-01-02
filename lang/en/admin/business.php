@@ -21,7 +21,7 @@ return [
     ],
     'details' => [
         'title' => 'Tax number and details',
-        'tax_id' => 'Tax number (ΑΦΜ)',
+        'tax_id' => 'Tax number (AFM)',
         'tax_id_help' => 'Nine digits. If your business is not based in Greece, start with the two letters of its country, such as CY.',
         'legal_name' => 'Legal name',
         'tax_office' => 'Tax office',

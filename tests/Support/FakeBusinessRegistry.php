@@ -35,6 +35,6 @@ final class FakeBusinessRegistry implements BusinessRegistry
      */
     public static function salon(array $codes = ['96211000'], bool $active = true): RegistryAnswer
     {
-        return new RegistryAnswer(new RegisteredBusiness($active, 'ΛΟΥΝΑ ΜΟΝΟΠΡΟΣΩΠΗ ΙΚΕ', 'ΧΑΛΑΝΔΡΙΟΥ', 'ΥΠΗΡΕΣΙΕΣ ΚΟΜΜΩΤΗΡΙΩΝ', 'ΑΓΙΑΣ ΠΑΡΑΣΚΕΥΗΣ 12', '15234', 'ΧΑΛΑΝΔΡΙ', $codes));
+        return new RegistryAnswer(new RegisteredBusiness($active, 'LUNA IKE', 'CHALANDRIOU', 'HAIRDRESSING', 'AGIAS PARASKEVIS 12', '15234', 'CHALANDRI', $codes));
     }
 }

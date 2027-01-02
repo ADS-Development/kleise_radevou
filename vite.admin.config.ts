@@ -26,7 +26,8 @@ import { ADMIN_BUILD_DIR, assertAscii, escapeKnownNonAscii } from './vite.shared
  * rendered by the server, so there is no site bundle and no third build, and the layout links the
  * stylesheet through the manifest as the admin's root view links its app. The consent banner's
  * script is a third entry, the one script the site runs: the central host's two root views link
- * it beside the banner while the analytics tag's id is set.
+ * it beside the banner while the analytics tag's id is set. The share button's is a fourth, which a
+ * business page links while its owner has the button on.
  */
 function asciiOutput(): Plugin {
     return {
@@ -53,7 +54,7 @@ export default defineConfig({
         sourcemap: false,
         manifest: 'manifest.json',
         rollupOptions: {
-            input: ['resources/js/admin/app.tsx', 'resources/js/site/site.css', 'resources/js/site/consent.ts'],
+            input: ['resources/js/admin/app.tsx', 'resources/js/site/site.css', 'resources/js/site/consent.ts', 'resources/js/site/share.ts'],
             // Radix marks its modules "use client" for server-component frameworks. There are no
             // server components here, so the bundler dropping the directive changes nothing.
             onwarn(warning, warn) {
