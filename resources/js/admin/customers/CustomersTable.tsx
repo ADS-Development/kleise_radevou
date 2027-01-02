@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { Initials } from '@/components/initials';
 import { Instant } from '@/components/instant';
-import { Pagination } from '@/components/pagination';
+import { firstNumber, Pagination } from '@/components/pagination';
 import { Table, TableBody, TableHead, TableRow, Td, Th } from '@/components/ui/table';
 import type { TenantClock } from '@/lib/format';
 import { inPage } from '@/lib/in-page';
@@ -27,7 +27,7 @@ import { type CustomersKey, useCustomers } from './words';
  * window while the page scrolls through the list. Its head labels, the name, the email past its
  * floor and the phones wrap rather than widen it, each phone moving whole onto a line of its own,
  * breaking at its spaces where it is wider than the line and anywhere where it has none. Below the
- * wide breakpoint, and whenever the card is narrower than 944px, each row is a block: the initials
+ * wide breakpoint, and whenever the card is narrower than 1024px, each row is a block: the initials
  * and the name with the booking count at its end, then the email, the phones and the visits
  * beneath, lined up with the name, the two visits sharing one cell, each date after its head as a
  * small label. No cell is labelled there but the visits; the head row leaves the screen but not the
@@ -70,27 +70,28 @@ const NO_BOOKING = 'table.no_booking' satisfies CustomersKey;
  * condition is the one that shares the visits, so the grid only ever draws them apart.
  */
 const BLOCK = {
-    table: 'max-wide:block @max-[59rem]:block',
-    head: 'max-wide:sr-only @max-[59rem]:sr-only',
-    body: 'max-wide:block @max-[59rem]:block',
-    row: 'max-wide:grid max-wide:grid-cols-[minmax(0,1fr)_auto] max-wide:items-center max-wide:gap-x-2.5 max-wide:gap-y-1.5 max-wide:border-t max-wide:px-4 max-wide:py-3.5 max-wide:first:border-t-0 @max-[59rem]:grid @max-[59rem]:grid-cols-[minmax(0,1fr)_auto] @max-[59rem]:items-center @max-[59rem]:gap-x-2.5 @max-[59rem]:gap-y-1.5 @max-[59rem]:border-t @max-[59rem]:px-4 @max-[59rem]:py-3.5 @max-[59rem]:first:border-t-0',
-    cell: 'max-wide:min-w-0 max-wide:border-t-0 max-wide:p-0 max-wide:first:pl-0 max-wide:last:pr-0 @max-[59rem]:min-w-0 @max-[59rem]:border-t-0 @max-[59rem]:p-0 @max-[59rem]:first:pl-0 @max-[59rem]:last:pr-0',
+    table: 'max-wide:block @max-[64rem]:block',
+    head: 'max-wide:sr-only @max-[64rem]:sr-only',
+    body: 'max-wide:block @max-[64rem]:block',
+    row: 'max-wide:grid max-wide:grid-cols-[auto_minmax(0,1fr)_auto] max-wide:items-center max-wide:gap-x-2.5 max-wide:gap-y-1.5 max-wide:border-t max-wide:px-4 max-wide:py-3.5 max-wide:first:border-t-0 @max-[64rem]:grid @max-[64rem]:grid-cols-[auto_minmax(0,1fr)_auto] @max-[64rem]:items-center @max-[64rem]:gap-x-2.5 @max-[64rem]:gap-y-1.5 @max-[64rem]:border-t @max-[64rem]:px-4 @max-[64rem]:py-3.5 @max-[64rem]:first:border-t-0',
+    cell: 'max-wide:min-w-0 max-wide:border-t-0 max-wide:p-0 max-wide:first:pl-0 max-wide:last:pr-0 @max-[64rem]:min-w-0 @max-[64rem]:border-t-0 @max-[64rem]:p-0 @max-[64rem]:first:pl-0 @max-[64rem]:last:pr-0',
+    number: 'max-wide:w-auto max-wide:self-center @max-[64rem]:w-auto @max-[64rem]:self-center',
     /** A line beneath the name, indented by the initials and the gap after them. */
-    beneath: 'max-wide:col-span-2 max-wide:ps-13.5 @max-[59rem]:col-span-2 @max-[59rem]:ps-13.5',
-    bookings: 'max-wide:col-start-2 max-wide:row-start-1 @max-[59rem]:col-start-2 @max-[59rem]:row-start-1',
+    beneath: 'max-wide:col-start-2 @max-[64rem]:col-start-2 max-wide:col-span-2 max-wide:ps-13.5 @max-[64rem]:col-span-2 @max-[64rem]:ps-13.5',
+    bookings: 'max-wide:col-start-3 max-wide:row-start-1 @max-[64rem]:col-start-3 @max-[64rem]:row-start-1',
     /** The name and the other names break anywhere, so neither runs under the booking count. */
-    anywhere: 'max-wide:wrap-anywhere @max-[59rem]:wrap-anywhere',
+    anywhere: 'max-wide:wrap-anywhere @max-[64rem]:wrap-anywhere',
     /** The two visits side by side in a block row, wrapping onto two lines where they must. */
-    visits: 'max-wide:flex-row max-wide:flex-wrap max-wide:gap-x-5 @max-[59rem]:flex-row @max-[59rem]:flex-wrap @max-[59rem]:gap-x-5',
+    visits: 'max-wide:flex-row max-wide:flex-wrap max-wide:gap-x-5 @max-[64rem]:flex-row @max-[64rem]:flex-wrap @max-[64rem]:gap-x-5',
 };
 
 /**
  * Which form the visits take: two columns of their own in a wide card, or one shared column in the
- * block rows, which a card narrower than 944px draws. One form shows at a time.
+ * block rows, which a card narrower than 1024px draws. One form shows at a time.
  */
 const VISITS = {
-    apart: 'max-wide:hidden @max-[59rem]:hidden',
-    shared: 'hidden max-wide:table-cell @max-[59rem]:table-cell',
+    apart: 'max-wide:hidden @max-[64rem]:hidden',
+    shared: 'hidden max-wide:table-cell @max-[64rem]:table-cell',
 };
 
 /** A visit's date in bold, its time after it in the plain weight, so the two read apart. */
@@ -167,7 +168,7 @@ export function CustomersTable({ rows, total, page, pageSize, clock, onSelect, o
 
     return (
         <>
-            <Table compact="own" className={BLOCK.table}>
+            <Table compact="own" numberedFrom={firstNumber(page, pageSize)} numberClassName={cn(BLOCK.cell, BLOCK.number)} className={BLOCK.table}>
                 <TableHead className={BLOCK.head}>
                     <TableRow>
                         <Th className={HEAD}>{words.text(NAME_HEADING)}</Th>

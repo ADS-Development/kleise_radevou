@@ -95,7 +95,7 @@ describe('the Audit screen', () => {
         view.render(<Audit />);
 
         expect(q('h1')?.textContent).toBe('Audit');
-        expect(texts('thead th')).toEqual(['When', 'Operator', 'Action', 'Tenant', 'Details']);
+        expect(texts('thead th')).toEqual(['[kit.table.number]', 'When', 'Operator', 'Action', 'Tenant', 'Details']);
         expect(texts('.admin-audit__at .admin-table__value')).toEqual([SUSPENDED.at, SIGNED_IN.at]);
         expect(texts('.admin-audit__operator .admin-table__value')).toEqual(['Sam Operator', 'Pat Operator']);
         expect(texts('.admin-audit__action .admin-table__value')).toEqual(['Suspended a tenant', 'Signed in']);

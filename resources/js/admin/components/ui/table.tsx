@@ -1,4 +1,5 @@
-import { createContext, useContext, type ComponentProps, type ReactNode } from 'react';
+import { Children, createContext, isValidElement, useContext, type ComponentProps, type ReactNode } from 'react';
+import { useShell } from '@/lib/strings';
 import { cn } from '@/lib/utils';
 import { TableScroll } from './table-scroll';
 
@@ -26,6 +27,10 @@ import { TableScroll } from './table-scroll';
  * is narrower than 1024px. It is for a table whose grid is wide, a row of controls among its
  * columns, which the card beside the sidebar cannot hold in a narrower window.
  *
+ * Every other body row takes a light fill, so the eye keeps its line across a wide table. A table
+ * given numberedFrom starts each row with its number in the list, a column the part draws itself:
+ * the first row takes the number given, so a second page carries on from the first.
+ *
  * An own table is for a screen that writes its own narrow layout. It sits in no box at all, so
  * nothing between it and the window scrolls and its head row can stay at the top of the window
  * while the page scrolls through a long list; the table itself is positioned in the box's place.
@@ -39,12 +44,23 @@ const CompactContext = createContext<Compact>('rows');
 /** Whether a row sits in the head or the body: only a body row takes the fill under the pointer. */
 const SectionContext = createContext<'head' | 'body'>('body');
 
+/** A numbered table's first number with the class its number cells take, or null where the table counts nothing. */
+const NumberedContext = createContext<{ from: number; className: string | undefined } | null>(null);
+
+/** The number of the body row being drawn. */
+const RowNumberContext = createContext<number | null>(null);
+
+/** The number column's head, a key of the shell's section. */
+export const ROW_NUMBER = 'kit.table.number';
+
+const NUMBER = 'admin-table__number w-px whitespace-nowrap text-muted-foreground';
+
 const TABLE = 'admin-table w-full text-body-sm tabular-nums';
 
 const HEAD_CELL =
     'bg-muted px-4 py-[11px] text-left align-middle text-small font-bold tracking-[0.01em] whitespace-nowrap text-muted-foreground first:pl-6.5 last:pr-6.5';
 
-const BODY_ROW = 'hover:bg-muted/70 motion-safe:transition-colors motion-safe:duration-150';
+const BODY_ROW = 'even:bg-muted/45 hover:bg-muted/70 motion-safe:transition-colors motion-safe:duration-150';
 
 const CELL = 'border-t px-4 py-2.5 text-left align-middle font-medium first:pl-6.5 last:pr-6.5';
 
@@ -71,6 +87,7 @@ const ROWS = {
         '@max-5xl:flex @max-5xl:items-center @max-5xl:justify-between @max-5xl:gap-3.5 @max-5xl:border-t-0 @max-5xl:px-0 @max-5xl:py-1 @max-5xl:text-right @max-5xl:wrap-anywhere @max-5xl:first:pl-0 @max-5xl:last:pr-0',
     ],
     label: ['max-wide:block', '@max-2xl:block', '@max-5xl:block'],
+    number: ['max-wide:w-auto', '@max-2xl:w-auto', '@max-5xl:w-auto'],
     end: ['max-wide:ml-auto', '@max-2xl:ml-auto', '@max-5xl:ml-auto'],
 } as const;
 
@@ -96,7 +113,17 @@ function rowsOf(compact: Compact, part: Part): string | false {
 
 const useRows = (part: Part) => rowsOf(useContext(CompactContext), part);
 
-export function Table({ compact = 'rows', className, children }: { compact?: Compact; className?: string; children: ReactNode }) {
+type TableProps = {
+    compact?: Compact;
+    /** The first row's number, where the table numbers its rows. */
+    numberedFrom?: number;
+    /** What an own table's layout adds to its number cells. */
+    numberClassName?: string;
+    className?: string;
+    children: ReactNode;
+};
+
+export function Table({ compact = 'rows', numberedFrom, numberClassName, className, children }: TableProps) {
     const own = compact === 'own';
     const table = (
         <table role="table" className={cn(TABLE, own ? 'relative' : rowsOf(compact, 'table'), className)}>
@@ -104,7 +131,11 @@ export function Table({ compact = 'rows', className, children }: { compact?: Com
         </table>
     );
 
-    return <CompactContext.Provider value={compact}>{own ? table : <TableScroll>{table}</TableScroll>}</CompactContext.Provider>;
+    return (
+        <CompactContext.Provider value={compact}>
+            <NumberedContext.Provider value={numberedFrom === undefined ? null : { from: numberedFrom, className: numberClassName }}>{own ? table : <TableScroll>{table}</TableScroll>}</NumberedContext.Provider>
+        </CompactContext.Provider>
+    );
 }
 
 export function TableHead({ className, ...rest }: ComponentProps<'thead'>) {
@@ -117,19 +148,56 @@ export function TableHead({ className, ...rest }: ComponentProps<'thead'>) {
     );
 }
 
-export function TableBody({ className, ...rest }: ComponentProps<'tbody'>) {
+export function TableBody({ className, children, ...rest }: ComponentProps<'tbody'>) {
+    const numbered = useContext(NumberedContext);
+    const rows =
+        numbered === null
+            ? children
+            : Children.toArray(children).map((row, at) => (
+                  <RowNumberContext.Provider key={isValidElement(row) ? row.key : at} value={numbered.from + at}>
+                      {row}
+                  </RowNumberContext.Provider>
+              ));
+
     return (
         <SectionContext.Provider value="body">
-            <tbody role="rowgroup" className={cn(useRows('body'), className)} {...rest} />
+            <tbody role="rowgroup" className={cn(useRows('body'), className)} {...rest}>
+                {rows}
+            </tbody>
         </SectionContext.Provider>
     );
 }
 
-export function TableRow({ className, ...rest }: ComponentProps<'tr'>) {
+/** The number a numbered table puts before a row's own cells: the column's head, or the row's place in the list. */
+function RowNumber({ body }: { body: boolean }) {
+    const shell = useShell();
+    const numbered = useContext(NumberedContext);
+    const at = useContext(RowNumberContext);
+    const rows = useRows('number');
+
+    if (numbered === null) {
+        return null;
+    }
+
+    return body ? (
+        <Td label={shell.text(ROW_NUMBER)} className={cn(NUMBER, rows, numbered.className)}>
+            {at}
+        </Td>
+    ) : (
+        <Th className={NUMBER}>{shell.text(ROW_NUMBER)}</Th>
+    );
+}
+
+export function TableRow({ className, children, ...rest }: ComponentProps<'tr'>) {
     const body = useContext(SectionContext) === 'body';
     const rows = useRows('row');
 
-    return <tr role="row" className={cn(body && BODY_ROW, body && rows, className)} {...rest} />;
+    return (
+        <tr role="row" className={cn(body && BODY_ROW, body && rows, className)} {...rest}>
+            <RowNumber body={body} />
+            {children}
+        </tr>
+    );
 }
 
 export function Th({ className, ...rest }: ComponentProps<'th'>) {

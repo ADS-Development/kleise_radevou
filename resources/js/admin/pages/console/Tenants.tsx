@@ -1,6 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { Building2 } from 'lucide-react';
-import { Pagination } from '@/components/pagination';
+import { firstNumber, Pagination } from '@/components/pagination';
 import { SettledList } from '@/components/settled-list';
 import { Button, buttonLook } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -240,7 +240,7 @@ export default function Tenants() {
                                 {rows.length} of {props.tenants.total}
                             </p>
                         </header>
-                        <Table>
+                        <Table numberedFrom={firstNumber(props.tenants.page, props.tenants.page_size)}>
                             <TableHead>
                                 <TableRow>
                                     {HEADINGS.map((heading) => (

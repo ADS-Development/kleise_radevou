@@ -29,7 +29,8 @@
  * of bookings waiting, the figure formatted by formatCount in the reader's language (1,234 or
  * 1.234) and read as a choice by it, one form in English, the date field's, the month
  * grid's (the day calendar's two turning controls, and the names of its month and year dropdowns
- * where a field reaches years back), the combobox's, the confirm's, the pagination's (:page and
+ * where a field reaches years back), the combobox's, the confirm's, the numbered
+ * table's first head, the pagination's (:page and
  * :last its numbers) and the notice's. shared holds what two later screens read: the weekly
  * editor's words, the image slot's busy labels, a booking's sources and channels, support named
  * for a trail entry, and the help under a closure's reason, which the Calendar's closure dialog
@@ -193,6 +194,9 @@ return [
         ],
         'modal' => [
             'close' => 'Close',
+        ],
+        'table' => [
+            'number' => 'No.',
         ],
         'pagination' => [
             'previous' => 'Previous',

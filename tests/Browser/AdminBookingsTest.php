@@ -115,9 +115,10 @@ const BOOKINGS_ROWS_READ = <<<'JS'
         const head = card.querySelector('thead').getBoundingClientRect();
         const reads = rows.every((row) => {
             const box = row.getBoundingClientRect();
-            const [name, services, staff, when, status, total] = [...row.children].map((cell) => cell.getBoundingClientRect());
+            const [number, name, services, staff, when, status, total] = [...row.children].map((cell) => cell.getBoundingClientRect());
             return getComputedStyle(row).display === 'grid'
-                && [name, services, staff, when, status, total].every((cell) => cell.left >= box.left - 1 && cell.right <= box.right + 1)
+                && [number, name, services, staff, when, status, total].every((cell) => cell.left >= box.left - 1 && cell.right <= box.right + 1)
+                && line(number, name) && name.left >= number.right - 1
                 && line(name, total) && total.left >= name.right - 1
                 && services.top >= Math.max(name.bottom, total.bottom) - 1
                 && staff.top >= services.bottom - 1
@@ -421,7 +422,7 @@ it('stands the filters as many to a row as the card holds in Greek, six at 1920 
     Look::shot($page, 'bookings-800-el');
 });
 
-it('keeps the list inside its card in Greek beside the open sidebar at 1024, 1084 and 1200 pixels, a customer\'s name of sixty characters wrapping inside its cell beside the long status chip', function () {
+it('keeps the list inside its card in Greek beside the open sidebar at 1024, 1148 and 1200 pixels, a customer\'s name of sixty characters wrapping inside its cell beside the long status chip', function () {
     expect(strlen(BOOKINGS_LONG_CUSTOMER))->toBe(60);
     $el = SiteLanguage::Greek;
     DB::table('users')->where('email', Admin::owner('luna'))->update(['locale' => $el->value]);
@@ -437,12 +438,12 @@ it('keeps the list inside its card in Greek beside the open sidebar at 1024, 108
         ->assertScript(PhoneScripts::NO_SIDEWAYS_SCROLL, true);
     Look::shot($page, 'bookings-1024-el');
 
-    $page->resize(1084, 800)
+    $page->resize(1148, 800)
         ->assertScript("getComputedStyle(document.querySelector('.admin-bookings table')).display", 'table')
         ->assertScript(BOOKINGS_TABLE_FITS, [])
         ->assertScript(BOOKINGS_LONG_NAME_INSIDE, true)
         ->assertScript(PhoneScripts::NO_SIDEWAYS_SCROLL, true);
-    Look::shot($page, 'bookings-1084-el');
+    Look::shot($page, 'bookings-1148-el');
 
     $page->resize(1200, 800)
         ->assertScript(BOOKINGS_TABLE_FITS, [])

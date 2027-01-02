@@ -270,7 +270,7 @@ describe('the list', () => {
     it('shows Hours this week beside each member, every week or this week, and opens Shifts from the button beside New staff member', () => {
         render(propsWith({ kind: 'list' }));
 
-        expect(Array.from(document.querySelectorAll('.admin-staff thead th')).map((cell) => cell.textContent)).toEqual((['table.id', 'table.name', 'table.job_title', 'table.email', 'table.status', 'table.hours'] as const).map((key) => staff.text(key)));
+        expect(Array.from(document.querySelectorAll('.admin-staff thead th')).map((cell) => cell.textContent)).toEqual(['[kit.table.number]', ...(['table.name', 'table.job_title', 'table.email', 'table.status', 'table.hours', 'table.id'] as const).map((key) => staff.text(key))]);
         expect(Array.from(document.querySelectorAll('.admin-staff__hours .admin-table__value')).map((cell) => cell.textContent)).toEqual([staff.text('table.hours_weekly', { hours: hour(40) }), staff.text('table.hours_this_week', { hours: hour(15) })]);
         expect(Array.from(document.querySelectorAll('.admin-staff__hours a.admin-staff__figure')).map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
             [hour(40), '/admin/shifts'],

@@ -180,7 +180,7 @@ export default function Team() {
                             {words.text('members.title')}
                         </h2>
                     </header>
-                    <Table compact="rows-below-wider-box">
+                    <Table compact="rows-below-wider-box" numberedFrom={1}>
                         <TableHead>
                             <TableRow>
                                 <Th>{words.text('members.name')}</Th>

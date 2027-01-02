@@ -11,7 +11,7 @@ import { hoursFigure, hoursLine, type StaffMember, statusWord } from './model';
 import { useStaff } from './words';
 
 /*
- * The staff table: ID, Name, Title, Email, Status and Hours this week. The name follows the
+ * The staff table: the row's number, Name, Title, Email, Status, Hours this week and ID. The name follows the
  * member's initials ringed in their calendar colour, their own or the spread's (lib/hue.ts), and is
  * the link to their page. Hours this week is one whole line per case (every week or this week,
  * with the week's closures reaching the member or without), its :hours the figure set as the link
@@ -52,23 +52,20 @@ export function StaffTable({ rows, aside, clock, onSelect }: Props) {
                 </h2>
                 <p className="admin-staff__count text-body-sm text-muted-foreground">{words.choice('table.count', rows.length)}</p>
             </header>
-            <Table>
+            <Table numberedFrom={1}>
                 <TableHead>
                     <TableRow>
-                        <Th>{words.text('table.id')}</Th>
                         <Th>{words.text('table.name')}</Th>
                         <Th>{words.text('table.job_title')}</Th>
                         <Th>{words.text('table.email')}</Th>
                         <Th>{words.text('table.status')}</Th>
                         <Th>{words.text('table.hours')}</Th>
+                        <Th>{words.text('table.id')}</Th>
                     </TableRow>
                 </TableHead>
                 <TableBody>
                     {rows.map((member) => (
                         <TableRow key={member.id} className="admin-staff__row cursor-pointer" onClick={() => onSelect(member.id)}>
-                            <Td label={words.text('table.id')} className="admin-staff__id">
-                                {member.id}
-                            </Td>
                             <Td label={words.text('table.name')} header>
                                 <span className="flex items-center gap-2.5">
                                     <Initials name={member.name} hue={memberHue(member)} size="list" className="admin-staff__dot" />
@@ -105,6 +102,9 @@ export function StaffTable({ rows, aside, clock, onSelect }: Props) {
                                         </Link>
                                     ),
                                 })}
+                            </Td>
+                            <Td label={words.text('table.id')} className="admin-staff__id text-muted-foreground">
+                                {member.id}
                             </Td>
                         </TableRow>
                     ))}

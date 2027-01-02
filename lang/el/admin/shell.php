@@ -167,6 +167,9 @@ return [
         'modal' => [
             'close' => 'Κλείσιμο',
         ],
+        'table' => [
+            'number' => 'Α/Α',
+        ],
         'pagination' => [
             'previous' => 'Προηγούμενη',
             'next' => 'Επόμενη',

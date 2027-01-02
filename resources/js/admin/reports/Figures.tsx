@@ -54,7 +54,7 @@ function Breakdown({ name, title, head, rows, words }: { name: string; title: st
     return (
         <ReportCard name={name} labelledBy={id}>
             <Strip titleId={id} title={title} />
-            <Table compact="rows-below-wide">
+            <Table compact="rows-below-wide" numberedFrom={1}>
                 <TableHead>
                     <TableRow>
                         <Th>{head}</Th>

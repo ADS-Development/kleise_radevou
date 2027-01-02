@@ -299,7 +299,7 @@ describe('a tenant\'s detail', () => {
     it('lists the people with the role in words and whether each email is verified, and says so where there are none', () => {
         show(LUNA);
 
-        expect(texts('.admin-tenant-people thead th')).toEqual(['Name', 'Email', 'Role', 'Verified', 'Password']);
+        expect(texts('.admin-tenant-people thead th')).toEqual(['[kit.table.number]', 'Name', 'Email', 'Role', 'Verified', 'Password']);
         expect(texts('.admin-tenant-people__name .admin-table__value')).toEqual(['Alex Owner', 'Sam Staff']);
         expect(texts('.admin-tenant-people__email .admin-table__value')).toEqual(['owner@luna.example', 'sam@luna.example']);
         expect(texts('.admin-tenant-people__role .admin-table__value')).toEqual(['Owner', 'Staff']);

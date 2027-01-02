@@ -1,6 +1,6 @@
 import { Head, usePage } from '@inertiajs/react';
 import { ScrollText } from 'lucide-react';
-import { Pagination } from '@/components/pagination';
+import { firstNumber, Pagination } from '@/components/pagination';
 import { SettledList } from '@/components/settled-list';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -187,7 +187,7 @@ export default function Audit() {
                                 {rows.length} of {props.entries.total}
                             </p>
                         </header>
-                        <Table>
+                        <Table numberedFrom={firstNumber(props.entries.page, props.entries.page_size)}>
                             <TableHead>
                                 <TableRow>
                                     <Th>{WHEN_HEADING}</Th>

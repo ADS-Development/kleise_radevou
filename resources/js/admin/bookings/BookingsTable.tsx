@@ -1,5 +1,5 @@
 import { Instant } from '@/components/instant';
-import { Pagination } from '@/components/pagination';
+import { firstNumber, Pagination } from '@/components/pagination';
 import { Card } from '@/components/ui/card';
 import { RowSelectButton } from '@/components/ui/row-select-button';
 import { StatusChip } from '@/components/ui/status-chip';
@@ -10,7 +10,7 @@ import { AWAITING_APPROVAL, type Booking, customerName, distinct, isVoid, startO
 import { useBookings } from './words';
 
 /*
- * The bookings table: Customer, Service, Staff, When, Status and Total, the card's head reading
+ * The bookings table: the row's number in the whole list, Customer, Service, Staff, When, Status and Total, the card's head reading
  * the title and N of M and the shared pagination inside the card. Selection is the only row
  * action; a void row is struck through and faded rather than recoloured, and a row awaiting
  * approval wears an amber bar at its left edge beside its chip. No sorting: the server's order. A
@@ -22,8 +22,8 @@ import { useBookings } from './words';
  *
  * The table sits in no sideways box, so at a wide window its head row stays at the top of the
  * window while the page scrolls through the list. Its head labels and the customer's name wrap
- * rather than widen it, so in Greek the grid needs about 740px with a long name and the longest
- * chip. Below the wide breakpoint, and whenever the card is narrower than 768px, so the card beside
+ * rather than widen it, so in Greek the grid needs about 780px with a long name and the longest
+ * chip. Below the wide breakpoint, and whenever the card is narrower than 832px, so the card beside
  * the open sidebar at the narrowest desktop window and the list on a customer's page read the
  * same, each row is a block of four lines: the name with the total at its end, the services, the
  * staff, then the date with the status at its end. No cell is labelled there; the head row leaves
@@ -34,18 +34,19 @@ import { useBookings } from './words';
 
 /** What the block layout changes, part by part, each utility under both conditions. */
 const BLOCK = {
-    table: 'max-wide:block @max-3xl:block',
-    head: 'max-wide:sr-only @max-3xl:sr-only',
-    body: 'max-wide:block @max-3xl:block',
-    row: 'max-wide:grid max-wide:grid-cols-[minmax(0,1fr)_auto] max-wide:items-center max-wide:gap-x-3 max-wide:gap-y-0.5 max-wide:border-t max-wide:px-[18px] max-wide:py-3 max-wide:first:border-t-0 @max-3xl:grid @max-3xl:grid-cols-[minmax(0,1fr)_auto] @max-3xl:items-center @max-3xl:gap-x-3 @max-3xl:gap-y-0.5 @max-3xl:border-t @max-3xl:px-[18px] @max-3xl:py-3 @max-3xl:first:border-t-0',
-    cell: 'max-wide:block max-wide:min-w-0 max-wide:border-t-0 max-wide:p-0 max-wide:first:pl-0 max-wide:last:pr-0 @max-3xl:block @max-3xl:min-w-0 @max-3xl:border-t-0 @max-3xl:p-0 @max-3xl:first:pl-0 @max-3xl:last:pr-0',
-    services: 'max-wide:col-span-2 max-wide:wrap-anywhere @max-3xl:col-span-2 @max-3xl:wrap-anywhere',
-    staff: 'max-wide:col-span-2 max-wide:wrap-anywhere max-wide:text-muted-foreground @max-3xl:col-span-2 @max-3xl:wrap-anywhere @max-3xl:text-muted-foreground',
-    when: 'max-wide:mt-1.5 @max-3xl:mt-1.5',
-    status: 'max-wide:mt-1.5 max-wide:justify-self-end @max-3xl:mt-1.5 @max-3xl:justify-self-end',
-    total: 'max-wide:col-start-2 max-wide:row-start-1 @max-3xl:col-start-2 @max-3xl:row-start-1',
-    name: 'max-wide:wrap-anywhere @max-3xl:wrap-anywhere',
-    inset: 'max-wide:px-[18px] @max-3xl:px-[18px]',
+    table: 'max-wide:block @max-[52rem]:block',
+    head: 'max-wide:sr-only @max-[52rem]:sr-only',
+    body: 'max-wide:block @max-[52rem]:block',
+    row: 'max-wide:grid max-wide:grid-cols-[auto_minmax(0,1fr)_auto] max-wide:items-center max-wide:gap-x-3 max-wide:gap-y-0.5 max-wide:border-t max-wide:px-[18px] max-wide:py-3 max-wide:first:border-t-0 @max-[52rem]:grid @max-[52rem]:grid-cols-[auto_minmax(0,1fr)_auto] @max-[52rem]:items-center @max-[52rem]:gap-x-3 @max-[52rem]:gap-y-0.5 @max-[52rem]:border-t @max-[52rem]:px-[18px] @max-[52rem]:py-3 @max-[52rem]:first:border-t-0',
+    cell: 'max-wide:block max-wide:min-w-0 max-wide:border-t-0 max-wide:p-0 max-wide:first:pl-0 max-wide:last:pr-0 @max-[52rem]:block @max-[52rem]:min-w-0 @max-[52rem]:border-t-0 @max-[52rem]:p-0 @max-[52rem]:first:pl-0 @max-[52rem]:last:pr-0',
+    number: 'max-wide:w-auto max-wide:self-start max-wide:pt-0.5 @max-[52rem]:w-auto @max-[52rem]:self-start @max-[52rem]:pt-0.5',
+    services: 'max-wide:col-start-2 @max-[52rem]:col-start-2 max-wide:col-span-2 max-wide:wrap-anywhere @max-[52rem]:col-span-2 @max-[52rem]:wrap-anywhere',
+    staff: 'max-wide:col-start-2 @max-[52rem]:col-start-2 max-wide:col-span-2 max-wide:wrap-anywhere max-wide:text-muted-foreground @max-[52rem]:col-span-2 @max-[52rem]:wrap-anywhere @max-[52rem]:text-muted-foreground',
+    when: 'max-wide:col-start-2 @max-[52rem]:col-start-2 max-wide:mt-1.5 @max-[52rem]:mt-1.5',
+    status: 'max-wide:mt-1.5 max-wide:justify-self-end @max-[52rem]:mt-1.5 @max-[52rem]:justify-self-end',
+    total: 'max-wide:col-start-3 max-wide:row-start-1 @max-[52rem]:col-start-3 @max-[52rem]:row-start-1',
+    name: 'max-wide:wrap-anywhere @max-[52rem]:wrap-anywhere',
+    inset: 'max-wide:px-[18px] @max-[52rem]:px-[18px]',
 };
 
 /**
@@ -88,7 +89,7 @@ export function BookingsTable({ rows, total, page, pageSize, staffShown, plainNa
                     {words.text('table.count', { count: String(rows.length), total: String(total) })}
                 </p>
             </header>
-            <Table compact="own" className={BLOCK.table}>
+            <Table compact="own" numberedFrom={firstNumber(page, pageSize)} numberClassName={cn(BLOCK.cell, BLOCK.number)} className={BLOCK.table}>
                 <TableHead className={BLOCK.head}>
                     <TableRow>
                         <Th className={HEAD}>{words.text('table.customer')}</Th>

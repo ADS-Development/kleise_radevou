@@ -274,7 +274,7 @@ const [OPERATOR_HEAD, OPENED_HEAD, ENDS_HEAD, SESSION_HEAD] = SESSION_HEADS;
 /** One of the page's tables under its column heads, a row a block on a narrow screen. */
 function HeadedTable({ heads, children }: { heads: readonly string[]; children: ReactNode }) {
     return (
-        <Table>
+        <Table numberedFrom={1}>
             <TableHead>
                 <TableRow>
                     {heads.map((head) => (
