@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Notice } from './api';
+import { headlineOf } from '../headline';
 import { useWords, type Words } from './words';
 
 /*
@@ -19,6 +20,7 @@ import { useWords, type Words } from './words';
  *
  * A notice of the app's own is read through the words at render, in the language the app holds, so
  * the switch re-renders it in the new language; a sentence the server wrote is shown as it came.
+ * Either way a notice of more than one sentence shows its first as a title on a line of its own.
  */
 
 interface Shown {
@@ -29,6 +31,21 @@ interface Shown {
 /** What a notice says: the server's sentence as it came, or the app's own line for its key, filled. */
 function textOf(notice: Notice, words: Words): string {
     return 'key' in notice ? words.text(notice.key, notice.values) : notice.text;
+}
+
+/** A notice's text, its title in bold above the rest where it has one. */
+function Said({ text }: { readonly text: string }): ReactNode {
+    const headline = headlineOf(text);
+
+    if (headline === null) {
+        return text;
+    }
+
+    return (
+        <>
+            <strong className="kr-booking__notice-title">{headline.title}</strong> {headline.rest}
+        </>
+    );
 }
 
 interface NoticeRegionProps {
@@ -52,11 +69,11 @@ export function NoticeRegion({ notice }: NoticeRegionProps): ReactNode {
     return (
         <>
             <p className="kr-booking__notice kr-booking__notice--polite" role="status">
-                {shown !== null && <span key={shown.seq}>{textOf(shown.notice, words)}</span>}
+                {shown !== null && <span key={shown.seq}><Said text={textOf(shown.notice, words)} /></span>}
             </p>
             {notice !== null && notice.tone === 'alert' && (
                 <p className="kr-booking__notice kr-booking__notice--error" role="alert">
-                    {textOf(notice, words)}
+                    <Said text={textOf(notice, words)} />
                 </p>
             )}
         </>

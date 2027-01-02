@@ -40,8 +40,15 @@ use Illuminate\Session\Middleware\StartSession;
  * A page route's twins under /en and /el carry the same credential in the same place, so a name
  * is read through TenantPages::pageOf and the list names each page once.
  *
- * On the routes named here the URL is not written; on every other route the session behaves
- * exactly as the framework's does.
+ * On the routes named here the URL is not written.
+ *
+ * One more habit goes on the admin's own JSON reads, GET /admin/api/*: the framework writes the
+ * whole session back after every request, and a read a screen makes on its own, a lookup as the
+ * business types, say, may land between a write and the page that follows it. The write's flash
+ * lives for one request, so the read would use it up, and the page would come back without the
+ * word that the change was saved. Those reads leave the stored session as they found it.
+ *
+ * On every other route the session behaves exactly as the framework's does.
  */
 final class KeepLinkTokensOutOfTheSession extends StartSession
 {
@@ -74,5 +81,26 @@ final class KeepLinkTokensOutOfTheSession extends StartSession
         }
 
         parent::storeCurrentUrl($request, $session);
+    }
+
+    /**
+     * @param  Request  $request
+     */
+    protected function saveSession($request): void
+    {
+        if (self::onlyReads($request)) {
+            return;
+        }
+
+        parent::saveSession($request);
+    }
+
+    /** Whether the request is one of the admin's JSON reads over the session its cookie named, no other id taken since. */
+    private static function onlyReads(Request $request): bool
+    {
+        return $request->isMethod('GET')
+            && $request->is('admin/api/*')
+            && $request->expectsJson()
+            && $request->cookies->get($request->session()->getName()) === $request->session()->getId();
     }
 }

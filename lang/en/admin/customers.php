@@ -138,7 +138,7 @@ return [
         'confirm' => 'Remove note',
         'removing' => 'Removing',
         'pending' => 'The note is being removed.',
-        'add_error' => 'The note could not be added. Check your connection and press Add note again.',
+        'add_error' => 'We do not know whether the note was added. Refresh the page and look before you try again.',
         'remove_error' => 'The note could not be removed. Check your connection and try again.',
     ],
     'block' => [
@@ -201,7 +201,7 @@ return [
         'same_staff' => 'Prefer the same staff member for the whole chain',
         'zone' => 'Times in :zone',
         'loading' => 'Loading times...',
-        'no_times' => 'No open times on this day, pick another day',
+        'no_times' => 'No open times on this day. Pick another day.',
         'unreadable' => 'The open times could not be read. Reload the page and try again.',
         'periods' => [
             'morning' => 'Morning',
@@ -233,7 +233,7 @@ return [
             'email' => 'Email',
             'phone' => 'Phone',
         ],
-        'create_failed' => 'The booking could not be created. Check your connection and press Create again.',
+        'create_failed' => 'We do not know if the booking was made. Check your connection and look in the calendar before you press Create again.',
         'refused_segment' => ':sentence (segment :n)',
         'refused_segment_service' => ':sentence (segment :n, :service)',
     ],

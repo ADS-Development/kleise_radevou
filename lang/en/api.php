@@ -20,28 +20,28 @@ return [
     // 400, the lock's 503, the guard's missing token, and one per reason a guard refuses a
     // transition with.
     'envelope' => [
-        'server_error' => 'Something went wrong on our side. Please try again in a moment.',
-        'rate_limited' => 'Too many requests in a short time. Please wait a moment and try again.',
+        'server_error' => 'There is a problem on our side. Please try again in a moment.',
+        'rate_limited' => 'Too many tries at once. Please wait a moment and try again.',
         'overlap' => 'That time was just taken. Please pick another.',
         'unavailable' => 'That time is not available. Please pick another.',
-        'service_gone' => 'One of the services you chose is no longer offered. Please start again.',
-        'staff_not_eligible' => 'That staff member does not perform the service you chose.',
-        'busy' => 'We are handling a lot of bookings right now. Please try again in a moment.',
-        'missing_token' => 'A token is required.',
-        'hold_expired' => 'We could not hold that time any longer. Please pick another.',
-        'not_confirmable' => 'That booking is not waiting to be confirmed any more.',
-        'payment_required' => 'That booking has to be paid for before it can be confirmed.',
-        'not_cancellable' => 'That booking can no longer be cancelled.',
-        'not_reschedulable' => 'That booking can no longer be moved to another time.',
-        'not_releasable' => 'That booking is no longer a hold that can be given back.',
-        'hold_lapsed' => 'That time is not being held any more, so the booking cannot be moved.',
-        'window_closed' => 'It is too late to change this booking online. Please get in touch with us instead.',
-        'not_approvable' => 'That request is not waiting to be approved any more.',
-        'not_rejectable' => 'That request is not waiting to be rejected any more.',
-        'not_confirmed' => 'Only a confirmed booking can be marked completed or a no-show.',
-        'too_early' => 'That booking has not started yet, so it cannot be marked completed or a no-show.',
-        'unaccepted_warning' => 'That time is outside the staff member\'s working hours or on a closure. Confirm the warning to move the booking there anyway.',
-        'blocked' => 'Booking online is not available.',
+        'service_gone' => 'A service is no longer offered. Please start again and choose another.',
+        'staff_not_eligible' => 'That staff member does not perform this service. Please choose another person or service.',
+        'busy' => 'We are very busy right now. Nothing was changed, please try again in a moment.',
+        'missing_token' => 'The link is not complete. Please open it again from your email.',
+        'hold_expired' => 'Your time was not kept. The time to finish the booking ran out, please pick a time again.',
+        'not_confirmable' => 'The booking is not waiting to be confirmed. Refresh the page to see where it stands.',
+        'payment_required' => 'The booking has to be paid first. Pay for it and it can be confirmed.',
+        'not_cancellable' => 'The booking can no longer be cancelled. Refresh the page to see where it stands.',
+        'not_reschedulable' => 'The booking can no longer be moved. Refresh the page to see where it stands.',
+        'not_releasable' => 'The time is no longer held. There is nothing you need to do.',
+        'hold_lapsed' => 'The time is no longer held. The booking was not moved, please make a new one.',
+        'window_closed' => 'The booking can no longer be changed online. Its time is close, please get in touch with us.',
+        'not_approvable' => 'The request is not waiting to be approved. Refresh the page to see where it stands.',
+        'not_rejectable' => 'The request is not waiting for an answer. Refresh the page to see where it stands.',
+        'not_confirmed' => 'The booking is not confirmed. Only a confirmed booking can be marked completed or a no-show.',
+        'too_early' => 'The appointment has not started yet. Mark it completed or a no-show once it has.',
+        'unaccepted_warning' => 'That time is outside working hours. The staff member is off or you are closed, confirm if you still want to move the booking there.',
+        'blocked' => 'You cannot book online. Please contact the business.',
     ],
 
     // The admin's move of a booking: where the chain cannot go, one sentence per rule the planner
@@ -51,23 +51,23 @@ return [
     // booking answers a start already passed with past as well.
     'move' => [
         'past' => 'That time has already passed. Please pick a later one.',
-        'off_grid' => 'That time is not on the booking grid. Please pick one from the list.',
-        'service_gone' => 'A service of this booking is no longer offered, so the booking cannot be moved.',
-        'staff_gone' => 'A staff member of this booking no longer performs its service, so the booking cannot be moved.',
-        'staff_not_eligible' => 'That staff member does not perform this service.',
-        'no_such_segment' => 'This booking has no such service to give to another staff member.',
+        'off_grid' => 'That time is not available. Please pick one from the list.',
+        'service_gone' => 'The booking was not moved. One of its services is no longer offered.',
+        'staff_gone' => 'The booking was not moved. A staff member no longer performs its service, please choose someone else.',
+        'staff_not_eligible' => 'That staff member does not perform this service. Please choose someone else.',
+        'no_such_segment' => 'The service was not found. Close the dialog and open the booking again.',
     ],
 
     // The sentence a status is answered with where no reason names its own: 400, 401, 403, 404,
     // 405 and 503, and any other 4xx; the 429 and every other 5xx read the envelope's above.
     'status' => [
-        'bad_request' => 'The request could not be understood.',
-        'unauthenticated' => 'Sign in to continue.',
-        'forbidden' => 'You do not have permission to do that.',
-        'not_found' => 'That could not be found.',
-        'method_not_allowed' => 'That address does not take this kind of request.',
+        'bad_request' => 'Something was not sent correctly. Refresh the page and try again.',
+        'unauthenticated' => 'You are not signed in. Sign in to continue.',
+        'forbidden' => 'You are not allowed to do that. Ask the owner of the business.',
+        'not_found' => 'We could not find that. It may have been deleted, or the link may be wrong.',
+        'method_not_allowed' => 'That cannot be done here. Refresh the page and try again.',
         'service_unavailable' => 'The service is not available right now. Please try again shortly.',
-        'refused' => 'The request was refused.',
+        'refused' => 'That was not done. Refresh the page and try again.',
     ],
 
     // A request's first refused field, its detail at 400: the hold body's customer, its start, its
@@ -76,12 +76,12 @@ return [
     // window, shared with the move's own read.
     'validation' => [
         'customer_name' => [
-            'required' => 'A name is required.',
+            'required' => 'Enter your name.',
             'max' => '{1} A name is at most one character.|[2,*] A name is at most :count characters.',
         ],
         'customer_email' => [
-            'required' => 'An email address is required.',
-            'email' => 'That email address does not look like an email address.',
+            'required' => 'Enter your email address.',
+            'email' => 'The email address is not right. Write it like name@example.com.',
             'max' => '{1} An email address is at most one character.|[2,*] An email address is at most :count characters.',
         ],
         'customer_phone' => [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { keyedShell } from '@/testing/keyed';
-import { FALLBACK_SENTENCE, sentenceOf } from './sentence';
+import { FALLBACK_SENTENCE, OFFLINE_SENTENCE, sentenceOf, SIGNED_OUT_SENTENCE } from './sentence';
 
 /*
  * One sentence, resolved in one order. A non-blank detail, otherwise the machine message,
@@ -21,7 +21,15 @@ describe('the one sentence', () => {
     });
 
     it('is a plain error message when there is no envelope', () => {
-        expect(sentenceOf(new TypeError('Failed to fetch'), shell)).toBe('Failed to fetch');
+        expect(sentenceOf(new Error('The move was refused.'), shell)).toBe('The move was refused.');
+    });
+
+    it('says there is no connection for a request that got no answer, never the browser\'s own words', () => {
+        expect(sentenceOf(new TypeError('Failed to fetch'), shell)).toBe(`[${OFFLINE_SENTENCE}]`);
+    });
+
+    it('says the typing is kept for a session that ended, over the envelope\'s own sentence', () => {
+        expect(sentenceOf({ code: 'unauthenticated', message: 'unauthenticated', data: { status: 401, detail: 'You are not signed in.' } }, shell)).toBe(`[${SIGNED_OUT_SENTENCE}]`);
     });
 
     it('prefers the detail an error object carries over its own message', () => {

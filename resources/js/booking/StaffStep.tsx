@@ -1,10 +1,11 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
-import { classify, type Notice } from './api';
+import { classifyRead, type Notice } from './api';
 import { serviceById, type Catalog, type CatalogStaff } from './catalog';
 import type { Segment } from './flow';
 import { CheckIcon, ShuffleIcon } from './icons';
 import { initialsOf } from './initials';
 import { NoticeRegion } from './NoticeRegion';
+import { RetryRead } from './RetryRead';
 import { LOADING_SERVICES_SENTENCE, type CatalogState } from './ServiceStep';
 import { useWords, type LineKey } from './words';
 
@@ -49,11 +50,12 @@ interface StaffStepProps {
 export function StaffStep({ catalog, segments, onChoose }: StaffStepProps): ReactNode {
     const { text } = useWords();
     const { data, error, isPending } = catalog;
-    const notice = useMemo<Notice | null>(() => (data === undefined && error !== null && error !== undefined ? classify(error) : null), [error, data]);
+    const notice = useMemo<Notice | null>(() => (data === undefined && error !== null && error !== undefined ? classifyRead(error) : null), [error, data]);
 
     return (
         <div className="kr-booking__step" aria-busy={isPending}>
             <NoticeRegion notice={notice} />
+            <RetryRead data={data} error={error} />
             {isPending && <p className="kr-booking__notice">{text(LOADING_SERVICES_SENTENCE)}</p>}
             {segments.map((segment, index) => (
                 <StaffPicker key={index} catalog={data} segment={segment} onChoose={(staffId) => onChoose(index, staffId)} />

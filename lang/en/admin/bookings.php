@@ -89,7 +89,7 @@ return [
     ],
     'customer_erased' => 'Customer erased',
     'acting' => [
-        'error' => 'The action could not be completed. Check your connection, then close the dialog and open the booking again to see where it stands.',
+        'error' => 'We do not know if the change was made. Check your connection, then close the dialog and open the booking again to see.',
         'forbidden' => 'You may not do that to this booking. Close the dialog and open it again to see what you can do now.',
     ],
     'actions' => [
@@ -108,13 +108,13 @@ return [
     ],
     'reject' => [
         'title' => 'Reject this request',
-        'pending' => 'The rejection has been sent. This closes once the server answers.',
+        'pending' => 'The rejection has been sent. This closes once it is done.',
         'reason' => 'Reason (optional)',
         'reason_help' => 'Kept with the booking for your team. The customer is not shown it.',
     ],
     'cancel' => [
         'title' => 'Cancel this booking',
-        'pending' => 'The cancellation has been sent. This closes once the server answers.',
+        'pending' => 'The cancellation has been sent. This closes once it is done.',
         'warning' => 'Cancelling cannot be undone. The time is given back to the diary.',
     ],
     // The Move form inside the dialog and the confirmation over it.
@@ -139,7 +139,7 @@ return [
         'save' => 'Save',
         'save_why' => 'Choose a time to save.',
         'back' => 'Back',
-        'not_moved' => 'The booking was not moved. Check your connection, then try again.',
+        'not_moved' => 'We do not know if the booking was moved. Check your connection, then open the booking again to see its time.',
         'confirm' => [
             'title' => 'Move this booking',
             'from_to' => 'From :from to :to.',
@@ -153,7 +153,7 @@ return [
             'tell_help' => 'Sends them the new time. Unticked, they are sent nothing about this move.',
             'move' => 'Move booking',
             'busy' => 'Moving',
-            'pending' => 'The move has been sent. This closes once the server answers.',
+            'pending' => 'The move has been sent. This closes once it is done.',
             'closed_title' => 'This time is closed',
             'booking' => 'Booking: :customer, :services.',
             'sure' => 'Are you sure you want to move the booking?',
@@ -274,7 +274,7 @@ return [
         ],
     ],
     'validation' => [
-        'reason_text' => 'A rejection\'s reason is a note in words.',
+        'reason_text' => 'Write the reason in words.',
     ],
     'flashes' => [
         'approved' => 'Booking approved.',

@@ -2,7 +2,9 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useR
 import { Alert, Cross } from '@/components/glyphs';
 import { Button } from '@/components/ui/button';
 import { FORCED_EDGE } from '@/components/ui/input';
+import { SIGNED_OUT_SENTENCE } from '@/lib/sentence';
 import { useShell } from '@/lib/strings';
+import { headlineOf } from '../../headline';
 import type { Flash } from '../types';
 
 /*
@@ -12,14 +14,19 @@ import type { Flash } from '../types';
  *
  * The API is one hook: useToasts().push(kind, message) from anywhere under the provider, and
  * dismiss(id). A kind the admin does not recognise is shown as given and clears like any other
- * non-error; the message is always shown verbatim. The toaster's own word, Dismiss, is the shell's,
- * in the page's language on every host.
+ * non-error; the message is always shown verbatim. An error said twice is shown once, the newer in
+ * the older's place, so a press repeated does not pile the same words up; and the one that says
+ * the session ended goes when a later press lands. The toaster's own word, Dismiss, is the
+ * shell's, in the page's language on every host.
  */
 
 export const AUTO_CLEAR_MS = 5000;
 
 /** The toast's dismiss control, a key of the shell's section. */
 export const DISMISS = 'toaster.dismiss';
+
+/** Where the toast of a session that ended leads, on a tab of its own so the page behind keeps what was typed. */
+const SIGN_IN_URL = '/admin/login';
 
 type Toast = { id: number; kind: string; message: string };
 
@@ -32,6 +39,7 @@ type Toasts = {
 const ToastContext = createContext<Toasts | null>(null);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+    const signedOut = useShell().text(SIGNED_OUT_SENTENCE);
     const [toasts, setToasts] = useState<Toast[]>([]);
     const next = useRef(1);
     const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
@@ -51,7 +59,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         (kind: string, message: string) => {
             const id = next.current++;
 
-            setToasts((current) => [...current, { id, kind, message }]);
+            setToasts((current) => [...current.filter((toast) => toast.kind !== 'error' || toast.message !== (kind === 'error' ? message : signedOut)), { id, kind, message }]);
 
             if (kind !== 'error') {
                 timers.current.set(
@@ -60,7 +68,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 );
             }
         },
-        [dismiss],
+        [dismiss, signedOut],
     );
 
     useEffect(() => {
@@ -91,6 +99,21 @@ export function useToasts(): Toasts {
     return toasts;
 }
 
+/** A toast's message, its title above the rest where it has one. */
+function Said({ message }: { message: string }) {
+    const headline = headlineOf(message);
+
+    if (headline === null) {
+        return message;
+    }
+
+    return (
+        <>
+            <strong className="admin-toast__title block font-semibold">{headline.title}</strong> <span className="font-normal">{headline.rest}</span>
+        </>
+    );
+}
+
 /**
  * The toaster stacks above every modal layer, z-50 each, so a toast answering a press made inside
  * a dialog shows over that dialog's backdrop rather than dimmed beneath it, and its Dismiss takes
@@ -105,7 +128,8 @@ export function useToasts(): Toasts {
  * than pushing the button out of the toast. An error toast starts with the alert mark, since a
  * red word on the ink would be too faint to read and the role alone is not seen. The button's
  * focus outline takes the message's own ink, as the theme colour it otherwise reads can be as dark
- * as the fill. Where the system forces its own colours the fill is repainted as the page and the
+ * as the fill. A message of more than one sentence shows its first as a title on a line of its own,
+ * the rest in the regular weight under it. Where the system forces its own colours the fill is repainted as the page and the
  * shadow dropped, so there a toast takes a real line round it.
  */
 function Toaster({ toasts, dismiss }: { toasts: Toast[]; dismiss: (id: number) => void }) {
@@ -121,7 +145,14 @@ function Toaster({ toasts, dismiss }: { toasts: Toast[]; dismiss: (id: number) =
                     className={`admin-toast pointer-events-auto flex items-center gap-2 rounded-inner bg-foreground py-2 pr-2 pl-4 text-body-sm font-semibold text-background shadow-float ${FORCED_EDGE}`}
                 >
                     {toast.kind === 'error' && <Alert />}
-                    <p className="min-w-0 flex-1 py-2 wrap-anywhere">{toast.message}</p>
+                    <p className="min-w-0 flex-1 py-2 wrap-anywhere">
+                        <Said message={toast.message} />
+                        {toast.message === shell.text(SIGNED_OUT_SENTENCE) && (
+                            <a href={SIGN_IN_URL} target="_blank" rel="noopener noreferrer" className="admin-toast__sign-in mt-1 block underline">
+                                {shell.text('toaster.sign_in')}
+                            </a>
+                        )}
+                    </p>
                     <Button
                         variant="tertiary"
                         size="small"

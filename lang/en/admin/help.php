@@ -56,7 +56,7 @@ return [
         'empty' => 'No tickets yet.',
         'unread' => 'New reply',
         'last' => 'Last message :time',
-        'failed' => 'The tickets could not be loaded.',
+        'failed' => 'The tickets could not be loaded. Check your connection and try again.',
     ],
     'statuses' => [
         'open' => 'Open',

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { onlineManager } from '@tanstack/react-query';
 import { ApiError, classify, createQueryClient, credentialsOf, deleteKeptAlive, getJson, MAX_ATTEMPTS, postJson, shouldRetry, TRANSPORT_SENTENCE, UNWORDED_SENTENCE, type Api } from './api';
 import type { Fetch } from './config';
 
@@ -180,6 +181,27 @@ describe('createQueryClient', () => {
 
         expect(defaults.queries?.retry).toBe(shouldRetry);
         expect(defaults.mutations?.retry).toBe(false);
+    });
+
+    it('tries a write on a phone with no connection, so the customer hears it failed rather than watching it wait', async () => {
+        onlineManager.setOnline(false);
+
+        try {
+            const send = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
+            const client = createQueryClient();
+            const outcome = client
+                .getMutationCache()
+                .build(client, { mutationFn: send })
+                .execute(undefined)
+                .catch((error: unknown) => error);
+
+            expect(await Promise.race([outcome, new Promise((resolve) => setTimeout(() => resolve('still waiting'), 50))])).toBeInstanceOf(TypeError);
+            expect(send).toHaveBeenCalledTimes(1);
+            // And a list that failed meanwhile is read again once the connection is back.
+            expect(client.getDefaultOptions().queries?.refetchOnReconnect).toBe(true);
+        } finally {
+            onlineManager.setOnline(true);
+        }
     });
 
     it('retries a transport failure three times behind backoff, then fails', async () => {

@@ -85,7 +85,7 @@ export type ShellStrings = {
     };
     boundary: { notice: string; rest: string };
     not_found: { title: string; sentence: string };
-    toaster: { dismiss: string; fallback: string; not_done: string };
+    toaster: { dismiss: string; fallback: string; not_done: string; offline: string; signed_out: string; sign_in: string };
     copy: { copied: string; failed: string; booking_link: string; link: string };
     kit: {
         statuses: {
@@ -159,7 +159,7 @@ export type ShellStrings = {
     };
     help: { name: string; unread: string };
     refusals: { sign_in: string; too_many: string; support_link: string };
-    flashes: { signed_out: string; password_set: string; link_expired: string };
+    flashes: { signed_out: string; not_saved: string; password_set: string; link_expired: string };
 };
 
 /**

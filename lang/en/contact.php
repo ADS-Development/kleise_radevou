@@ -26,7 +26,7 @@ return [
     'trap' => 'Leave this field empty',
     'send' => 'Send the message',
     'sent' => 'Thank you. Your message has been sent, and we will answer by email.',
-    'too_many' => 'Too many messages from this connection. Please wait an hour and try again.',
+    'too_many' => 'Too many messages at once. Please wait an hour and try again.',
     'errors' => [
         'name_required' => 'Enter your name.',
         'name_long' => 'Your name can be at most 200 characters long.',
@@ -35,6 +35,6 @@ return [
         'email_long' => 'Your email address can be at most 254 characters long.',
         'message_required' => 'Write your message.',
         'message_long' => 'Your message can be at most 5000 characters long.',
-        'check' => 'The anti-spam check did not pass. Please try again.',
+        'check' => 'We could not check that you are not a robot. Please try again.',
     ],
 ];

@@ -100,6 +100,12 @@
     margin: 0;
 }
 
+/* What happened, on its own line above what to do next. */
+.kr-booking__notice-title {
+    display: block;
+    font-weight: 700;
+}
+
 /* An error or a success is a soft panel tinted in its own colour, which is also its text. */
 .kr-booking__notice--error,
 .kr-booking__notice--success {

@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { KEYED_SHELL, KEYED_WIZARD, keyedShell, keyedWizard } from '@/testing/keyed';
 import { ToastProvider } from '@/toast/toasts';
 import type { ConsoleProps, SharedProps } from '@/types';
+import { isOwned, owning } from '@/lib/visits';
 import { AdminLayout, ConsoleLayout, consoleZoneLine, pageLayout } from './layouts';
 
 /*
@@ -99,6 +100,42 @@ describe('the first row\'s New booking button', () => {
 
         expect(document.querySelector('.admin-wizard .admin-modal__title')?.textContent).toBe(keyedWizard().text('title'));
         expect(document.querySelector('main h1')?.textContent).toBe('The page');
+    });
+
+    it('says there is no connection where a visit nobody answers for got no answer, and leaves the rest to their screens', () => {
+        render(PROPS);
+        const lost = new CustomEvent('inertia:exception', { cancelable: true });
+        act(() => inertia.listeners.get('exception')?.(lost));
+
+        expect(lost.defaultPrevented).toBe(true);
+        expect(document.body.textContent).toContain(shell.text('toaster.offline'));
+
+        const screen = owning(vi.fn());
+        const frame = inertia.listeners.get('exception');
+        screen.onStart();
+        const answered = new CustomEvent('inertia:exception', { cancelable: true });
+        act(() => frame?.(answered));
+        expect(answered.defaultPrevented).toBe(false);
+        screen.onFinish();
+        screen.onFinish();
+        expect(isOwned()).toBe(false);
+    });
+
+    it('keeps the page and says to sign in on another tab where a write found the session ended, once however many say it', () => {
+        render(PROPS);
+        const refused = () => new CustomEvent('inertia:invalid', { cancelable: true, detail: { response: { status: 401, data: { code: 'unauthenticated', message: 'unauthenticated', data: { status: 401, detail: 'You are not signed in.' } } } } });
+        const first = refused();
+        act(() => inertia.listeners.get('invalid')?.(first));
+        act(() => inertia.listeners.get('invalid')?.(refused()));
+
+        expect(first.defaultPrevented).toBe(true);
+        expect(document.querySelectorAll('.admin-toast')).toHaveLength(1);
+        expect(document.querySelector('.admin-toast')?.textContent).toContain(shell.text('toaster.signed_out'));
+        expect(document.querySelector('.admin-toast__sign-in')).not.toBeNull();
+
+        const other = new CustomEvent('inertia:invalid', { cancelable: true, detail: { response: { status: 500, data: {} } } });
+        act(() => inertia.listeners.get('invalid')?.(other));
+        expect(other.defaultPrevented).toBe(false);
     });
 
     it('renders for nobody else', () => {

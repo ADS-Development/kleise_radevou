@@ -46,7 +46,7 @@ return [
             'custom_day' => 'Custom range: :date',
         ],
         'to_before_from' => 'The To date is before the From date.',
-        'too_long' => 'A custom range covers at most :count days.',
+        'too_long' => 'The range is too long. Choose at most :count days.',
         'loading' => 'Loading the figures for the range you chose.',
         'error' => 'The figures could not be loaded. Check your connection and choose the range again.',
         'download' => 'Download CSV',

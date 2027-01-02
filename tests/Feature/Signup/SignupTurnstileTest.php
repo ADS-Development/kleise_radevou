@@ -49,7 +49,7 @@ function turnstileMessages(): RecordingPlatformMessages
 }
 
 it('words the refusal, spells the script beside the keys, and is off in the test environment, which sets neither key', function () {
-    expect(signupSentence('errors.check'))->toBe('The anti-spam check did not pass. Please try again.')
+    expect(signupSentence('errors.check'))->toBe('We could not check that you are not a robot. Please try again.')
         ->and(TurnstileGate::FIELD)->toBe('turnstile_token')
         ->and(config('services.turnstile.script'))->toBe(SIGNUP_TURNSTILE_SCRIPT)
         ->and(config('services.turnstile.page_script'))->toBe('https://challenges.cloudflare.com/turnstile/v0/api.js')
