@@ -11,7 +11,8 @@
  * plain text.
  *
  * The topics, in their order, are getting_started, bookings, calendar, closures_and_hours,
- * staff_and_shifts, services, booking_page, payments, billing and team, two answers each. An
+ * staff_and_shifts, services, booking_page, payments, billing, cost and team, two answers each. The
+ * panel shows billing while the plans are sold and cost while every account is free. An
  * answer names a screen, a button or a status as the admin's own words in this language name it,
  * says when only an owner or a manager can do a thing, and says when it depends on the plan.
  */
@@ -23,7 +24,7 @@ return [
             'setup' => [
                 'question' => 'How do I set up my business?',
                 'answer' => [
-                    'The first time an owner opens Home, a setup wizard opens by itself. Its steps are Business profile, Services, Team, Opening hours, Online payments and Booking link. The Team step shows only when Staff is on your plan, as it is on the Team plan and during the free trial.',
+                    'The first time an owner opens Home, a setup wizard opens by itself. Its steps are Business profile, Services, Team, Opening hours, Online payments and Booking link. The Team step shows only when your account includes Staff.',
                     'You can close the wizard and come back to it. Until setup is finished, Home shows a banner with how many steps are done, and Continue opens the wizard again. Team and Online payments can be skipped with Skip for now. Finish on the Booking link step ends the setup once every other step is done or skipped.',
                     'Only an owner sees the wizard and its banner. Everything set in it can be changed later on its own screen.',
                 ],
@@ -86,8 +87,8 @@ return [
             'opening_hours' => [
                 'question' => 'How do I set my opening hours or working hours?',
                 'answer' => [
-                    'When Staff is not on your plan, set them in Settings, under Opening hours. Press Add window on each day you are open; a day with no windows is a closed day. Then press Save opening hours.',
-                    'When Staff is on your plan, each staff member has their own hours, set on the Shifts screen, and Settings has no Opening hours section. If Staff stops being active while more than one member is active, Settings shows their hours read-only, and bookings keep using them.',
+                    'When your account does not include Staff, set them in Settings, under Opening hours. Press Add window on each day you are open; a day with no windows is a closed day. Then press Save opening hours.',
+                    'When your account includes Staff, each staff member has their own hours, set on the Shifts screen, and Settings has no Opening hours section. If Staff stops being active while more than one member is active, Settings shows their hours read-only, and bookings keep using them.',
                     'Customers can book online only inside these hours. Only owners and managers can change them.',
                 ],
             ],
@@ -95,7 +96,7 @@ return [
                 'question' => 'How do I close a day, take time off or block time?',
                 'answer' => [
                     'In the Calendar, press Add, then Closure. Under Who, choose The whole business or one member. Then set the Date, and Until for a closure of more than one day. Tick Closed all day, or give a start and an end. The reason is optional and is a note for you.',
-                    'You can also add a closure on the Staff screen, under Closures, or on the Closures screen when Staff is not on your plan. A member\'s day menu in the calendar has Closure here as well.',
+                    'You can also add a closure on the Staff screen, under Closures, or on the Closures screen when your account does not include Staff. A member\'s day menu in the calendar has Closure here as well.',
                     'If bookings fall inside the closure, you choose what happens to them: Add and keep them, Add and move them, which lists them so you can move each one, or the button that adds the closure and cancels them. Each cancelled customer is emailed, with the reason you typed. Only owners and managers can add closures.',
                 ],
             ],
@@ -109,7 +110,7 @@ return [
                 'answer' => [
                     'On the Staff screen, press New staff member. Fill in their details, tick the services they perform under Services performed, and press Save. Their hours are set on the Shifts screen.',
                     'Linked user ties a staff member to a user of the business who signs in as them, so that they see their own calendar; most staff need none. To stop someone being booked, open their page on the Staff screen, set Status to Inactive and press Save, rather than deleting them.',
-                    'More than one staff member needs Staff on your plan, as on the Team plan and during the free trial. Only owners and managers can add or change staff.',
+                    'More than one staff member needs Staff in your account. Only owners and managers can add or change staff.',
                 ],
             ],
             'shifts' => [
@@ -117,7 +118,7 @@ return [
                 'answer' => [
                     'Open the Shifts screen. It shows each member\'s hours week by week; This week, Previous week and Next week move between weeks.',
                     'Press Pattern on a member\'s row to set the week that repeats: Every week or every few weeks, from Starts on, and when it Ends. Press Save pattern. Days already changed on their own keep their hours.',
-                    'Press a day\'s cell to change that day alone: give it its windows, or choose Not working this day, and press Save. Time off is a closure for that member, added on the Staff screen or in the Calendar. Shifts needs Staff on your plan, and only owners and managers can change it.',
+                    'Press a day\'s cell to change that day alone: give it its windows, or choose Not working this day, and press Save. Time off is a closure for that member, added on the Staff screen or in the Calendar. Shifts needs Staff in your account, and only owners and managers can change it.',
                 ],
             ],
         ],
@@ -129,7 +130,7 @@ return [
                 'question' => 'How do I add a service and set its price and duration?',
                 'answer' => [
                     'On the Services screen, press New service. Fill in Name, Duration and the price, and under Payment mode choose Free, Online or On site. Untick Offered online to keep it for bookings you add yourself.',
-                    'When Staff is on your plan, tick who performs it under Staff who perform this. Then press Save.',
+                    'When your account includes Staff, tick who performs it under Staff who perform this. Then press Save.',
                     'To stop offering a service, open it on the Services screen, set Status to Inactive and press Save, rather than deleting it. Only owners and managers can add or change services.',
                 ],
             ],
@@ -172,7 +173,7 @@ return [
                 'answer' => [
                     'In Settings, open Payments and connect a payment provider with Use your own credentials or, where it is offered, with Connect through us. Then set a service\'s Payment mode to Online.',
                     'Until a provider is connected, online services take bookings and collect payment in person. Paying on site needs no connection.',
-                    'Only an owner can connect or change payments. Online payments are part of every plan.',
+                    'Only an owner can connect or change payments. Online payments are part of every account.',
                 ],
             ],
             'paying_and_refunds' => [
@@ -202,6 +203,26 @@ return [
                     'To keep everything open, an owner chooses a plan on the Billing screen before the trial ends. If not, setup changes pause: services, staff, shifts, closures, opening hours and settings stay as they are.',
                     'Bookings keep running while setup changes are paused. Customers can still book, pay, cancel and reschedule, and you can still add bookings and approve, reject, move, cancel, complete or mark them no-show.',
                     'If a subscription payment does not go through, nothing pauses during a grace period: an owner updates the payment method on the Billing screen before it ends. After a lapse, an owner subscribes again on the Billing screen to resume setup changes.',
+                ],
+            ],
+        ],
+    ],
+    'cost' => [
+        'title' => 'What it costs',
+        'answers' => [
+            'free' => [
+                'question' => 'What do I pay for?',
+                'answer' => [
+                    'Your account is free, with no end date and no card. It includes every feature and as many staff members as you like.',
+                    'The one paid extra is your own domain, such as yourshop.gr, for your booking page. It is up to you: your address with us always works, and it is free.',
+                ],
+            ],
+            'domain_payment' => [
+                'question' => 'How do I pay for my own domain, and how do I stop?',
+                'answer' => [
+                    'In Settings, open Own domain. There you see the monthly price, and the owner switches the extra on and pays by card.',
+                    'Card and payments, on the same screen, is where you change your card, see your payments and cancel. After you cancel, your domain keeps working until the end of the month you have paid for.',
+                    'If a payment does not go through, you have a few days to fix your card. After that your domain leads to your address with us. Your account and your bookings stay as they are.',
                 ],
             ],
         ],

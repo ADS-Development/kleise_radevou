@@ -29,13 +29,15 @@ return [
     ],
 
     // The signup's verification link: the business and its address, the link, what it does and for
-    // how long, the trial it starts, and what to do if the reader did not sign up. The window is a
+    // how long, the trial it starts or that the account is free, and what to do if the reader did not sign up. The window is a
     // choice by the link's hours and the trial by its days, each :count from the code's constant.
     'verification' => [
         'subject' => 'Confirm your email to set up your booking page',
         'confirm' => 'Confirm your email to set up :business at :address. Open this link:',
         'window' => '{1} Open it within an hour. Once your business is set up, the same link opens your sign-in page.|[2,*] Open it within :count hours. Once your business is set up, the same link opens your sign-in page.',
         'trial' => '{1} Your one-day trial starts when the link is opened, and no card is needed.|[2,*] Your :count-day trial starts when the link is opened, and no card is needed.',
+        // In place of trial while the plans are not sold, billing.plans_sold.
+        'free' => 'Your account is free, with every feature and as many staff members as you like. No card is needed.',
         'ignore' => 'If you did not sign up, ignore this email and nothing is set up.',
         'reason' => 'You received this email because this address was used to sign up at :name.',
     ],
@@ -163,6 +165,8 @@ return [
     'welcome' => [
         'subject' => 'Welcome to :name: :business is set up',
         'ready' => ':business is set up. Your free trial runs until :end, with every feature included and no card needed.',
+        // In place of ready for an account with no end.
+        'ready_free' => ':business is set up. Your account is free, with every feature and as many staff members as you like.',
         'sign_in' => 'Sign in to your admin here:',
         'page' => 'Your booking page, the address to give your customers:',
         'steps' => 'Three steps to get started:',

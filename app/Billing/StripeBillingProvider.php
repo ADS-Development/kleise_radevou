@@ -65,16 +65,31 @@ final readonly class StripeBillingProvider implements BillingProvider
     ) {}
 
     /**
-     * Every session collects the business's tax id, which needs no tax setup, and saves the name
-     * it carries on the customer the session names. Automatic tax, with the billing address saved
-     * on the customer for it, is asked only where billing.provider.automatic_tax is the boolean
-     * true: the provider refuses it while the account's tax settings hold no head office address,
-     * and with no registration there it adds nothing.
+     * Every session requires the business's tax id, its name and its billing address, and saves
+     * the three on the customer the session names, since the invoice our own ERP issues for the
+     * charge needs all of them and the provider copies them onto every invoice of its own. None
+     * needs any tax setup. required is if_supported: the provider asks for the tax id wherever it
+     * can read one for the country of the address, Greece among them, and a customer already
+     * holding one is not asked again. It checks the number's form, not that it exists.
+     *
+     * Automatic tax is asked only where billing.provider.automatic_tax is the boolean true: the
+     * provider refuses it while the account's tax settings hold no head office address, and with
+     * no registration there it adds nothing. Without it a plan's own tax rate is the subscription's
+     * default, added to every invoice; the provider refuses the two together.
+     *
+     * A first charge ahead is the billing cycle's anchor with no proration: the days before it are
+     * free, raise no invoice, and leave the subscription active rather than trialing, a status
+     * ProviderStatus has no case for. A session completed once the anchor has passed is charged
+     * the full period at once, by the provider's own rule, so an open session never goes stale.
      */
-    public function startCheckout(Plan $plan, ?string $customerId, string $email, string $successUrl, string $cancelUrl): Checkout
+    public function startCheckout(Plan $plan, ?string $customerId, string $email, string $successUrl, string $cancelUrl, ?DateTimeImmutable $firstCharge = null): Checkout
     {
         $customer = $customerId ?? self::text($this->post('create a customer', 'customers', ['email' => $email]), 'create a customer', 'id');
         $tax = $this->automaticTax === true;
+        $subscription = [
+            ...($firstCharge === null ? [] : ['billing_cycle_anchor' => $firstCharge->getTimestamp(), 'proration_behavior' => 'none']),
+            ...($plan->taxRate === null || $tax ? [] : ['default_tax_rates' => [$plan->taxRate]]),
+        ];
 
         $session = $this->post('start a checkout', 'checkout/sessions', [
             'mode' => 'subscription',
@@ -82,8 +97,10 @@ final readonly class StripeBillingProvider implements BillingProvider
             'line_items' => [['price' => $plan->priceId, 'quantity' => 1]],
             'success_url' => $successUrl,
             'cancel_url' => $cancelUrl,
-            'tax_id_collection' => ['enabled' => 'true'],
-            'customer_update' => ['name' => 'auto', ...($tax ? ['address' => 'auto'] : [])],
+            'billing_address_collection' => 'required',
+            'tax_id_collection' => ['enabled' => 'true', 'required' => 'if_supported'],
+            'customer_update' => ['name' => 'auto', 'address' => 'auto'],
+            ...($subscription === [] ? [] : ['subscription_data' => $subscription]),
             ...($tax ? ['automatic_tax' => ['enabled' => 'true']] : []),
         ]);
 
@@ -131,13 +148,19 @@ final readonly class StripeBillingProvider implements BillingProvider
 
     /**
      * Replaces the price of the subscription's one item, as Stripe's change-price guide does,
-     * leaving proration to the provider's default. A subscription carrying any other number of
-     * items is not one this build sold, and is refused rather than guessed at.
+     * leaving proration to the provider's default. Before the subscription's first charge, its
+     * billing cycle anchor still ahead, the change asks for no proration: nothing has been paid
+     * for the days until then, so there is nothing to credit and nothing to add. A subscription
+     * carrying any other number of items is not one this build sold, and is refused rather than
+     * guessed at.
      */
     public function changePlan(string $subscriptionId, Plan $plan): SubscriptionSnapshot
     {
         $path = 'subscriptions/'.rawurlencode($subscriptionId);
-        $items = self::items($this->get('change a plan', $path), 'change a plan');
+        $current = $this->get('change a plan', $path);
+        $items = self::items($current, 'change a plan');
+        $anchor = $current['billing_cycle_anchor'] ?? null;
+        $unpaid = is_int($anchor) && $anchor > $this->clock->now()->getTimestamp();
 
         if (count($items) !== 1 || ! is_array($items[0])) {
             throw BillingProviderFailed::unreadable('change a plan', 'single subscription item');
@@ -145,7 +168,10 @@ final readonly class StripeBillingProvider implements BillingProvider
 
         $item = self::text($items[0], 'change a plan', 'items.data.0.id', ['id']);
 
-        return self::snapshot($this->post('change a plan', $path, ['items' => [['id' => $item, 'price' => $plan->priceId]]]), 'change a plan');
+        return self::snapshot($this->post('change a plan', $path, [
+            'items' => [['id' => $item, 'price' => $plan->priceId]],
+            ...($unpaid ? ['proration_behavior' => 'none'] : []),
+        ]), 'change a plan');
     }
 
     /**
@@ -377,12 +403,111 @@ final readonly class StripeBillingProvider implements BillingProvider
             NoticeKind::Other => [null, null],
         };
 
+        $invoice = $kind === NoticeKind::ChargeSucceeded ? self::paidInvoice($object, self::at($event, 'created'), self::at($event, 'livemode') === true) : null;
+
         return new BillingNotice(
             $id,
             $type,
             $kind,
             is_string($customer) && $customer !== '' ? $customer : null,
             is_string($subscription) && $subscription !== '' ? $subscription : null,
+            $invoice,
+            $kind === NoticeKind::ChargeSucceeded && $invoice === null,
         );
+    }
+
+    /**
+     * The invoice object of a succeeded charge as the payments record keeps it, or null where it
+     * lacks what no record can do without, its id, its currency or its amounts. The net is
+     * total_excluding_tax, and the tax is what it leaves of the total. The plan's own line is the
+     * one whose period ends last and, among those, the one of the largest amount: an invoice after
+     * a plan change also carries the credit and the charge of the days before it. A line names its
+     * price under pricing.price_details from basil and under price before it.
+     *
+     * @param  array<array-key, mixed>  $invoice
+     */
+    private static function paidInvoice(array $invoice, mixed $heardAt, bool $live): ?PaidInvoice
+    {
+        $id = self::filled($invoice, 'id');
+        $currency = self::filled($invoice, 'currency');
+        $total = $invoice['total'] ?? null;
+        $paid = $invoice['amount_paid'] ?? null;
+        $net = $invoice['total_excluding_tax'] ?? $total;
+        $paidAt = self::instantOf(self::at($invoice, 'status_transitions', 'paid_at') ?? $heardAt);
+
+        if ($id === null || $currency === null || ! is_int($total) || ! is_int($paid) || ! is_int($net) || $paidAt === null) {
+            return null;
+        }
+
+        $line = self::planLine(self::at($invoice, 'lines', 'data'));
+
+        return new PaidInvoice(
+            id: $id,
+            number: self::filled($invoice, 'number'),
+            customerName: self::filled($invoice, 'customer_name'),
+            customerEmail: self::filled($invoice, 'customer_email'),
+            taxId: self::filled($invoice, 'customer_tax_ids', '0', 'value'),
+            address: self::addressOf($invoice),
+            priceId: self::filled($line, 'pricing', 'price_details', 'price') ?? self::filled($line, 'price', 'id'),
+            periodStart: self::instantOf(self::at($line, 'period', 'start')),
+            periodEnd: self::instantOf(self::at($line, 'period', 'end')),
+            currency: strtoupper($currency),
+            netMinor: $net,
+            taxMinor: $total - $net,
+            totalMinor: $total,
+            paidMinor: $paid,
+            paidAt: $paidAt,
+            live: $live,
+        );
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private static function planLine(mixed $lines): array
+    {
+        $plan = [];
+        $best = [PHP_INT_MIN, PHP_INT_MIN];
+
+        foreach (is_array($lines) ? $lines : [] as $line) {
+            $end = self::at($line, 'period', 'end');
+            $amount = self::at($line, 'amount');
+            $rank = [is_int($end) ? $end : PHP_INT_MIN, is_int($amount) ? $amount : PHP_INT_MIN];
+
+            if (is_array($line) && $rank > $best) {
+                [$plan, $best] = [$line, $rank];
+            }
+        }
+
+        return $plan;
+    }
+
+    /**
+     * The invoice's address as it is written on an envelope, a line an entry, none it lacks.
+     *
+     * @param  array<array-key, mixed>  $invoice
+     * @return list<string>
+     */
+    private static function addressOf(array $invoice): array
+    {
+        $part = fn (string $key): ?string => self::filled($invoice, 'customer_address', $key);
+        $town = implode(' ', array_filter([$part('postal_code'), $part('city')], is_string(...)));
+
+        return array_values(array_filter([$part('line1'), $part('line2'), $town, $part('state'), $part('country')], fn (?string $line): bool => $line !== null && $line !== ''));
+    }
+
+    private static function instantOf(mixed $timestamp): ?DateTimeImmutable
+    {
+        return is_int($timestamp) ? (new DateTimeImmutable('@'.$timestamp, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('UTC')) : null;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $object
+     */
+    private static function filled(array $object, string ...$keys): ?string
+    {
+        $value = self::at($object, ...$keys);
+
+        return is_string($value) && trim($value) !== '' ? trim($value) : null;
     }
 }

@@ -443,6 +443,7 @@ it('hands the rail with Tickets between Messages and Audit, lit on the list and 
     deskTicket($luna, 'Closed', '2026-11-16 11:00:00', 'business', 'closed');
     $rail = fn (bool $lit): array => [
         ['key' => 'tenants', 'label' => 'Tenants', 'url' => '/', 'group' => 'Platform', 'pending' => null, 'current' => false],
+        ['key' => 'payments', 'label' => 'Payments', 'url' => '/payments', 'group' => 'Platform', 'pending' => null, 'current' => false],
         ['key' => 'messages', 'label' => 'Messages', 'url' => '/messages', 'group' => 'Platform', 'pending' => null, 'current' => false],
         ['key' => 'tickets', 'label' => 'Tickets', 'url' => '/tickets', 'group' => 'Platform', 'pending' => 2, 'current' => $lit],
         ['key' => 'audit', 'label' => 'Audit', 'url' => '/audit', 'group' => 'Platform', 'pending' => null, 'current' => false],
@@ -450,7 +451,7 @@ it('hands the rail with Tickets between Messages and Audit, lit on the list and 
 
     deskScreen($this, $pat)->assertInertia(fn (Assert $page) => $page->where('nav', $rail(true)));
     deskScreen($this, $pat, '/tickets/'.$id)->assertInertia(fn (Assert $page) => $page->where('nav', $rail(true)));
-    deskScreen($this, $pat, '/messages')->assertInertia(fn (Assert $page) => $page->where('nav.2', $rail(false)[2]));
+    deskScreen($this, $pat, '/messages')->assertInertia(fn (Assert $page) => $page->where('nav.2', [...$rail(false)[2], 'current' => true]));
 });
 
 it('sends a visitor with no operator session from the list and from a thread to the door', function () {

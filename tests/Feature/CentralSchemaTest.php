@@ -651,6 +651,31 @@ it('types webhook_events.{column} as {type}', function (string $column, string $
     ['updated_at', 'timestamp with time zone not null'],
 ]);
 
+it('types subscription_payments.{column} as {type}', function (string $column, string $type) {
+    expect(centralColumn('subscription_payments', $column))->toBe($type);
+})->with([
+    ['id', 'bigint not null'],
+    ['tenant_id', 'bigint'],
+    ['business', 'text not null'],
+    ['provider_invoice_id', 'text not null'],
+    ['number', 'text'],
+    ['customer_name', 'text'],
+    ['customer_email', 'text'],
+    ['tax_id', 'text'],
+    ['address', 'text'],
+    ['plan', 'text'],
+    ['period_start', 'timestamp with time zone'],
+    ['period_end', 'timestamp with time zone'],
+    ['currency', 'text not null'],
+    ['net_minor', 'bigint not null'],
+    ['tax_minor', 'bigint not null'],
+    ['total_minor', 'bigint not null'],
+    ['paid_minor', 'bigint not null'],
+    ['paid_at', 'timestamp with time zone not null'],
+    ['live', 'boolean not null'],
+    ['created_at', 'timestamp with time zone not null'],
+]);
+
 it('types payment_routes.{column} as {type}, holding no credential', function (string $column, string $type) {
     expect(centralColumn('payment_routes', $column))->toBe($type);
 })->with([

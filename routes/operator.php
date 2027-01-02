@@ -9,6 +9,7 @@ use App\Http\Controllers\Console\NewTenantController;
 use App\Http\Controllers\Console\NotFoundController;
 use App\Http\Controllers\Console\OwnDomainAddonController;
 use App\Http\Controllers\Console\PasswordLinkController;
+use App\Http\Controllers\Console\PaymentsController;
 use App\Http\Controllers\Console\SecondStepController;
 use App\Http\Controllers\Console\SupportController;
 use App\Http\Controllers\Console\SupportEndController;
@@ -69,6 +70,8 @@ Route::name('console.')->middleware(HandleConsoleInertiaRequests::class)->group(
     Route::post('/tickets/{id}/messages', [TicketsController::class, 'reply'])->middleware(RequiresOperator::NAME)->name('tickets.reply');
     Route::post('/tickets/{id}/close', [TicketsController::class, 'close'])->middleware(RequiresOperator::NAME)->name('tickets.close');
     Route::post('/tickets/{id}/reopen', [TicketsController::class, 'reopen'])->middleware(RequiresOperator::NAME)->name('tickets.reopen');
+    Route::get('/payments', [PaymentsController::class, 'index'])->middleware(RequiresOperator::NAME)->name('payments');
+    Route::get('/payments/csv', [PaymentsController::class, 'csv'])->middleware(RequiresOperator::NAME)->name('payments.csv');
     Route::get('/audit', AuditController::class)->middleware(RequiresOperator::NAME)->name('audit');
 
     // Last: any other GET on this host is the console's 404 inside its shell for an operator and

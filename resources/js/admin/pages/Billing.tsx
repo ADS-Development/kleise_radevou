@@ -98,10 +98,10 @@ export type BillingProps = {
 export const TAX_ID_PROP = 'tax_id';
 
 /**
- * The checkout's control: its label, the on-its-way sentence while a checkout is open, and either
- * the plan its press posts or the plan choice its press opens, never both.
+ * The checkout's control: its label, the on-its-way sentence while a checkout is open, the
+ * server's notes to read before the press, and either the plan its press posts or the plan choice its press opens, never both.
  */
-export type BillingResubscribe = { label: string; pending: string | null } & ({ plan: string; choice: null } | { plan: null; choice: BillingOption[] });
+export type BillingResubscribe = { label: string; pending: string | null; notes: string[] } & ({ plan: string; choice: null } | { plan: null; choice: BillingOption[] });
 
 type Props = SharedProps & { billing: BillingProps; [TAX_ID_PROP]?: string; strings: SharedProps['strings'] & { billing?: BillingStrings } };
 
@@ -185,6 +185,11 @@ function StateLines({ notice, graceEnds, trialEnd, resubscribe, checkout, large 
             {graceEnds !== null && <p className="admin-billing__grace">{words.text('grace_end', { end: graceEnds })}</p>}
             {trialEnd !== null && <p className="admin-billing__trial">{trialEnd}</p>}
             {notice.paused !== null && <p className="admin-billing__paused">{notice.paused}</p>}
+            {resubscribe?.notes.map((note) => (
+                <p key={note} className="admin-billing__note font-normal">
+                    {note}
+                </p>
+            ))}
             {resubscribe !== null && <CheckoutControl resubscribe={resubscribe} {...checkout} />}
         </div>
     );

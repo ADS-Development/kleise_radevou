@@ -13,6 +13,7 @@ use App\Platform\ClosingWindow;
 use App\Tenancy\Tenant;
 use App\Tenancy\TenantProvisioner;
 use DateInterval;
+use DateTimeImmutable;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\QueryException;
@@ -39,6 +40,10 @@ use Illuminate\Database\QueryException;
  * A closing account whose window ends before a checkout opened now would lapse is refused before
  * the recorded session is read, so no card is charged after the account is gone.
  *
+ * A checkout opened in a trial charges when the trial ends, never before (firstCharge), so paying
+ * early costs the owner none of the free days. A trial that ends within FIRST_CHARGE_LEAD, and
+ * every canceled tenant, is charged when the checkout is completed.
+ *
  * The floor is refused with the count while more than one active staff member exists, before any
  * call to the provider, in the sentence the plan choice shows beside it, worded for a plan being
  * chosen in the state the checkout serves (PlanChange::choiceRefusal). The completion returns
@@ -59,6 +64,12 @@ final readonly class Resubscribe
      * to the retention sweep's line that clears it (App\Retention\CheckoutRecordsLine).
      */
     public const string CHECKOUT_LIFETIME = TenantProvisioner::ABANDONED_AFTER;
+
+    /**
+     * How far ahead a trial's end must be for the first charge to wait for it: the provider takes
+     * only an instant in its future, and its clock is not ours.
+     */
+    public const string FIRST_CHARGE_LEAD = 'PT1H';
 
     public function __construct(
         private DatabaseManager $db,
@@ -123,7 +134,7 @@ final readonly class Resubscribe
             throw $refused;
         }
 
-        $checkout = $this->provider->startCheckout($plan, $row?->customerId, $email, $returnUrl, $returnUrl);
+        $checkout = $this->provider->startCheckout($plan, $row?->customerId, $email, $returnUrl, $returnUrl, $this->firstCharge($tenant));
         $this->sync->attachCustomer($tenant, $checkout);
 
         return $checkout->url;
@@ -140,6 +151,21 @@ final readonly class Resubscribe
             SubscriptionState::Canceled => $hasRow || $wasTrial,
             default => false,
         };
+    }
+
+    /**
+     * When a checkout opened now charges first: the trial's end while the tenant is in a trial
+     * with more than the lead left, and null, at once, everywhere else.
+     */
+    public function firstCharge(Tenant $tenant): ?DateTimeImmutable
+    {
+        $end = $tenant->trial_ends_at;
+
+        return SubscriptionState::from($tenant->subscription_state) === SubscriptionState::Trial
+            && $end !== null
+            && $end > $this->clock->now()->add(new DateInterval(self::FIRST_CHARGE_LEAD))
+                ? $end
+                : null;
     }
 
     /**

@@ -146,6 +146,8 @@ it('spells the console surface verb by path in registration order: the door\'s f
         'POST /tickets/{id}/messages' => RequiresOperator::NAME,
         'POST /tickets/{id}/close' => RequiresOperator::NAME,
         'POST /tickets/{id}/reopen' => RequiresOperator::NAME,
+        'GET /payments' => RequiresOperator::NAME,
+        'GET /payments/csv' => RequiresOperator::NAME,
         'GET /audit' => RequiresOperator::NAME,
         'GET /{path}' => RequiresOperator::NAME,
     ]);
@@ -179,6 +181,8 @@ it('names every console route, so the walk reads each by its name', function () 
         'console.tickets.reply',
         'console.tickets.close',
         'console.tickets.reopen',
+        'console.payments',
+        'console.payments.csv',
         'console.audit',
         'console.not-found',
     ]);

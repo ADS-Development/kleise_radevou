@@ -35,6 +35,9 @@ final readonly class OwnDomains
     /** The misses in a row that stop a live domain. */
     public const int MISSES = 3;
 
+    /** Whether the console gives the add-on or the business pays for it, over tenants t. */
+    private const string BOUGHT = '(t.own_domain_since is not null or '.OwnDomain::PURCHASED.')';
+
     private const string FROM = ' from own_domains d join tenants t on t.id = d.tenant_id ';
 
     public function __construct(
@@ -82,6 +85,12 @@ final readonly class OwnDomains
 
     public function bought(Tenant $tenant): bool
     {
+        return $this->connection()->scalar('select '.self::BOUGHT.' from tenants t where t.id = ?', [$tenant->id]) === true;
+    }
+
+    /** Whether the console gives the add-on free of charge. */
+    public function given(Tenant $tenant): bool
+    {
         return $this->connection()->scalar('select own_domain_since is not null from tenants where id = ?', [$tenant->id]) === true;
     }
 
@@ -99,7 +108,7 @@ final readonly class OwnDomains
 
         try {
             $this->connection()->transaction(function (Connection $db) use ($tenant, $host): void {
-                $bought = $db->scalar('select own_domain_since is not null from tenants where id = ? for update', [$tenant->id]);
+                $bought = $db->scalar('select '.self::BOUGHT.' from tenants t where t.id = ? for update of t', [$tenant->id]);
 
                 if ($bought !== true) {
                     throw new DomainRefused(DomainRefused::NOT_BOUGHT);
@@ -150,7 +159,7 @@ final readonly class OwnDomains
     {
         $now = SqlText::instant($this->clock->now());
         $rows = $this->connection()->select(
-            'select '.OwnDomain::COLUMNS.self::FROM."where d.removed_at is null and t.own_domain_since is not null and t.slug is not null
+            'select '.OwnDomain::COLUMNS.self::FROM.'where d.removed_at is null and '.self::BOUGHT." and t.slug is not null
                 and (d.status <> 'pending' or d.created_at > ?::timestamptz - interval '3 days' or d.checked_at is null or d.checked_at < ?::timestamptz - interval '55 minutes')
              order by d.id",
             [$now, $now],

@@ -87,7 +87,7 @@ it('answers a checkout with a customer it created and where to send the person, 
     expect($checkout->customerId)->toBe('cus_fake_1')
         ->and($checkout->sessionId)->toBe('cs_fake_1')
         ->and($checkout->url)->toBe('https://luna.test/ok?fake_checkout=cus_fake_1&plan=staff')
-        ->and(billingFake()->asked)->toBe([['startCheckout', ['plan' => 'staff', 'price' => 'price_staff_test', 'customer' => null, 'email' => 'owner@luna.example', 'success' => 'https://luna.test/ok', 'cancel' => 'https://luna.test/back']]]);
+        ->and(billingFake()->asked)->toBe([['startCheckout', ['plan' => 'staff', 'price' => 'price_staff_test', 'customer' => null, 'email' => 'owner@luna.example', 'success' => 'https://luna.test/ok', 'cancel' => 'https://luna.test/back', 'first_charge' => null]]]);
 });
 
 it('refuses at first use a port class that is not a billing provider, naming it', function () {

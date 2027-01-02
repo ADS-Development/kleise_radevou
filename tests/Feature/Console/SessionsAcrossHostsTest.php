@@ -8,6 +8,7 @@ use Illuminate\Auth\SessionGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -149,7 +150,7 @@ it('refuses an operator\'s console session on every admin route of a tenant host
         + 1 // Team
         + 1 // Opening hours
         + 3; // Online payments
-    expect($calls)->toHaveCount(108 + $steps);
+    expect($calls)->toHaveCount(110 + $steps);
 
     // Each call reaches the route it names, never the 404 page's catch-all standing in for it.
     foreach ($calls as $row => $call) {
@@ -171,6 +172,8 @@ it('refuses an operator\'s console session on every admin route of a tenant host
     $guest = $walk();
     $guestJson = $askJson();
 
+    // The guests' walk counts against no limit of this one's.
+    Cache::flush();
     $this->actingAs($operator, 'console');
 
     $asOperator = $walk();

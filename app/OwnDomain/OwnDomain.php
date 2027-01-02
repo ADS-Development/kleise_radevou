@@ -12,13 +12,17 @@ use UnexpectedValueException;
 
 /**
  * One connected host with what decides whether it answers: its own state, and its business's, read
- * with it in one statement. The add-on counts while the console has it on and the subscription is
- * active, in grace or on trial, the states every paid feature counts in.
+ * with it in one statement. The add-on counts while the business pays for it itself
+ * (DomainSubscriptions), or while the console gives it and the account's subscription is active, in
+ * grace or on trial, the states every paid feature counts in.
  */
 final readonly class OwnDomain
 {
+    /** Whether the business pays for its domain itself, over tenants t. */
+    public const string PURCHASED = 'exists (select 1 from own_domain_subscriptions s where s.tenant_id = t.id and s.entitled)';
+
     /** The columns of() reads, for a statement over own_domains d joined to tenants t. */
-    public const string COLUMNS = 'd.id, d.tenant_id, d.host, d.status, d.provider_ref, d.problem, d.failed_checks, d.checked_at, d.live_since, d.removed_at, t.slug, t.own_domain_since is not null as bought, t.own_domain_key, t.subscription_state';
+    public const string COLUMNS = 'd.id, d.tenant_id, d.host, d.status, d.provider_ref, d.problem, d.failed_checks, d.checked_at, d.live_since, d.removed_at, t.slug, t.own_domain_since is not null as granted, '.self::PURCHASED.' as purchased, t.own_domain_key, t.subscription_state';
 
     public function __construct(
         public int $id,
@@ -39,7 +43,7 @@ final readonly class OwnDomain
 
     public static function of(mixed $row): self
     {
-        if (! $row instanceof stdClass || ! is_int($row->id) || ! is_int($row->tenant_id) || ! is_string($row->host) || ! is_string($row->status) || ! is_int($row->failed_checks) || ! is_bool($row->bought) || ! is_string($row->own_domain_key) || ! is_string($row->subscription_state)) {
+        if (! $row instanceof stdClass || ! is_int($row->id) || ! is_int($row->tenant_id) || ! is_string($row->host) || ! is_string($row->status) || ! is_int($row->failed_checks) || ! is_bool($row->granted) || ! is_bool($row->purchased) || ! is_string($row->own_domain_key) || ! is_string($row->subscription_state)) {
             throw new UnexpectedValueException('An own domain row is not of the shape its columns have.');
         }
 
@@ -55,7 +59,7 @@ final readonly class OwnDomain
             checkedAt: is_string($row->checked_at) ? new DateTimeImmutable($row->checked_at, new DateTimeZone('UTC')) : null,
             liveSince: is_string($row->live_since) ? new DateTimeImmutable($row->live_since, new DateTimeZone('UTC')) : null,
             removed: $row->removed_at !== null,
-            paid: $row->bought && SubscriptionState::tryFrom($row->subscription_state)?->isActive() === true,
+            paid: $row->purchased || $row->granted && SubscriptionState::tryFrom($row->subscription_state)?->isActive() === true,
             key: $row->own_domain_key,
         );
     }

@@ -516,7 +516,7 @@ it('builds a reserved row as a trial on the claimed road: active, in trial until
     $reserved = app(TenantProvisioner::class)->reserve(signupFor('acme'));
     $verified = 0;
 
-    $found = app(TenantProvisioner::class)->provisionClaimedTrial($reserved->id, function (Connection $db) use (&$verified): void {
+    $found = app(TenantProvisioner::class)->provisionClaimedSignup($reserved->id, function (Connection $db) use (&$verified): void {
         $verified++;
         expect($db->transactionLevel())->toBeGreaterThan(0);
     });
@@ -532,11 +532,11 @@ it('builds a reserved row as a trial on the claimed road: active, in trial until
 it('builds a trial on the full set whatever the signup names, and a second build changes nothing', function () {
     app()->instance(Clock::class, FixedClock::at('2026-10-01 09:00'));
     $reserved = app(TenantProvisioner::class)->reserve(signupFor('acme', features: []));
-    app(TenantProvisioner::class)->provisionClaimedTrial($reserved->id, fn (Connection $db) => null);
+    app(TenantProvisioner::class)->provisionClaimedSignup($reserved->id, fn (Connection $db) => null);
     app()->instance(Clock::class, FixedClock::at('2026-10-03 09:00'));
     $verified = 0;
 
-    $again = app(TenantProvisioner::class)->provisionClaimedTrial($reserved->id, function () use (&$verified): void {
+    $again = app(TenantProvisioner::class)->provisionClaimedSignup($reserved->id, function () use (&$verified): void {
         $verified++;
     });
 
