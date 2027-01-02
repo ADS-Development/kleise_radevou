@@ -51,7 +51,7 @@ const NumberedContext = createContext<{ from: number; className: string | undefi
 const RowNumberContext = createContext<number | null>(null);
 
 /** The number column's head, a key of the shell's section. */
-export const ROW_NUMBER = 'kit.table.number';
+const ROW_NUMBER = 'kit.table.number';
 
 const NUMBER = 'admin-table__number w-px whitespace-nowrap text-muted-foreground';
 
