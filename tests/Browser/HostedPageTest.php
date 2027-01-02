@@ -120,7 +120,7 @@ it('keeps the side layout\'s card whole and in view on a laptop as the page scro
     $this->visit(hostedPage('luna'))
         ->resize(1366, 650)
         ->assertScript($card, 'true|sticky|true|true|false')
-        ->resize(1280, 560)
+        ->resize(1280, 480)
         ->assertScript($card, 'true|sticky|true|false|false')
         ->click('.hosted-card-week summary')
         ->assertVisible('.hosted-card-week .hosted-hours')
