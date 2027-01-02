@@ -86,12 +86,12 @@ function aslRoutes(): array
         'a service opened in its form' => ['/admin/services/{service}', ['strings.services' => 'services']],
         'a new service in its form' => ['/admin/services/new', ['strings.services' => 'services']],
         'the Calendar with its closure words, the day editor\'s and the wizard over it' => ['/admin/calendar', ['strings.calendar' => 'calendar', 'strings.bookings' => 'bookings', 'strings.shifts' => 'shifts', 'wizard' => 'customers.wizard']],
-        'the Shifts screen' => ['/admin/shifts', ['strings.shifts' => 'shifts']],
+        'the Shifts screen' => ['/admin/shifts', ['strings.shifts' => 'shifts', 'strings.bookings' => 'bookings']],
         'the Staff list' => ['/admin/staff', ['strings.staff' => 'staff', 'strings.bookings' => 'bookings']],
         'the floor\'s closures, the staff feature off' => ['/admin/staff', ['strings.staff' => 'staff', 'strings.bookings' => 'bookings'], true],
         'a new staff member in its form' => ['/admin/staff/new', ['strings.staff' => 'staff', 'strings.bookings' => 'bookings']],
         'a staff member\'s page' => ['/admin/staff/{staff}', ['strings.staff' => 'staff', 'strings.bookings' => 'bookings']],
-        'the Settings page' => ['/admin/settings', ['strings.settings' => 'settings', 'strings.payments' => 'payments', 'strings.billing' => 'billing', 'strings.emails' => 'emails']],
+        'the Settings page' => ['/admin/settings', ['strings.settings' => 'settings', 'strings.payments' => 'payments', 'strings.billing' => 'billing', 'strings.emails' => 'emails', 'strings.bookings' => 'bookings']],
         'the Team screen' => ['/admin/team', ['strings.team' => 'team'], false, true],
         'the Billing screen' => ['/admin/billing', ['strings.billing' => 'billing'], false, true],
         'the Reports screen' => ['/admin/reports', ['strings.reports' => 'reports']],
@@ -264,8 +264,8 @@ it('reads every prop of every route in Greek for a user at el under lang el, and
         $walked['rows']++;
     }
 
-    // Nineteen rows and fifty-six props: shell.php's 151 leaves on every row, its kit's nine
-    // counted lines among them; bookings.php's 185 on ten (the two Home rows, the Bookings list, a
+    // Nineteen rows and fifty-eight props: shell.php's 157 leaves on every row, its kit's nine
+    // counted lines among them; bookings.php's 185 on twelve (the two Home rows, the Shifts screen and Settings, whose saves of hours list bookings, the Bookings list, a
     // booking opened by its address, a customer's page, the Calendar and the four Staff rows, whose
     // closures card lists bookings and opens the Move form); home.php's 181 on the two Home rows;
     // setup.php's on Home with setup open, counted below by its parts; customers.php's 155 on
@@ -275,7 +275,7 @@ it('reads every prop of every route in Greek for a user at el under lang el, and
     // member's form, a member's page and Home with setup open, for its Team step); settings.php's
     // 144 and payments.php's 97 on two each (Settings, and Home with setup open for its Business
     // profile and Online payments steps); emails.php's 21 on Settings; team.php's 45 on the Team screen;
-    // calendar.php's 88 on the Calendar; shifts.php's 79 on two (the Calendar and the Shifts
+    // calendar.php's 88 on the Calendar; shifts.php's 82 on two (the Calendar and the Shifts
     // screen); billing.php's 88 on two (Settings and the Billing screen); and reports.php's 118
     // on the Reports screen. setup.php by its parts: the setup wizard's and the banner's own
     // sixteen, then each step's group, its name and its own words, one step to a line.
@@ -286,7 +286,7 @@ it('reads every prop of every route in Greek for a user at el under lang el, and
         + 8 // Opening hours
         + 2 // Online payments
         + 5; // Booking link
-    expect($walked)->toBe(['rows' => 19, 'props' => 56, 'leaves' => 19 * 151 + 10 * 185 + 2 * 181 + $setup + 2 * 155 + 4 * 116 + 47 + 5 * 173 + 2 * 144 + 2 * 97 + 45 + 88 + 2 * 79 + 2 * 88 + 21 + 118]);
+    expect($walked)->toBe(['rows' => 19, 'props' => 58, 'leaves' => 19 * 157 + 12 * 185 + 2 * 181 + $setup + 2 * 155 + 4 * 116 + 47 + 5 * 173 + 2 * 144 + 2 * 97 + 45 + 88 + 2 * 82 + 2 * 88 + 21 + 118]);
 });
 
 it('reads the Calendar in Greek for a user at el under view=day, view=week and view=month, and for a Greek viewer who holds viewOwnCalendar without viewBookings, pinned to her own row', function () {
@@ -368,7 +368,7 @@ it('reads the shell in the tenant default on the door and the set-password page,
         $walked['leaves'] += count(Arr::dot($shell));
     }
 
-    // Six pages, each the shell's 151 leaves: the door and the set-password page at a default
+    // Six pages, each the shell's 157 leaves: the door and the set-password page at a default
     // of el and at one of en, and the 404 for the user at el and the colleague at en.
-    expect($walked)->toBe(['pages' => 6, 'leaves' => 6 * 151]);
+    expect($walked)->toBe(['pages' => 6, 'leaves' => 6 * 157]);
 });

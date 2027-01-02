@@ -141,6 +141,7 @@ export type ShellStrings = {
             done: string;
         };
         deactivation: { title: string; keep: string; move: string; cancel: string; adding: string; note: string };
+        hours: { title: string; keep: string; move: string; cancel: string; adding: string; note: string };
     };
     validation: {
         login: { email_required: string; email_string: string; password_required: string; password_string: string };
@@ -336,7 +337,8 @@ export type ShiftsStrings = {
         not_saved: string;
     };
     validation: { cadence: string; starts_on: string; ends_on: string; day_list: string; day_times: string; day_order: string; day_overlap: string };
-    flashes: { pattern_saved: string; day_saved: string; day_reset: string };
+    flashes: { pattern_saved: string; day_saved: string; day_reset: string; hours_cancelled: string };
+    refusals: { outside_hours: string; outside_changed: string };
 };
 
 /**

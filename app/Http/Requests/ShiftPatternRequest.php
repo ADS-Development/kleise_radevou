@@ -27,12 +27,17 @@ use InvalidArgumentException;
  * own home for that start (ShiftRecords::storedStart, WeeklyPattern::storedStart, which put()
  * writes), so the check follows the one start wherever its rule goes.
  *
+ * Beside them the choice over the bookings the pattern would leave outside the hours
+ * (AnswersBookings), its refusals the staff section's.
+ *
  * The refusals are keys of lang/en/admin/shifts.php under validation (its Greek twin
  * lang/el/admin/shifts.php), the windows' under admin/shell.php's validation.weekly as the two
  * other weekly writes read them, each in the request's language, the user's.
  */
 final class ShiftPatternRequest extends AdminWriteRequest
 {
+    use AnswersBookings;
+
     public const string FIELD = 'windows';
 
     public const string CADENCE = 'admin/shifts.validation.cadence';
@@ -51,6 +56,7 @@ final class ShiftPatternRequest extends AdminWriteRequest
             'starts_on' => ['bail', 'required', 'date_format:Y-m-d', self::calendarDay(self::STARTS_ON)],
             'ends_on' => ['bail', 'present', 'nullable', 'date_format:Y-m-d', self::calendarDay(self::ENDS_ON)],
             ...WeeklyWindows::rules(self::FIELD, 'present'),
+            ...$this->answerRules(),
         ];
     }
 
@@ -68,6 +74,7 @@ final class ShiftPatternRequest extends AdminWriteRequest
                 'starts_on.date_format' => self::STARTS_ON,
                 'ends_on.present' => self::ENDS_ON,
                 'ends_on.date_format' => self::ENDS_ON,
+                ...BlackoutRequest::ANSWERS,
             ]),
             ...WeeklyWindows::messages(self::FIELD),
         ];

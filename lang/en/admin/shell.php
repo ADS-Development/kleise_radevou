@@ -237,6 +237,14 @@ return [
             'adding' => 'Deactivating',
             'note' => 'A booking you keep stays on the Calendar, under this member\'s name. The member takes no new ones.',
         ],
+        'hours' => [
+            'title' => 'There are bookings outside the new hours',
+            'keep' => '{1} Save and keep it|[2,*] Save and keep them',
+            'move' => '{1} Save and move it|[2,*] Save and move them',
+            'cancel' => '{1} Save and cancel :count booking|[2,*] Save and cancel :count bookings',
+            'adding' => 'Saving',
+            'note' => 'A booking you keep stays on the Calendar at the same time, marked as outside the hours.',
+        ],
     ],
     'validation' => [
         'login' => [

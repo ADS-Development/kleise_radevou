@@ -38,7 +38,9 @@ import { type Failure, fieldsOf, owningFailure } from '@/lib/visits';
  * the body goes as JSON, so an empty list shown travels as an empty list.
  *
  * A member deactivated while bookings are with them is asked about in the same step, in a dialog
- * of its own (DeactivationDialog): the save is the Staff page's, its refusal handed in by take.
+ * of its own (ChangeDialog): the save is the Staff page's, its refusal handed in by take. Hours
+ * saved over bookings they no longer hold are asked about the same way, by the two Shifts editors
+ * and by Settings' opening hours.
  *
  * A row may carry its id and status alone, for a user who may not view bookings: it shows its
  * status and nothing to move. A service with no named member, on a business without staff or on
@@ -68,13 +70,14 @@ type Asked = {
 /** The refusal that carries the list. */
 const BOOKINGS_INSIDE = 'bookings_inside';
 
-/** What is being written over the bookings: the closure of the two closure forms, or a member deactivated. */
-type Change = 'closure' | 'deactivation';
+/** What is being written over the bookings: the closure of the two closure forms, a member deactivated, or hours changed. */
+type Change = 'closure' | 'deactivation' | 'hours';
 
 /** The words each change answers in: a button per answer, and the busy word. */
 const WORDS = {
     closure: { keep: 'shared.closure.keep', move: 'shared.closure.move', cancel: 'shared.closure.cancel', busy: 'shared.closure.adding' },
     deactivation: { keep: 'shared.deactivation.keep', move: 'shared.deactivation.move', cancel: 'shared.deactivation.cancel', busy: 'shared.deactivation.adding' },
+    hours: { keep: 'shared.hours.keep', move: 'shared.hours.move', cancel: 'shared.hours.cancel', busy: 'shared.hours.adding' },
 } as const satisfies Record<Change, Record<InsideChoice | 'busy', ShellKey>>;
 
 /** A row's line, the customer and the services, and the one naming the members after them where the screen shows members. */
@@ -145,13 +148,13 @@ function refusesTheAnswer(failure: Failure): boolean {
 
 type Body = Parameters<typeof router.post>[1] & Record<string, unknown>;
 
-type Method = 'post' | 'put';
+type Method = 'post' | 'put' | 'delete';
 
 /** A write that may be refused with the list: where it goes, what it says, and who hears it landed. */
 type Sent = { method: Method; path: string; body: Body; onAdded: (toMove: boolean) => void };
 
 /** What the step's owner reads and calls. take: opens the list a refusal of the owner's own write carried, and answers whether it was one. pressed: the press in flight, an add or an answer. toMove: the list to move, open after a move landed. */
-type ClosureAdd = {
+export type ClosureAdd = {
     change: Change;
     asked: Asked | null;
     pressed: InsideChoice | 'add' | null;
@@ -201,7 +204,7 @@ export function useClosureAdd(onRefused: (failure: Failure) => void, change: Cha
                       seen: shown.map(({ uuid, status }) => ({ uuid, status })),
                   };
 
-        router[add.method](add.path, body, {
+        const options = {
             preserveState: true,
             preserveScroll: true,
             onStart: () => {
@@ -222,7 +225,13 @@ export function useClosureAdd(onRefused: (failure: Failure) => void, change: Cha
                 setPressed(null);
                 owned.onFinish();
             },
-        });
+        };
+
+        if (add.method === 'delete') {
+            router.delete(add.path, { ...options, data: body });
+        } else {
+            router[add.method](add.path, body, options);
+        }
     };
 
     return {
@@ -433,27 +442,28 @@ export function BookingsToMove({ rows, staffShown, clock, weekStart, onDone }: T
     );
 }
 
-type DialogProps = { leaving: ClosureAdd; clock: TenantClock; weekStart: number };
+type DialogProps = { asking: ClosureAdd; change: Exclude<Change, 'closure'>; staffShown?: boolean; clock: TenantClock; weekStart: number };
 
 /**
- * A member's deactivation over the bookings still with them: the list step in a dialog, with what
- * keeping them means under it, and after it the list to hand over, where that was the answer.
+ * A member's deactivation, or hours changed, over the bookings it leaves: the list step in a
+ * dialog, with what keeping them means under it, and after it the list to move, where that was
+ * the answer.
  */
-export function DeactivationDialog({ leaving, clock, weekStart }: DialogProps) {
+export function ChangeDialog({ asking, change, staffShown = true, clock, weekStart }: DialogProps) {
     const shell = useShell();
 
-    if (leaving.toMove !== null) {
-        return <BookingsToMove rows={leaving.toMove} staffShown clock={clock} weekStart={weekStart} onDone={leaving.done} />;
+    if (asking.toMove !== null) {
+        return <BookingsToMove rows={asking.toMove} staffShown={staffShown} clock={clock} weekStart={weekStart} onDone={asking.done} />;
     }
 
-    if (leaving.asked === null) {
+    if (asking.asked === null) {
         return null;
     }
 
     return (
-        <Modal open title={shell.text('shared.deactivation.title')} onClose={leaving.back} busy={leaving.pressed !== null} footer={<InsideChoices adding={leaving} />} className="admin-deactivation max-w-2xl">
-            <InsideList asked={leaving.asked} staffShown clock={clock} reasonTyped={false} />
-            <p className="admin-deactivation__note mt-3 text-sm text-muted-foreground">{shell.text('shared.deactivation.note')}</p>
+        <Modal open title={shell.text(`shared.${change}.title`)} onClose={asking.back} busy={asking.pressed !== null} footer={<InsideChoices adding={asking} />} className={`admin-${change} max-w-2xl`}>
+            <InsideList asked={asking.asked} staffShown={staffShown} clock={clock} reasonTyped={false} />
+            <p className={`admin-${change}__note mt-3 text-sm text-muted-foreground`}>{shell.text(`shared.${change}.note`)}</p>
         </Modal>
     );
 }
