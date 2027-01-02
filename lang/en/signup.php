@@ -44,7 +44,7 @@ return [
         'name' => 'Business name',
         'tax_id' => 'Business tax number (ΑΦΜ)',
         'tax_id_help' => 'Nine digits. If your business is not based in Greece, start with the two letters of its country, such as CY.',
-        'tax_id_check' => 'Once you confirm your email, we check it in the Greek business registry (AADE). AADE will tell you that it was checked.',
+        'tax_id_check' => 'Once you confirm your email, we check this number in the Greek business registry (AADE). AADE will tell you that it was checked.',
         'category' => 'Kind of business',
         'category_placeholder' => 'Choose a kind of business',
         'timezone' => 'Time zone',
