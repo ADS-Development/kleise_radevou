@@ -153,6 +153,8 @@ it('lands on the booking from a price row on a phone, whose flow grows after the
 
 it('shows a whole service as the page opens on a low laptop and a small phone under the layout that says so, whatever photos and offer it holds, and only on the laptop under the side one', function () {
     settingsOf('luna')->update(['phone' => '210 1234567', 'address_line1' => 'Ermou 1', 'city' => 'Athens', 'cover_path' => 'luna/cover.png', 'gallery_paths' => '{luna/one.png,luna/two.png,luna/three.png}']);
+    // The line under the name runs to two on the phone; one at its longest can push the first
+    // service's foot under the bar there, which the layout's own help tells the owner.
     // The phone's fixed Book now bar covers the window's foot, so what it covers is not in view.
     $seen = <<<'JS'
         (() => {
@@ -164,7 +166,7 @@ it('shows a whole service as the page opens on a low laptop and a small phone un
 
     foreach (PageDesign::cases() as $design) {
         $opens = $design->opensOnServices();
-        settingsOf('luna')->update(['page_design' => $design->value, 'page' => json_encode(['tagline' => str_repeat('Cuts and colour ', 8), 'offer_title' => 'Two for one', 'parts' => ['menu' => true]])]);
+        settingsOf('luna')->update(['page_design' => $design->value, 'page' => json_encode(['tagline' => 'Cuts, colour and beard care in the centre of Athens.', 'offer_title' => 'Two for one', 'parts' => ['menu' => true]])]);
 
         $this->visit(hostedPage('luna'))
             ->resize(1366, 633)

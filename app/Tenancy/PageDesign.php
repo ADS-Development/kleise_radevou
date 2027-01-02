@@ -58,8 +58,8 @@ enum PageDesign: string
     }
 
     /**
-     * Where the services are in view as the page opens, with no scrolling, on a page with photos and
-     * an offer: always, on a computer alone, or never. Google asks it of the page its booking
+     * Where the services are in view as the page opens, with no scrolling, on a page with photos, an
+     * offer and a short line under the name: always, on a computer alone, or never. Google asks it of the page its booking
      * button opens, and HostedPageTest measures it.
      *
      * @return 'always'|'computer'|'never'

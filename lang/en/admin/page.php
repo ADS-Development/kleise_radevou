@@ -29,7 +29,7 @@ return [
         'side' => 'Card at the side',
         'side_help' => 'Your details and hours stay beside the booking.',
         'booking' => 'Services first',
-        'booking_help' => 'A small photo beside your name and your services right below. The other photos come after.',
+        'booking_help' => 'A small photo beside your name and your services right below. The other photos come after. Keep the line under your name short, so the services show on a small phone too.',
         'preview' => 'See it on your page: :design',
     ],
     'parts' => [
