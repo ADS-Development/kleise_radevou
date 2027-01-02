@@ -2452,15 +2452,20 @@ describe('Danger zone', () => {
         expect(toasts().at(-1)).toContain(billing.text(EXPORT_FAILED));
 
         press(document.querySelector('.admin-settings-export'));
+        press([...document.querySelectorAll('.admin-toast-dismiss')].at(-1) ?? null);
+        expect(toasts()).toHaveLength(1);
         answer(new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename=customer.json' } }));
         await settle();
 
+        expect(toasts().slice(1)).toEqual([expect.stringContaining(billing.text(EXPORT_FAILED))]);
+
         press(document.querySelector('.admin-settings-export'));
+        press([...document.querySelectorAll('.admin-toast-dismiss')].at(-1) ?? null);
+        expect(toasts()).toHaveLength(1);
         refuse(new TypeError('Failed to fetch'));
         await settle();
 
-        expect(toasts()).toHaveLength(4);
-        expect(toasts().slice(1)).toEqual([expect.stringContaining(billing.text(EXPORT_FAILED)), expect.stringContaining(billing.text(EXPORT_FAILED)), expect.stringContaining(billing.text(EXPORT_FAILED))]);
+        expect(toasts().slice(1)).toEqual([expect.stringContaining(billing.text(EXPORT_FAILED))]);
         expect(saved).toEqual([]);
         expect(created).not.toHaveBeenCalled();
         expect(document.querySelector('.admin-settings-export')?.getAttribute('aria-busy')).toBeNull();

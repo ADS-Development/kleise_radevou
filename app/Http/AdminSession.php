@@ -7,6 +7,8 @@ namespace App\Http;
 use App\Models\User;
 use App\Platform\SupportSessions;
 use App\Tenancy\CurrentTenant;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -164,10 +166,17 @@ final readonly class AdminSession
     /**
      * The answer to a visitor who is not signed in here: the sign-in page, remembering where
      * they were going. A write that arrives signed out was pressed on a page whose session ended
-     * meanwhile, so the page says that nothing was saved rather than leave the person to guess.
+     * meanwhile. Sent by the admin's own client, it is answered 401 as the error envelope, which
+     * leaves the page as it stands with everything typed on it, and the client says to sign in on
+     * another tab and press again. Sent by anything else, the sign-in page says that nothing was
+     * saved rather than leave the person to guess.
      */
-    public function toSignIn(Request $request): RedirectResponse
+    public function toSignIn(Request $request): RedirectResponse|JsonResponse
     {
+        if (! $request->isMethodSafe() && $request->hasHeader('X-Inertia')) {
+            return ErrorEnvelope::for(new AuthenticationException)->toResponse();
+        }
+
         if (! $request->isMethodSafe() && $request->hasSession()) {
             $request->session()->flash('flash', ['kind' => 'error', 'message' => __(self::NOT_SAVED)]);
         }

@@ -20,7 +20,7 @@ return [
     // 400, the lock's 503, the guard's missing token, and one per reason a guard refuses a
     // transition with.
     'envelope' => [
-        'server_error' => 'Something went wrong on our side. Please try again in a moment.',
+        'server_error' => 'There is a problem on our side. Please try again in a moment.',
         'rate_limited' => 'Too many tries at once. Please wait a moment and try again.',
         'overlap' => 'That time was just taken. Please pick another.',
         'unavailable' => 'That time is not available. Please pick another.',

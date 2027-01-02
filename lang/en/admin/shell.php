@@ -139,9 +139,11 @@ return [
     ],
     'toaster' => [
         'dismiss' => 'Dismiss',
-        'fallback' => 'Something went wrong. Please try again.',
+        'fallback' => 'That was not done. Please try again.',
         'not_done' => 'That could not be done. Please try again.',
         'offline' => 'There is no connection. Check your internet and try again.',
+        'signed_out' => 'You have been signed out. What you typed is still here: sign in on a new tab, come back and press again.',
+        'sign_in' => 'Sign in on a new tab',
     ],
     'copy' => [
         'copied' => 'Copied to the clipboard.',

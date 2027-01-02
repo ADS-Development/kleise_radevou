@@ -754,12 +754,12 @@ describe('step 1', () => {
         expect(dialog().querySelector('[class*="admin-wizard-spin"]')).toBeNull();
     });
 
-    it('shows a lapsed session as the 401 envelope\'s sentence, never as a day with no times', async () => {
+    it('says for a lapsed session that what was typed is kept, over the 401 envelope\'s own sentence, and never shows a day with no times', async () => {
         fetched.mockImplementation(async () => new Response(JSON.stringify({ code: 'unauthenticated', message: 'unauthenticated', data: { status: 401, detail: SIGN_IN_DETAIL } }), { status: 401 }));
         render();
         await toWhen();
 
-        expect(dialog().querySelector('.admin-notice--error')?.textContent).toBe(SIGN_IN_DETAIL);
+        expect(dialog().querySelector('.admin-notice--error')?.textContent).toBe(keyedShell().text('toaster.signed_out'));
         expect(dialog().querySelector('.admin-notice--info')).toBeNull();
         expect(dialog().querySelector('.admin-wizard-slot')).toBeNull();
     });

@@ -149,6 +149,18 @@ describe('toasts', () => {
         expect(messages()).toEqual(['Once.']);
     });
 
+    it('shows an error said twice once, and leads to a sign-in on another tab from the one that says the session ended', () => {
+        renderFlash({ kind: 'error', message: 'Not saved.' });
+        renderFlash({ kind: 'error', message: 'Not saved.' });
+        expect(messages()).toEqual(['Not saved.']);
+        expect(host.querySelector('.admin-toast__sign-in')).toBeNull();
+
+        renderFlash({ kind: 'error', message: keyedShell().text('toaster.signed_out') });
+        const link = host.querySelector('.admin-toast__sign-in');
+        expect(link?.textContent).toBe(keyedShell().text('toaster.sign_in'));
+        expect([link?.getAttribute('href'), link?.getAttribute('target')]).toEqual(['/admin/login', '_blank']);
+    });
+
     it('pushes from anywhere under the provider', () => {
         function Pusher() {
             const { push } = useToasts();

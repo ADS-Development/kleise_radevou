@@ -26,13 +26,13 @@ return [
     'shell' => [
         'loading' => 'Loading online booking...',
         'unavailable' => 'Online booking is unavailable right now. Please contact us directly to book.',
-        'crashed' => 'Something went wrong. Please reload the page or contact us directly to book.',
+        'crashed' => 'This page stopped working. Please reload the page or contact us directly to book.',
     ],
 
     // What the client says itself for a failure that is no answer, a transport drop or a body it
     // could not read, and for an error status whose body carried no sentence to show.
     'wire' => [
-        'transport' => 'Something went wrong. Please check your connection and try again.',
+        'transport' => 'We got no answer. Please check your connection and try again.',
         'unworded' => 'That was not done. Please try again in a moment.',
         'unread' => 'Something did not load. Please try again in a moment.',
     ],

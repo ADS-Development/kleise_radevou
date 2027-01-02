@@ -15,7 +15,7 @@ return [
     // The refusals the booking engine raises by type and the limit's, one sentence per
     // reason.
     'envelope' => [
-        'server_error' => 'Κάτι πήγε στραβά από τη δική μας πλευρά. Δοκιμάστε ξανά σε λίγο.',
+        'server_error' => 'Υπάρχει πρόβλημα από τη δική μας πλευρά. Δοκιμάστε ξανά σε λίγο.',
         'rate_limited' => 'Έγιναν πολλές προσπάθειες μαζί. Περιμένετε λίγο και δοκιμάστε ξανά.',
         'overlap' => 'Η ώρα μόλις κλείστηκε. Επιλέξτε άλλη ώρα.',
         'unavailable' => 'Η ώρα δεν είναι διαθέσιμη. Επιλέξτε άλλη ώρα.',
