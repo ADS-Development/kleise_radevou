@@ -107,10 +107,12 @@ it('walks a verified signup from the form through a resent link to the owner sig
     $seam = new RecordingPlatformMessages;
     app()->instance(PlatformMessenger::class, $seam);
 
-    $page = $this->visit($urls->central('/signup'))
+    $page = $this->visit($urls->central('/en/signup'))
         ->fill('slug', 'luna')
         ->fill('name', 'Luna Hair Studio')
+        ->fill('tax_id', '094014201')
         ->select('category', 'hair_salon')
+        ->click('.admin-signup-more summary')
         ->fill('currency', 'usd')
         ->fill('owner_name', 'Alex Owner')
         ->fill('owner_email', 'alex@luna.example')
@@ -119,7 +121,7 @@ it('walks a verified signup from the form through a resent link to the owner sig
         ->click('.admin-signup-submit')
         ->waitForText(signupSentence('errors.terms'))
         ->assertSeeIn('#signup-terms-error', signupSentence('errors.terms'))
-        ->assertPathIs('/signup')
+        ->assertPathIs('/en/signup')
         ->assertValue('slug', 'luna')
         ->assertNoJavaScriptErrors();
 
@@ -127,14 +129,14 @@ it('walks a verified signup from the form through a resent link to the owner sig
         ->and($seam->sent)->toBe([])
         ->and($page->script('document.activeElement?.id ?? null'))->toBe('signup-terms')
         ->and($page->script('[...document.querySelectorAll("label[for=signup-terms] a")].map((link) => [link.getAttribute("href"), link.getAttribute("target")])'))
-        ->toBe([[$urls->central('/terms'), '_blank'], [$urls->central('/privacy'), '_blank']]);
+        ->toBe([[$urls->central('/en/terms'), '_blank'], [$urls->central('/en/privacy'), '_blank']]);
 
     $page->click('#signup-terms')
         ->fill('password', 'correct horse battery staple')
         ->click('.admin-signup-submit')
         ->waitForText('Check your email')
         ->assertSee('We sent a link to alex@luna.example.')
-        ->assertPathIs('/signup/luna/pending')
+        ->assertPathIs('/en/signup/luna/pending')
         ->assertNoJavaScriptErrors();
 
     $row = (array) DB::selectOne("select status, currency, timezone, category, terms_version::text as terms_version, terms_accepted_at is not null as accepted from tenants where slug = 'luna'");
@@ -143,7 +145,7 @@ it('walks a verified signup from the form through a resent link to the owner sig
         ->and(DB::table('subscriptions')->count())->toBe(0)
         ->and(billingPortReads())->toBe([])
         ->and($seam->sent)->toHaveCount(1)
-        ->and(str_starts_with($seam->lastLink(), $urls->central('/signup/verify/')))->toBeTrue();
+        ->and(str_starts_with($seam->lastLink(), $urls->central('/en/signup/verify/')))->toBeTrue();
 
     $first = $seam->lastLink();
 
@@ -151,12 +153,12 @@ it('walks a verified signup from the form through a resent link to the owner sig
         ->waitForText(signupSentence('resent'))
         ->assertSeeIn('.admin-signup-resent', signupSentence('resent'))
         ->assertSee('Check your email')
-        ->assertPathIs('/signup/luna/pending')
+        ->assertPathIs('/en/signup/luna/pending')
         ->assertNoJavaScriptErrors();
 
     expect($seam->sent)->toHaveCount(2)
         ->and($seam->lastLink())->not->toBe($first)
-        ->and(str_starts_with($seam->lastLink(), $urls->central('/signup/verify/')))->toBeTrue();
+        ->and(str_starts_with($seam->lastLink(), $urls->central('/en/signup/verify/')))->toBeTrue();
 
     $page->navigate($seam->lastLink())
         ->waitForText(adminLine('admin/shell.login.submit'))
@@ -188,9 +190,10 @@ it('posts the widget\'s token with the keys set, keeps the person on the form wi
         'services.turnstile.script' => $stub,
     ]);
 
-    $page = $this->visit($urls->central('/signup'))
+    $page = $this->visit($urls->central('/en/signup'))
         ->fill('slug', 'luna')
         ->fill('name', 'Luna Hair Studio')
+        ->fill('tax_id', '094014201')
         ->select('category', 'hair_salon')
         ->fill('owner_name', 'Alex Owner')
         ->fill('owner_email', 'alex@luna.example')
@@ -203,7 +206,7 @@ it('posts the widget\'s token with the keys set, keeps the person on the form wi
     $page->click('.admin-signup-submit')
         ->waitForText(signupSentence('errors.check'))
         ->assertSeeIn('#signup-turnstile_token-error', signupSentence('errors.check'))
-        ->assertPathIs('/signup')
+        ->assertPathIs('/en/signup')
         ->assertValue('slug', 'luna')
         ->assertValue('name', 'Luna Hair Studio')
         ->assertValue('owner_email', 'alex@luna.example')
@@ -219,7 +222,7 @@ it('posts the widget\'s token with the keys set, keeps the person on the form wi
     $page->fill('password', 'correct horse battery staple')
         ->click('.admin-signup-submit')
         ->waitForText('Check your email')
-        ->assertPathIs('/signup/luna/pending')
+        ->assertPathIs('/en/signup/luna/pending')
         ->assertNoJavaScriptErrors();
 
     expect(array_column($check->asked, 'token'))->toBe(['browser-token-1', 'browser-token-2'])
@@ -230,7 +233,7 @@ it('posts the widget\'s token with the keys set, keeps the person on the form wi
 it('keeps the signup form and its pending page inside the window at a phone\'s width and a desktop\'s, each in its form card, the help lines readable on the card', function () {
     app()->instance(PlatformMessenger::class, new RecordingPlatformMessages);
 
-    $page = $this->visit(app(TenantUrls::class)->central('/signup'))->waitForText('Start your booking page');
+    $page = $this->visit(app(TenantUrls::class)->central('/en/signup'))->waitForText('Start your booking page');
 
     foreach ([390, 1440] as $width) {
         $page->resize($width, 900)
@@ -245,6 +248,7 @@ it('keeps the signup form and its pending page inside the window at a phone\'s w
 
     $page->fill('slug', 'luna')
         ->fill('name', 'Luna Hair Studio')
+        ->fill('tax_id', '094014201')
         ->select('category', 'hair_salon')
         ->fill('owner_name', 'Alex Owner')
         ->fill('owner_email', 'alex@luna.example')
@@ -252,7 +256,7 @@ it('keeps the signup form and its pending page inside the window at a phone\'s w
         ->click('#signup-terms')
         ->click('.admin-signup-submit')
         ->waitForText('Check your email')
-        ->assertPathIs('/signup/luna/pending');
+        ->assertPathIs('/en/signup/luna/pending');
 
     foreach ([390, 1440] as $width) {
         $page->resize($width, 900)
@@ -274,7 +278,7 @@ it('keeps the anti-spam widget inside the form card and centred down to the narr
         'services.turnstile.script' => 'data:text/javascript,'.rawurlencode(SIGNUP_TURNSTILE_BOX_STUB),
     ]);
 
-    $page = $this->visit($urls->central('/signup'))->waitForText('Start your booking page');
+    $page = $this->visit($urls->central('/en/signup'))->waitForText('Start your booking page');
 
     foreach ([360, 375, 390] as $width) {
         $page->resize($width, 900)->assertScript(PhoneScripts::NO_SIDEWAYS_SCROLL, true);
@@ -289,6 +293,7 @@ it('keeps the anti-spam widget inside the form card and centred down to the narr
 
     $page->fill('slug', 'luna')
         ->fill('name', 'BeautyLoungeKifisias')
+        ->fill('tax_id', '094014201')
         ->select('category', 'hair_salon')
         ->fill('owner_name', 'Alex Owner')
         ->fill('owner_email', 'alex@luna.example')
@@ -296,13 +301,13 @@ it('keeps the anti-spam widget inside the form card and centred down to the narr
         ->click('#signup-terms')
         ->click('.admin-signup-submit')
         ->waitForText('Check your email')
-        ->assertPathIs('/signup/luna/pending')
+        ->assertPathIs('/en/signup/luna/pending')
         ->assertScript(PhoneScripts::NO_SIDEWAYS_SCROLL, true)
         ->assertScript(SIGNUP_PENDING_HEADING_FITS, true);
 
     DB::table('users')->where('email', 'alex@luna.example')->update(['email_verified_at' => now()]);
 
-    $page->navigate($urls->central('/signup/luna/pending'))
+    $page->navigate($urls->central('/en/signup/luna/pending'))
         ->waitForText('Setting up')
         ->assertSee('BeautyLoungeKifisias')
         ->assertScript(PhoneScripts::NO_SIDEWAYS_SCROLL, true)

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\BillingController;
 use App\Http\Controllers\Admin\BlackoutController;
 use App\Http\Controllers\Admin\BookingActionController;
 use App\Http\Controllers\Admin\BookingListController;
+use App\Http\Controllers\Admin\BusinessDetailsController;
 use App\Http\Controllers\Admin\CalendarController;
 use App\Http\Controllers\Admin\CoverController;
 use App\Http\Controllers\Admin\CustomerBlockController;
@@ -475,6 +476,12 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     // The banner that offers the domain, closed for good: a word about a charge, so its payer's
     // alone, and it configures nothing, so never behind the gate.
     Route::post('/settings/domain/offer/close', [OwnDomainController::class, 'closeOffer'])->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.domain.offer.close');
+    // Who the business is to the tax office and the platform's news, the owner's alone, and never
+    // behind the subscription gate: neither configures the salon, and a no to the news must
+    // always be taken.
+    Route::get('/settings/business', [BusinessDetailsController::class, 'show'])->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.business');
+    Route::put('/settings/business', [BusinessDetailsController::class, 'update'])->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.business.update');
+    Route::put('/settings/business/news', [BusinessDetailsController::class, 'news'])->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.business.news');
     Route::get('/settings/export', TenantExportController::class)->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.export');
     Route::post('/settings/close', AccountCloseController::class)->middleware(['throttle:billing', RequiresPermission::of(Permission::ManageBilling)])->name('settings.close');
     Route::put('/settings', [SettingsController::class, 'update'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.update');

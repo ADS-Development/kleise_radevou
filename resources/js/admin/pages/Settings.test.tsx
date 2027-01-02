@@ -432,6 +432,14 @@ describe('the sections', () => {
         expect(headings()).toEqual([settings.text('sections.general'), settings.text('sections.booking_page'), settings.text('sections.booking_rules'), settings.text('sections.payments'), settings.text('sections.emails'), billing.text('danger.title')]);
     });
 
+    it('hold the way to Business details in General, for an owner alone', () => {
+        render(propsWith());
+        expect(document.querySelector('.admin-settings-business')?.textContent).toBe(settings.text('general.business') + settings.text('general.business_help'));
+
+        render(propsWith({ permissions: ['viewBookings', 'manageSettings'] }));
+        expect(document.querySelector('.admin-settings-business')).toBeNull();
+    });
+
     it('keep Danger zone after the form and outside it, the save bar closing the form before it', () => {
         render(propsWith());
         const form = document.querySelector('form.admin-settings');

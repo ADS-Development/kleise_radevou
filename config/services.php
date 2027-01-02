@@ -45,6 +45,19 @@ return [
     ],
 
     /*
+     * The business registry, AADE's service of basic business details: the special codes the
+     * platform's own business made for it, and its own tax number where the service asks for it.
+     * While either code is unset the registry is off: a signup's tax number is checked for its
+     * digits alone and no business is flagged for what the registry would say. The codes are read
+     * at the call and never logged, answered or queued.
+     */
+    'aade' => [
+        'username' => env('AADE_REGISTRY_USERNAME'),
+        'password' => env('AADE_REGISTRY_PASSWORD'),
+        'called_by' => env('AADE_REGISTRY_CALLED_BY'),
+    ],
+
+    /*
      * Google Maps for the business page's map: the address geocoded and the map image fetched
      * server-side by a queued job after a settings save that changed the address, the image
      * stored and served from the tenant's own origin. While the key is unset there is no map and

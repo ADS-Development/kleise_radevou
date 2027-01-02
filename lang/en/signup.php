@@ -28,16 +28,29 @@
  * constants, Slug::MAX_LENGTH and PasswordRule's, never spelled here. The seven kinds of business
  * are the select's options, by BusinessCategory's value; the console keeps BusinessCategory's own
  * labels.
+ *
+ * The form stands in two groups, the business and the owner's account; more is the line the time zone
+ * and the currency fold under, both already chosen, and password_help the floor of the password.
+ *
+ * The tax number's help is the shape it is typed in, and tax_id_check, shown while the business
+ * registry is on, says what is done with it. The news' box, marketing, is a consent of its own and
+ * never a condition: changing its wording moves App\Tenancy\MarketingConsent::VERSION.
  */
 
 return [
     'form' => [
         'title' => 'Sign up',
         'heading' => 'Start your booking page',
+        'business_group' => 'Your business',
+        'owner_group' => 'Your account',
+        'more' => 'Time zone :timezone, currency :currency',
         'slug' => 'Your booking page address',
         'slug_example' => 'your-business',
         'slug_final' => 'Choose it carefully: it cannot be changed after you sign up.',
         'name' => 'Business name',
+        'tax_id' => 'Business tax number (AFM)',
+        'tax_id_help' => 'Nine digits. If your business is not based in Greece, start with the two letters of its country, such as CY.',
+        'tax_id_check' => 'Once you confirm your email, we check this number in the Greek business registry (AADE). AADE will tell you that it was checked.',
         'category' => 'Kind of business',
         'category_placeholder' => 'Choose a kind of business',
         'timezone' => 'Time zone',
@@ -47,7 +60,9 @@ return [
         'owner_name' => 'Your name',
         'owner_email' => 'Your email address',
         'password' => 'Password',
+        'password_help' => 'At least :floor characters.',
         'terms' => 'I accept the <terms>terms of service</terms> and the <privacy>privacy policy</privacy>.',
+        'marketing' => 'I want news and offers by email. Optional, and you can stop it at any time.',
         'check' => 'Anti-spam check',
         'submit' => 'Sign up',
         'submitting' => 'Signing up...',
@@ -89,6 +104,8 @@ return [
             'held_by_signup' => 'Someone else is signing up with that address. Choose another, or try again tomorrow.',
         ],
         'name' => 'Enter the name of your business.',
+        'tax_id_missing' => 'Enter the tax number of your business.',
+        'tax_id' => 'That tax number is not right. Check the digits and enter it again.',
         'category' => 'Choose the kind of business from the list.',
         'timezone' => 'Choose your business\'s time zone from the list.',
         'currency' => 'The currency is three letters, such as EUR.',

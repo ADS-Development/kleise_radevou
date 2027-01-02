@@ -20,6 +20,7 @@ use App\Infrastructure\Db\BookingRecords;
 use App\Infrastructure\Db\CalendarRoster;
 use App\Infrastructure\Db\RangeFigureRecords;
 use App\Infrastructure\Db\SettingsReader;
+use App\Tenancy\BusinessDetails;
 use App\Tenancy\CurrentTenant;
 use App\Tenancy\Permission;
 use Illuminate\Http\RedirectResponse;
@@ -61,6 +62,9 @@ use Inertia\Response;
  * request's booking() names, by a partial reload with the URL preserved, through
  * CalendarPage::detail with no scope, the viewer's own staff row beside it; `members` is how many
  * staff rows the tenant has, the rows half of the rule that hides a staff choice with one value.
+ *
+ * `tax_id_missing`: whether the viewer is an owner whose business has given no tax number, one from
+ * before the signup asked for it, so the page says where to add it. Nothing is held back meanwhile.
  *
  * `to_mark`: the confirmed bookings whose last segment has ended by the same now, the ones nobody
  * has marked completed or a no-show yet, up to TO_MARK of them by the date their first start falls
@@ -135,6 +139,7 @@ final readonly class HomeController
 
                 return array_map(fn (array $entry): array => HomeActivity::row($entry, $records[$entry['booking']['uuid'] ?? ''] ?? null), $entries);
             },
+            'tax_id_missing' => fn (): bool => $viewer->holds(Permission::ManageBilling) && BusinessDetails::of($tenant)?->taxId === null,
             'members' => fn (): int => $this->roster->members($tenant),
             'detail' => fn (): ?array => $this->page->detail($tenant, $request->booking(), $viewer, $this->roster->ownRow($tenant, $viewer->ownStaffUserId())['id'] ?? null, null),
         ];

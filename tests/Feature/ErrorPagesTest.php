@@ -143,12 +143,12 @@ it('still answers when the database does not, in Greek or the path\'s language, 
 
 it('names no shop on a host that names none, and leads to the platform\'s home', function () {
     expect(errorPageRead($this->get(tenantUrl('nobody', '/'))->assertNotFound()))
-        ->toBe(errorPageWords(SiteLanguage::Greek, siteName(), 'not_found.title', 'not_found.sentence', 'home', app(TenantUrls::class)->central('/el')));
+        ->toBe(errorPageWords(SiteLanguage::Greek, siteName(), 'not_found.title', 'not_found.sentence', 'home', app(TenantUrls::class)->central('/')));
 });
 
 it('follows the path\'s language on the central host and speaks English on the console\'s', function () {
-    expect(errorPageRead($this->post(centralUrl('/el/pricing'))->assertStatus(405)))
-        ->toBe(errorPageWords(SiteLanguage::Greek, siteName(), 'not_found.title', 'not_found.sentence', 'home', app(TenantUrls::class)->central('/el')))
+    expect(errorPageRead($this->post(centralUrl('/pricing'))->assertStatus(405)))
+        ->toBe(errorPageWords(SiteLanguage::Greek, siteName(), 'not_found.title', 'not_found.sentence', 'home', app(TenantUrls::class)->central('/')))
         ->and(errorPageRead($this->post(app(TenantUrls::class)->console('/nowhere')))[0])->toBe('en');
 });
 

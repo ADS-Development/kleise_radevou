@@ -24,7 +24,7 @@ use App\Tenancy\TenantUrls;
  * where the resend sends again.
  *
  * It is a branded mail in the row's language: the link is the click's route in that language,
- * under /el for a signup made in Greek, the words around it are mail.php's in the same language,
+ * under /en for a signup made in English, the words around it are mail.php's in the same language,
  * and the same words go out as HTML in the one layout beside the text. The owner it goes to has
  * chosen no language, no sign-in having reached them, so they read the tenant default, which for a
  * row whose trial is not built is tenants.locale. The link's window and the trial's length are the

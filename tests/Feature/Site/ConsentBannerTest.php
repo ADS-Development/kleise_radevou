@@ -82,13 +82,13 @@ function consentCentralPages(TestCase $test): array
         }
     }
 
-    $pages[$urls->central('/no-such-page')] = SiteLanguage::English;
-    $pages[$urls->central('/el/no-such-page')] = SiteLanguage::Greek;
+    $pages[$urls->central('/en/no-such-page')] = SiteLanguage::English;
+    $pages[$urls->central('/no-such-page')] = SiteLanguage::Greek;
 
-    $test->post($urls->central('/signup'), signupForm())->assertRedirect($urls->central('/signup/luna/pending'));
+    $test->post($urls->central('/en/signup'), signupForm())->assertRedirect($urls->central('/en/signup/luna/pending'));
 
-    $pages[$urls->central('/signup')] = SiteLanguage::English;
-    $pages[$urls->central('/signup/luna/pending')] = SiteLanguage::English;
+    $pages[$urls->central('/en/signup')] = SiteLanguage::English;
+    $pages[$urls->central('/en/signup/luna/pending')] = SiteLanguage::English;
 
     return $pages;
 }
@@ -184,7 +184,7 @@ it('prints the id and the address configuration holds, so a changed id changes e
         'services.google_analytics.script' => 'https://analytics.example.test/gtag/js',
     ]);
 
-    $document = siteDocument($this->get(centralUrl('/')));
+    $document = siteDocument($this->get(centralUrl('/en')));
 
     expect($document->querySelector('.site-consent')?->getAttribute('data-measurement-id'))->toBe('G-OTHER4567')
         ->and($document->querySelector('.site-consent')?->getAttribute('data-script'))->toBe('https://analytics.example.test/gtag/js');

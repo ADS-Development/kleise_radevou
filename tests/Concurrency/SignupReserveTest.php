@@ -110,7 +110,7 @@ it('builds the row once when two clicks of one link come at once, the second wai
 
     expect($waiting['wait_event'])->toBeIn(['transactionid', 'tuple'])
         ->and($secondFinishedWhileFirstBuilt)->toBeFalse()
-        ->and(returnedArray($outcomes['first']))->toBe(['location' => centralUrl('/signup/luna/pending'), 'migrated' => 43])
+        ->and(returnedArray($outcomes['first']))->toBe(['location' => centralUrl('/en/signup/luna/pending'), 'migrated' => 43])
         ->and(returnedArray($outcomes['second']))->toBe(['location' => tenantUrl('luna', '/admin/login'), 'migrated' => 0])
         ->and(DB::table('tenants')->where('slug', 'luna')->value('status'))->toBe('active')
         ->and(DB::table('tenants')->where('slug', 'luna')->value('subscription_state'))->toBe('trial')
@@ -143,7 +143,7 @@ it('makes a release wait behind a click building the row, then answer false with
     expect($waiting['wait_event'])->toBeIn(['transactionid', 'tuple'])
         ->and($releasedWhileBuilt)->toBeFalse()
         ->and($outcomes['release']->returned())->toBeFalse()
-        ->and(returnedArray($outcomes['click']))->toBe(['location' => centralUrl('/signup/luna/pending'), 'migrated' => 43])
+        ->and(returnedArray($outcomes['click']))->toBe(['location' => centralUrl('/en/signup/luna/pending'), 'migrated' => 43])
         ->and(DB::table('tenants')->where('slug', 'luna')->value('status'))->toBe('active')
         ->and(DB::table('users')->where('tenant_id', $tenant->id)->count())->toBe(1);
 });

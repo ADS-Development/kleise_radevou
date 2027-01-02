@@ -106,7 +106,7 @@ it('books on the demo through the embed on the home page, the booking holding th
 
     // The home page on the central host, the banner asking, and the embed mounted in the demo
     // section from the demo's origin: its script, then its config fetched across origins.
-    $page = $this->visit($urls->central('/'))
+    $page = $this->visit($urls->central('/en'))
         ->assertScript('location.hostname', 'localhost')
         ->assertVisible('.site-consent')
         ->assertScript(FlowScripts::SETTLED, true)

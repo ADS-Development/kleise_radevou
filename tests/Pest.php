@@ -342,6 +342,7 @@ function signupForm(array $overrides = []): array
         'owner_email' => 'owner@luna.example',
         'password' => 'correct horse battery staple',
         'category' => 'hair_salon',
+        'tax_id' => '094014201',
         SignupRequest::TERMS => SIGNUP_TERMS_TICKED,
         ...$overrides,
     ];
@@ -1173,6 +1174,7 @@ function centralStrings(SiteLanguage $language): array
     assert(is_array($signup) && is_array($shell));
     $signup = array_intersect_key($signup, array_flip(SignupStrings::SECTIONS));
     data_set($signup, SignupStrings::WAITING, pageChoice('signup.'.SignupStrings::WAITING, Lifetime::hours(SignupVerification::LINK_LIFETIME), [], $language));
+    data_set($signup, 'form.password_help', __('signup.form.password_help', PasswordRule::fills(), $language->value));
     assert(is_array($signup));
 
     return [...$signup, 'shell' => array_intersect_key($shell, array_flip(AdminStrings::KIT))];

@@ -190,8 +190,8 @@ it('leaves the demo row alone while it rebuilds, provisioning with no owner a da
 });
 
 it('still refuses the label on the signup, on tenant:provision and on the provisioner\'s own path', function () {
-    $this->from(centralUrl('/signup'))->post(centralUrl('/signup'), signupForm(['slug' => 'demo']))
-        ->assertRedirect(centralUrl('/signup'))
+    $this->from(centralUrl('/en/signup'))->post(centralUrl('/en/signup'), signupForm(['slug' => 'demo']))
+        ->assertRedirect(centralUrl('/en/signup'))
         ->assertSessionHasErrors(['slug' => signupSentence('errors.slug.'.SlugProblem::Reserved->value)]);
 
     expect(Artisan::call('tenant:provision', [...demoCommandInput(), 'slug' => 'demo']))->toBe(2)

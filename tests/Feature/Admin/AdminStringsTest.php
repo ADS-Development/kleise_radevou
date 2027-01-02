@@ -156,7 +156,7 @@ it('words the admin door\'s four framework lines as the form\'s own, never the f
 });
 
 it('hands the central host\'s pages the toaster\'s and the controls\' groups of the shell under shell, beside the signup\'s strings, and nothing else of it', function () {
-    $this->get(centralUrl('/signup'))
+    $this->get(centralUrl('/en/signup'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('strings', centralStrings(SiteLanguage::English))

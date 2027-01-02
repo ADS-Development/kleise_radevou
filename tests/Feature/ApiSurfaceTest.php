@@ -19,6 +19,7 @@ use App\Http\Requests\AdminWriteRequest;
 use App\Http\Requests\AvailabilityRequest;
 use App\Http\Requests\BlackoutRequest;
 use App\Http\Requests\BookingListRequest;
+use App\Http\Requests\BusinessDetailsRequest;
 use App\Http\Requests\CalendarRequest;
 use App\Http\Requests\ChangePlanRequest;
 use App\Http\Requests\CheckoutRequest;
@@ -54,6 +55,7 @@ use App\Http\Requests\MoveRequest;
 use App\Http\Requests\MyBookingsLinkRequest;
 use App\Http\Requests\NewBookingRequest;
 use App\Http\Requests\NewHoldRequest;
+use App\Http\Requests\NewsChoiceRequest;
 use App\Http\Requests\NewTenantRequest;
 use App\Http\Requests\OpeningHoursRequest;
 use App\Http\Requests\OperatorReasonRequest;
@@ -62,6 +64,7 @@ use App\Http\Requests\PaymentCredentialsRequest;
 use App\Http\Requests\PlatformConnectRequest;
 use App\Http\Requests\PublicAvailabilityRequest;
 use App\Http\Requests\RejectRequest;
+use App\Http\Requests\RelevantActivityRequest;
 use App\Http\Requests\ReportRequest;
 use App\Http\Requests\RescheduleRequest;
 use App\Http\Requests\ServiceRequest;
@@ -312,6 +315,9 @@ it('names the public surface, the routes behind the manage token and the pages b
         'admin.settings.domain.check' => ['permission:manageSettings'],
         'admin.settings.domain.destroy' => ['permission:manageSettings'],
         'admin.settings.domain.offer.close' => ['permission:manageBilling'],
+        'admin.settings.business' => ['permission:manageBilling'],
+        'admin.settings.business.update' => ['permission:manageBilling'],
+        'admin.settings.business.news' => ['permission:manageBilling'],
         'admin.settings.export' => ['permission:manageBilling'],
         'admin.settings.close' => ['permission:manageBilling'],
         'admin.settings.update' => ['permission:manageSettings'],
@@ -654,6 +660,11 @@ it('spells the admin surface under the prefix, verb by path: the door, the forgo
         'POST /admin/settings/domain/check' => $configures,
         'DELETE /admin/settings/domain' => $configures,
         'POST /admin/settings/domain/offer/close' => adminAccess('permission:manageBilling'),
+        // Who the business is to the tax office, and the platform's news: neither configures the
+        // salon, and a no to the news must always be taken, so never behind the gate.
+        'GET /admin/settings/business' => adminAccess('permission:manageBilling'),
+        'PUT /admin/settings/business' => adminAccess('permission:manageBilling'),
+        'PUT /admin/settings/business/news' => adminAccess('permission:manageBilling'),
         // The Danger zone's export of everything the tenant holds: a data right and no
         // configuration, so never behind the gate.
         'GET /admin/settings/export' => adminAccess('permission:manageBilling'),
@@ -895,6 +906,9 @@ it('counts every API route under a limit and counts two posts of the pages alone
         'admin.settings.domain.check' => ['throttle:domain-checks'],
         'admin.settings.domain.destroy' => [],
         'admin.settings.domain.offer.close' => [],
+        'admin.settings.business' => [],
+        'admin.settings.business.update' => [],
+        'admin.settings.business.news' => [],
         'admin.settings.export' => [],
         'admin.settings.close' => ['throttle:billing'],
         'admin.settings.update' => [],
@@ -1034,6 +1048,8 @@ it('takes every admin write\'s form request from the house\'s admin write reques
             'admin.team.update' => [TeamRoleRequest::class],
             'admin.settings.page.update' => [ShopPageRequest::class],
             'admin.settings.domain.store' => [OwnDomainRequest::class],
+            'admin.settings.business.update' => [BusinessDetailsRequest::class],
+            'admin.settings.business.news' => [NewsChoiceRequest::class],
             'admin.settings.close' => [CloseAccountRequest::class],
             'admin.settings.update' => [SettingsRequest::class],
             'admin.settings.colour-by' => [ColourByRequest::class],
@@ -1095,6 +1111,7 @@ const SURFACE_PLAIN_REQUESTS = [
     ConsoleTicketsRequest::class,
     NewTenantRequest::class,
     OperatorReasonRequest::class,
+    RelevantActivityRequest::class,
     SuspendRequest::class,
     TenantFeaturesRequest::class,
     // The central host's signup and the site's contact form.

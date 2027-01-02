@@ -67,16 +67,16 @@ it('answers XML with no cookie, no session and no lastmod', function () {
 it('lists the two home addresses first, and every address with the three alternates, absolute on the central host, each of them listed', function () {
     $urls = app(TenantUrls::class);
     $entries = sitemapEntries($this->get(centralUrl('/sitemap.xml')));
-    $alternates = ['en' => $urls->central('/'), 'el' => $urls->central('/el'), 'x-default' => $urls->central('/')];
+    $alternates = ['en' => $urls->central('/en'), 'el' => $urls->central('/'), 'x-default' => $urls->central('/')];
 
     expect(array_slice($entries, 0, 2))->toBe([
+        $urls->central('/en') => $alternates,
         $urls->central('/') => $alternates,
-        $urls->central('/el') => $alternates,
     ]);
 
     foreach ($entries as $loc => $links) {
         expect(array_keys($links))->toBe(['en', 'el', 'x-default'], $loc)
-            ->and($links['x-default'])->toBe($links['en'], $loc)
+            ->and($links['x-default'])->toBe($links['el'], $loc)
             ->and(in_array($loc, [$links['en'], $links['el']], true))->toBeTrue($loc)
             ->and($entries)->toHaveKeys([$links['en'], $links['el']]);
     }
@@ -85,12 +85,12 @@ it('lists the two home addresses first, and every address with the three alterna
 it('lists the signup form in both languages, now its Greek twin exists, with its three alternates, after the site\'s pages, and none of the signup\'s other routes', function () {
     $urls = app(TenantUrls::class);
     $entries = sitemapEntries($this->get(centralUrl('/sitemap.xml')));
-    $alternates = ['en' => $urls->central('/signup'), 'el' => $urls->central('/el/signup'), 'x-default' => $urls->central('/signup')];
+    $alternates = ['en' => $urls->central('/en/signup'), 'el' => $urls->central('/signup'), 'x-default' => $urls->central('/signup')];
     $locs = array_keys($entries);
 
-    expect(array_slice($locs, -2))->toBe([$urls->central('/signup'), $urls->central('/el/signup')])
+    expect(array_slice($locs, -2))->toBe([$urls->central('/en/signup'), $urls->central('/signup')])
+        ->and($entries[$urls->central('/en/signup')])->toBe($alternates)
         ->and($entries[$urls->central('/signup')])->toBe($alternates)
-        ->and($entries[$urls->central('/el/signup')])->toBe($alternates)
         ->and(array_values(array_filter($locs, fn (string $loc): bool => str_contains($loc, '/signup/'))))->toBe([]);
 });
 
@@ -100,9 +100,9 @@ it('lists the six verticals each as a page in both languages: twelve addresses, 
     $expected = [];
 
     foreach (Vertical::cases() as $vertical) {
-        $alternates = ['en' => $urls->central('/for/'.$vertical->value), 'el' => $urls->central('/el/for/'.$vertical->value), 'x-default' => $urls->central('/for/'.$vertical->value)];
+        $alternates = ['en' => $urls->central('/en/for/'.$vertical->value), 'el' => $urls->central('/for/'.$vertical->value), 'x-default' => $urls->central('/for/'.$vertical->value)];
+        $expected[$urls->central('/en/for/'.$vertical->value)] = $alternates;
         $expected[$urls->central('/for/'.$vertical->value)] = $alternates;
-        $expected[$urls->central('/el/for/'.$vertical->value)] = $alternates;
     }
 
     expect(array_filter($entries, fn (string $loc): bool => str_contains($loc, '/for/'), ARRAY_FILTER_USE_KEY))->toBe($expected)
@@ -118,12 +118,12 @@ it('lists a page served once per key, registered later, under each of its keys w
     $entries = sitemapEntries($this->get(centralUrl('/sitemap.xml')));
 
     expect(array_slice(array_keys($entries), -4))->toBe([
+        $urls->central('/en/later/one'),
         $urls->central('/later/one'),
-        $urls->central('/el/later/one'),
+        $urls->central('/en/later/two'),
         $urls->central('/later/two'),
-        $urls->central('/el/later/two'),
     ])
-        ->and($entries[$urls->central('/el/later/two')])->toBe(['en' => $urls->central('/later/two'), 'el' => $urls->central('/el/later/two'), 'x-default' => $urls->central('/later/two')]);
+        ->and($entries[$urls->central('/later/two')])->toBe(['en' => $urls->central('/en/later/two'), 'el' => $urls->central('/later/two'), 'x-default' => $urls->central('/later/two')]);
 });
 
 it('refuses a page with a parameter and no keys, keys for a page with no parameter, and a page with two parameters, since the registry could list none of them', function () {
@@ -144,8 +144,8 @@ it('lists a page registered later with no edit', function () {
     expect($before)->not->toContain($urls->central('/later'))
         ->and(array_keys(sitemapEntries($this->get(centralUrl('/sitemap.xml')))))->toBe([
             ...$before,
+            $urls->central('/en/later'),
             $urls->central('/later'),
-            $urls->central('/el/later'),
         ]);
 });
 

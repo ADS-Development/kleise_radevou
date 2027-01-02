@@ -20,7 +20,7 @@ it('carries the headers on every host, and lets another site frame the booking p
         'booking' => tenantUrl('luna', '/'),
         'admin' => tenantUrl('luna', '/admin/login'),
         'console' => consoleUrl('/login'),
-        default => centralUrl('/'),
+        default => centralUrl('/en'),
     };
     $response = $this->get($url);
 

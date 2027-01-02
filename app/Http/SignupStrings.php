@@ -86,7 +86,8 @@ final readonly class SignupStrings
 
     /**
      * The props the pages read: the request's language and the file's SECTIONS in it, the
-     * placeholders unfilled, since the page fills them, but WAITING, chosen by the verification
+     * placeholders unfilled, since the page fills them, but the password's help, which names the
+     * code's floor, and WAITING, chosen by the verification
      * link's hours with :count filled and the page's own placeholders left for it.
      *
      * @return array{language: string, strings: array{form: array<string, string>, pending: array<string, string>}}
@@ -96,7 +97,9 @@ final readonly class SignupStrings
         $pending = $this->section('pending');
         $pending['waiting'] = $this->translator->choice(self::FILE.'.'.self::WAITING, Lifetime::hours(SignupVerification::LINK_LIFETIME));
 
-        return ['language' => $this->language()->value, 'strings' => ['form' => $this->section('form'), 'pending' => $pending]];
+        $form = [...$this->section('form'), 'password_help' => $this->sentence('form.password_help', PasswordRule::fills())];
+
+        return ['language' => $this->language()->value, 'strings' => ['form' => $form, 'pending' => $pending]];
     }
 
     /**

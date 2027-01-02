@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The central host's 404: a path the host does not know answers 404 with a page in the site's
- * layout, Greek under /el and English elsewhere, noindex, linking the home in its language. The
+ * layout, English under /en and Greek elsewhere, noindex, linking the home in its language. The
  * tenant and console hosts keep their own.
  */
 final readonly class NotFoundController

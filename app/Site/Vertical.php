@@ -6,7 +6,7 @@ namespace App\Site;
 
 /**
  * The six kinds of business the site has a page for, each served by the one template at
- * /for/{key} and /el/for/{key}, its copy the slots under its key in verticals.php and its
+ * /for/{key} and /en/for/{key}, its copy the slots under its key in verticals.php and its
  * link's label under site.pages.vertical. The route admits these keys alone, in this order, and
  * any other value is the site's 404.
  */

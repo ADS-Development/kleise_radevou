@@ -21,6 +21,7 @@ use Illuminate\Routing\Route as RegisteredRoute;
  * has no page to name: its language is its path's, it carries noindex and neither a canonical nor
  * alternates, and its switch leads to the page its action names, else to its own twin with its
  * parameters kept where the router holds one, else to the other language's home, the 404's case.
+ * Its title and description are the 404's unless its action names a file of its own.
  * The central root view, the signup's frame, is handed such a chrome and renders its header and
  * footer alone: the form and the pending page switch to themselves in the other language, and the
  * refusals the form answers at 429 and 410 to the form. Every string is read in the chrome's
@@ -56,13 +57,14 @@ final readonly class ChromeComposer
         }
 
         $language = SiteLanguage::ofPath($this->request->path());
+        $head = $route instanceof RegisteredRoute && is_string($route->action[SiteRoutes::HEAD] ?? null) ? $route->action[SiteRoutes::HEAD] : 'site.not_found';
 
         return new Chrome(
             language: $language,
             name: $this->brand->name,
             mark: $this->brand->mark(),
-            title: $this->text('site.not_found.title', $language),
-            description: $this->text('site.not_found.description', $language),
+            title: $this->text($head.'.title', $language),
+            description: $this->text($head.'.description', $language),
             canonical: null,
             alternates: [],
             noindex: true,

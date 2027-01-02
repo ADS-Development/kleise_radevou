@@ -15,6 +15,7 @@ import Tenant, {
     NO_LAST_ACTIVITY,
     NO_SESSIONS,
     NO_SUBSCRIPTION,
+    NO_TAX_NUMBER,
     NO_USERS,
     type OpenSupportSession,
     REOPEN_WARNING,
@@ -22,6 +23,7 @@ import Tenant, {
     SLUG_RELEASED,
     SUPPORT_NOTE,
     TERMS_NOT_RECORDED,
+    type TenantBusiness,
     type TenantDetail,
     type TenantFeatures,
     type TenantLinks,
@@ -29,6 +31,7 @@ import Tenant, {
     WAY_BACK_BILLING,
 } from './Tenant';
 import { NOT_DONE } from '@/lib/visits';
+import { REASON_WORDS } from './vocabulary';
 
 /*
  * A tenant's detail: the facts as the server sent them in four sections, the account, the plan and
@@ -146,8 +149,8 @@ const PLAN_NAMES: PlanName[] = [
 
 const LINKS: TenantLinks = { hosted_page: 'http://luna.localhost/', sign_in: 'http://luna.localhost/admin/login', audit: '/audit?tenant=luna' };
 
-function propsWith(tenant: TenantDetail, features: TenantFeatures = null, sessions: OpenSupportSession[] = []): Record<string, unknown> {
-    return { flash: null, operator: 'Pat Operator', errors: {}, nav: [], zone: 'Europe/Athens', tenant, plan_names: PLAN_NAMES, links: LINKS, features, own_domain: { bought: false, host: null, status: null, problem: null, checked: null }, support_sessions: sessions };
+function propsWith(tenant: TenantDetail, features: TenantFeatures = null, sessions: OpenSupportSession[] = [], business: TenantBusiness | null = null): Record<string, unknown> {
+    return { flash: null, operator: 'Pat Operator', errors: {}, nav: [], zone: 'Europe/Athens', tenant, plan_names: PLAN_NAMES, links: LINKS, features, own_domain: { bought: false, host: null, status: null, problem: null, checked: null }, support_sessions: sessions, business };
 }
 
 let view: Mounted;
@@ -160,8 +163,8 @@ function texts(selector: string): (string | null)[] {
     return [...view.host.querySelectorAll(selector)].map((element) => element.textContent);
 }
 
-function show(tenant: TenantDetail, features: TenantFeatures = null, sessions: OpenSupportSession[] = []): void {
-    inertia.props = propsWith(tenant, features, sessions);
+function show(tenant: TenantDetail, features: TenantFeatures = null, sessions: OpenSupportSession[] = [], business: TenantBusiness | null = null): void {
+    inertia.props = propsWith(tenant, features, sessions, business);
     view.render(
         <ToastProvider>
             <Tenant />
@@ -200,7 +203,7 @@ describe('a tenant\'s detail', () => {
     it('reads the account in words, the instants as the server spelled them', () => {
         show(LUNA);
 
-        expect(texts('h2')).toEqual(['Support sessions', 'Account', 'Plan and subscription', 'Own domain', 'People', 'Activity']);
+        expect(texts('h2')).toEqual(['Support sessions', 'Account', 'Business', 'Plan and subscription', 'Own domain', 'People', 'Activity']);
         expect(text('.admin-tenant__status')).toBe('Active');
         expect(text('.admin-tenant__timezone')).toBe('Europe/Athens');
         expect(text('.admin-tenant__currency')).toBe('EUR');
@@ -355,6 +358,23 @@ describe('a tenant\'s detail', () => {
         expect(text('.admin-tenant__no-activity')).toBe(NO_ACTIVITY);
         expect(view.host.querySelector('.admin-tenant__services')).toBeNull();
         expect(view.host.querySelector('.admin-tenant-bookings')).toBeNull();
+    });
+
+    it('reads who the business is to the tax office and why it is worth a look, and asks the registry again', () => {
+        const business: TenantBusiness = { tax_id: '094014201', legal_name: 'Luna Ltd', tax_office: null, activity: null, activity_codes: ['96211000'], address: '', invoice_email: null, checked: null, reasons: ['shared'], reviewed: null, askable: true };
+        show(LUNA, null, [], business);
+
+        expect(text('.admin-tenant-business__tax-id')).toBe('094014201');
+        expect(text('.admin-tenant-business__codes')).toBe('96.21.10.00');
+        expect(text('.admin-tenant-business__reasons')).toBe(REASON_WORDS.shared);
+        press(view.host.querySelector('.admin-tenant-business__ask'));
+        expect(inertia.post.mock.lastCall?.[0]).toBe('/tenants/luna/business-check');
+
+        show(LUNA, null, [], { ...business, askable: false });
+        expect(view.host.querySelector('.admin-tenant-business__ask')).toBeNull();
+
+        show(LUNA);
+        expect(text('.admin-tenant-business__none')).toBe(NO_TAX_NUMBER);
     });
 
     it('reads a row with no category as none', () => {

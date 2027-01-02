@@ -18,8 +18,8 @@ use LogicException;
  * The one helper that registers the site's routes, called from routes/central.php inside the
  * central host's domain group.
  *
- * A route is registered twice, the English one at its path and named for the page, the Greek one
- * under /el and named with the prefix el., each declaring public on the route itself, as every
+ * A route is registered twice, the English one under /en and named for the page, the Greek one
+ * at its path and named with the prefix el., each declaring public on the route itself, as every
  * central route declares its access, and carrying the locale middleware with its language. A page
  * of the site is such a pair answering GET, running without the session and naming the language
  * file its copy lives in, but for the contact page, which keeps the session its form needs; the
@@ -51,6 +51,13 @@ final class SiteRoutes
      * one.
      */
     public const string SWITCH = 'site_switch';
+
+    /**
+     * The key of a route's action naming the language file its title and description are in, for a
+     * route that renders the layout and is no page of the site, such as one a mail's link opens:
+     * the registry never lists it and it carries noindex.
+     */
+    public const string HEAD = 'site_head';
 
     /**
      * The web group's session middleware, which a page of the site runs without: no session

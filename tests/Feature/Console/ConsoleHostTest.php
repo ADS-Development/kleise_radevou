@@ -84,7 +84,7 @@ it('answers 404 for the console\'s door asked on the central host', function () 
     // The central host's 404 is the site's page, which links the site's stylesheet.
     $this->withoutVite();
 
-    $this->get(centralUrl('/login'))->assertNotFound();
+    $this->get(centralUrl('/en/login'))->assertNotFound();
 });
 
 it('answers 404 for the console\'s door asked on a tenant host, the tenant active', function () {

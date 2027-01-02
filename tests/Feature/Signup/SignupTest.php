@@ -43,7 +43,7 @@ pest()->use(RefreshDatabase::class);
  * rows are central rows alone. The verification link and its click are SignupVerifyTest's, and
  * the Greek signup's walk SignupInGreekTest's. Every sentence is read through the translator from
  * signup.php, and the override case proves the page's strings and the refusals follow the route's
- * language, lang/el under /el.
+ * language, lang/el at the root.
  */
 
 /**
@@ -72,7 +72,7 @@ function signupGreekOverride(array $values): void
 afterEach(fn () => File::deleteDirectory(signupOverrideRoot()));
 
 it('renders the form on the central host with the seven kinds of business by their English labels from signup.php and no plan, sharing the flash, the brand, the language and the signup\'s strings alone', function () {
-    $this->get(centralUrl('/signup'))
+    $this->get(centralUrl('/en/signup'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('signup/Signup')
             ->where('categories', [
@@ -87,7 +87,7 @@ it('renders the form on the central host with the seven kinds of business by the
             ->missing('plans')
             ->missing('defaultPlan')
             ->where('centralHost', app(TenantUrls::class)->centralHost())
-            ->where('action', '/signup')
+            ->where('action', '/en/signup')
             ->where('refusal', null)
             ->has('timezones', count(DateTimeZone::listIdentifiers()))
             ->where('flash', null)
@@ -106,7 +106,7 @@ it('hands the pages the form\'s and the pending page\'s sections alone, every re
     $strings = app(SignupStrings::class)->props()['strings'];
 
     expect(array_keys($strings))->toBe(['form', 'pending'])
-        ->and($strings['form'])->toBe(__('signup.form', [], $language->value));
+        ->and($strings['form'])->toBe(centralStrings($language)['form']);
 })->with([
     'a signup at en' => [SiteLanguage::English],
     'a signup at el' => [SiteLanguage::Greek],
@@ -166,8 +166,8 @@ it('has no signup page on a tenant host', function () {
 });
 
 it('refuses each bad field with its own sentence on the field, read from signup.php, asking the provider nothing and leaving no row', function (string $field, string $value, string $key) {
-    $this->from(centralUrl('/signup'))->post(centralUrl('/signup'), signupForm([$field => $value]))
-        ->assertRedirect(centralUrl('/signup'))
+    $this->from(centralUrl('/en/signup'))->post(centralUrl('/en/signup'), signupForm([$field => $value]))
+        ->assertRedirect(centralUrl('/en/signup'))
         ->assertSessionHasErrors([$field => signupSentence('errors.'.$key)]);
 
     expect(Tenant::query()->count())->toBe(0)
@@ -209,9 +209,9 @@ it('spells the code\'s constants in the refusals that name one as placeholders, 
 });
 
 it('takes a password from eight characters to 72 bytes, the one rule\'s floor and ceiling', function (string $password) {
-    $this->post(centralUrl('/signup'), signupForm(['password' => $password]))
+    $this->post(centralUrl('/en/signup'), signupForm(['password' => $password]))
         ->assertSessionDoesntHaveErrors()
-        ->assertRedirect(centralUrl('/signup/luna/pending'));
+        ->assertRedirect(centralUrl('/en/signup/luna/pending'));
 
     expect(Hash::check($password, User::query()->sole()->password))->toBeTrue();
 })->with([
@@ -225,7 +225,7 @@ it('refuses a slug an active or closing row holds as taken', function (TenantSta
     $held->status = $status;
     $held->save();
 
-    $this->post(centralUrl('/signup'), signupForm(['slug' => 'LUNA']))
+    $this->post(centralUrl('/en/signup'), signupForm(['slug' => 'LUNA']))
         ->assertSessionHasErrors(['slug' => signupSentence('errors.slug.'.SlugProblem::Taken->value)]);
 
     expect(Tenant::query()->count())->toBe(1)
@@ -233,11 +233,11 @@ it('refuses a slug an active or closing row holds as taken', function (TenantSta
 })->with([TenantStatus::Active, TenantStatus::Closing]);
 
 it('refuses a slug a signup in progress holds with a sentence of its own, asking the provider nothing', function () {
-    $this->post(centralUrl('/signup'), signupForm())->assertRedirect();
+    $this->post(centralUrl('/en/signup'), signupForm())->assertRedirect();
     billingFake()->asked = [];
 
-    $this->from(centralUrl('/signup'))->post(centralUrl('/signup'), signupForm(['slug' => 'Luna', 'owner_email' => 'someone@else.example']))
-        ->assertRedirect(centralUrl('/signup'))
+    $this->from(centralUrl('/en/signup'))->post(centralUrl('/en/signup'), signupForm(['slug' => 'Luna', 'owner_email' => 'someone@else.example']))
+        ->assertRedirect(centralUrl('/en/signup'))
         ->assertSessionHasErrors(['slug' => signupSentence('errors.slug.'.SlugProblem::HeldBySignup->value)]);
 
     expect(Tenant::query()->count())->toBe(1)
@@ -245,24 +245,24 @@ it('refuses a slug a signup in progress holds with a sentence of its own, asking
 });
 
 it('words a held slug beside any other refusal on the form, as a stranger reads it', function () {
-    $this->post(centralUrl('/signup'), signupForm())->assertRedirect();
+    $this->post(centralUrl('/en/signup'), signupForm())->assertRedirect();
 
-    $this->from(centralUrl('/signup'))->post(centralUrl('/signup'), signupForm(['name' => '']))
+    $this->from(centralUrl('/en/signup'))->post(centralUrl('/en/signup'), signupForm(['name' => '']))
         ->assertSessionHasErrors(['slug' => signupSentence('errors.slug.'.SlugProblem::HeldBySignup->value), 'name' => signupSentence('errors.name')]);
 });
 
 it('stores the currency exactly as given', function () {
-    $this->post(centralUrl('/signup'), signupForm(['currency' => 'USD']))->assertRedirect();
+    $this->post(centralUrl('/en/signup'), signupForm(['currency' => 'USD']))->assertRedirect();
 
     expect(Tenant::query()->where('slug', 'luna')->value('currency'))->toBe('USD');
 });
 
 it('refuses the eleventh signup POST in a minute from one address with the form at 429 and the worded limit, carrying the brand, the language and the strings the limiter answered before the adapter could share', function () {
     for ($i = 0; $i < 10; $i++) {
-        $this->post(centralUrl('/signup'), signupForm(['slug' => 'luna_'.$i]))->assertRedirect();
+        $this->post(centralUrl('/en/signup'), signupForm(['slug' => 'luna_'.$i]))->assertRedirect();
     }
 
-    $this->post(centralUrl('/signup'), signupForm())
+    $this->post(centralUrl('/en/signup'), signupForm())
         ->assertStatus(429)
         ->assertInertia(fn (Assert $page) => $page->component('signup/Signup')
             ->where('refusal', signupSentence('too_many'))
@@ -273,7 +273,7 @@ it('refuses the eleventh signup POST in a minute from one address with the form 
     expect(Tenant::query()->count())->toBe(0);
 });
 
-it('reads the page\'s strings and every refusal from the route\'s language\'s file, lang/el under /el, on the adapter\'s road and on the refusal\'s, and lang/en at the root whatever the locale was before the request', function () {
+it('reads the page\'s strings and every refusal from the route\'s language\'s file, lang/el at the root, on the adapter\'s road and on the refusal\'s, and lang/en at the root whatever the locale was before the request', function () {
     signupGreekOverride([
         'form' => ['heading' => 'A heading of the other language'],
         'errors' => ['name' => 'A name refusal of the other language'],
@@ -281,7 +281,7 @@ it('reads the page\'s strings and every refusal from the route\'s language\'s fi
         'too_many' => 'A limit of the other language',
     ]);
 
-    $this->get(centralUrl('/el/signup'))
+    $this->get(centralUrl('/signup'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('signup/Signup')
             ->where('language', 'el')
@@ -289,11 +289,11 @@ it('reads the page\'s strings and every refusal from the route\'s language\'s fi
             ->where('strings.form.title', __('signup.form.title', [], 'el'))
             ->missing('strings.errors'));
 
-    $this->from(centralUrl('/el/signup'))->post(centralUrl('/el/signup'), signupForm(['name' => '']))
-        ->assertRedirect(centralUrl('/el/signup'))
+    $this->from(centralUrl('/signup'))->post(centralUrl('/signup'), signupForm(['name' => '']))
+        ->assertRedirect(centralUrl('/signup'))
         ->assertSessionHasErrors(['name' => 'A name refusal of the other language']);
 
-    $this->get(centralUrl('/el/signup/verify/'.str_repeat('ab', 32)))
+    $this->get(centralUrl('/signup/verify/'.str_repeat('ab', 32)))
         ->assertStatus(410)
         ->assertInertia(fn (Assert $page) => $page->component('signup/Signup')
             ->where('language', 'el')
@@ -303,19 +303,19 @@ it('reads the page\'s strings and every refusal from the route\'s language\'s fi
 
     app()->setLocale('el');
 
-    $this->get(centralUrl('/signup'))
+    $this->get(centralUrl('/en/signup'))
         ->assertInertia(fn (Assert $page) => $page->where('language', 'en')->where('strings.form.heading', 'Start your booking page'));
-    $this->from(centralUrl('/signup'))->post(centralUrl('/signup'), signupForm(['name' => '']))
+    $this->from(centralUrl('/en/signup'))->post(centralUrl('/en/signup'), signupForm(['name' => '']))
         ->assertSessionHasErrors(['name' => 'Enter the name of your business.']);
 
     for ($i = 0; $i < 8; $i++) {
-        $this->post(centralUrl('/el/signup'), signupForm(['slug' => 'luna-'.$i]))->assertRedirect();
+        $this->post(centralUrl('/signup'), signupForm(['slug' => 'luna-'.$i]))->assertRedirect();
     }
 
-    $this->post(centralUrl('/el/signup'), signupForm())
+    $this->post(centralUrl('/signup'), signupForm())
         ->assertStatus(429)
         ->assertInertia(fn (Assert $page) => $page->where('language', 'el')->where('refusal', 'A limit of the other language')->where('strings.form.heading', 'A heading of the other language'));
-    $this->post(centralUrl('/signup'), signupForm())
+    $this->post(centralUrl('/en/signup'), signupForm())
         ->assertStatus(429)
         ->assertInertia(fn (Assert $page) => $page->where('language', 'en')->where('refusal', signupSentence('too_many')));
 });
@@ -323,7 +323,7 @@ it('reads the page\'s strings and every refusal from the route\'s language\'s fi
 it('marks the browser that signs up with one cookie naming the slug as stored, encrypted, host-only and living the hold\'s 24 hours', function () {
     $this->freezeTime();
 
-    $response = $this->post(centralUrl('/signup'), signupForm(['slug' => 'Luna']))->assertRedirect()->assertCookie(SignupHolder::COOKIE, 'luna');
+    $response = $this->post(centralUrl('/en/signup'), signupForm(['slug' => 'Luna']))->assertRedirect()->assertCookie(SignupHolder::COOKIE, 'luna');
     $cookie = $response->getCookie(SignupHolder::COOKIE, decrypt: false);
 
     expect($cookie?->getExpiresTime())->toBe(now()->getTimestamp() + 24 * 60 * 60)
@@ -332,20 +332,20 @@ it('marks the browser that signs up with one cookie naming the slug as stored, e
         ->and($cookie?->isHttpOnly())->toBeTrue()
         ->and($cookie?->getValue())->not->toContain('luna');
 
-    $this->post(centralUrl('/signup'), signupForm(['slug' => 'sol', 'owner_email' => 'owner@sol.example']))->assertRedirect()->assertCookie(SignupHolder::COOKIE, 'sol');
+    $this->post(centralUrl('/en/signup'), signupForm(['slug' => 'sol', 'owner_email' => 'owner@sol.example']))->assertRedirect()->assertCookie(SignupHolder::COOKIE, 'sol');
 });
 
 it('waits on the pending page while the row is provisioning, naming the business to the browser holding the signup alone and re-reading the row on each partial reload', function (Closure $browser, ?string $business) {
-    $this->post(centralUrl('/signup'), signupForm());
+    $this->post(centralUrl('/en/signup'), signupForm());
     $browser($this);
 
-    $this->get(centralUrl('/signup/luna/pending'))
+    $this->get(centralUrl('/en/signup/luna/pending'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('signup/Pending')
             ->where('business', $business)
             ->where('email', $business === null ? null : 'owner@luna.example')
             ->where('verified', false)
-            ->where('resend', '/signup/luna/resend')
+            ->where('resend', '/en/signup/luna/resend')
             ->where('address', app(TenantUrls::class)->origin(Slug::of('luna')))
             ->where('status', 'provisioning'));
 
@@ -356,7 +356,7 @@ it('waits on the pending page while the row is provisioning, naming the business
         'X-Inertia-Partial-Component' => 'signup/Pending',
         'X-Inertia-Partial-Data' => 'status',
         'X-Requested-With' => 'XMLHttpRequest',
-    ])->get(centralUrl('/signup/luna/pending'));
+    ])->get(centralUrl('/en/signup/luna/pending'));
 
     $partial()->assertOk()->assertJsonPath('props.status', 'provisioning');
 
@@ -371,14 +371,14 @@ it('waits on the pending page while the row is provisioning, naming the business
 ]);
 
 it('sends a plain visit to the subdomain sign-in page once the row is active, whatever the return URL carries', function () {
-    $this->post(centralUrl('/signup'), signupForm());
+    $this->post(centralUrl('/en/signup'), signupForm());
 
-    $this->get(centralUrl('/signup/luna/pending?status=active&session_id=cs_1'))->assertOk()
+    $this->get(centralUrl('/en/signup/luna/pending?status=active&session_id=cs_1'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('signup/Pending')->where('status', 'provisioning'));
 
     DB::table('tenants')->where('slug', 'luna')->update(['status' => 'active']);
 
-    $this->get(centralUrl('/signup/luna/pending?status=provisioning'))->assertRedirect(tenantUrl('luna', '/admin/login'));
+    $this->get(centralUrl('/en/signup/luna/pending?status=provisioning'))->assertRedirect(tenantUrl('luna', '/admin/login'));
 });
 
 it('answers 404 on the pending page for a slug no signup holds', function (string $slug) {
@@ -386,11 +386,11 @@ it('answers 404 on the pending page for a slug no signup holds', function (strin
     $held->status = TenantStatus::Closing;
     $held->save();
 
-    $this->get(centralUrl('/signup/'.$slug.'/pending'))->assertNotFound();
+    $this->get(centralUrl('/en/signup/'.$slug.'/pending'))->assertNotFound();
 })->with(['nobody', 'api', 'shut', 'bad_slug']);
 
 it('declares one access check on each central route and nothing else, the signup\'s six in both languages, each with its locale and the POSTs under the one limit', function () {
-    $this->get(centralUrl('/signup'));
+    $this->get(centralUrl('/en/signup'));
 
     $names = ['signup', 'signup.store', 'signup.pending', 'signup.resend', 'signup.verify', 'signup.verify.malformed'];
     $declared = collect([...$names, ...array_map(fn (string $name): string => 'el.'.$name, $names), 'webhooks.billing'])
@@ -419,9 +419,9 @@ it('declares one access check on each central route and nothing else, the signup
     ksort($expected);
 
     expect($declared)->toBe($expected)
-        ->and(Route::getRoutes()->getByName('el.signup')?->uri())->toBe('el/signup')
+        ->and(Route::getRoutes()->getByName('el.signup')?->uri())->toBe('signup')
         ->and(Route::getRoutes()->getByName('el.signup.verify')?->wheres)->toBe(['token' => SignupVerifyController::TOKEN])
-        ->and(Route::getRoutes()->getByName('el.signup.verify.malformed')?->uri())->toBe('el/signup/verify/{malformed}');
+        ->and(Route::getRoutes()->getByName('el.signup.verify.malformed')?->uri())->toBe('signup/verify/{malformed}');
 });
 
 /*
@@ -454,8 +454,8 @@ it('refuses a POST whose terms box is {case} on the box\'s field with signup.php
     $seam = new RecordingPlatformMessages;
     app()->instance(PlatformMessenger::class, $seam);
 
-    $this->from(centralUrl('/signup'))->post(centralUrl('/signup'), $form)
-        ->assertRedirect(centralUrl('/signup'))
+    $this->from(centralUrl('/en/signup'))->post(centralUrl('/en/signup'), $form)
+        ->assertRedirect(centralUrl('/en/signup'))
         ->assertSessionHasErrors([SignupRequest::TERMS => signupSentence('errors.terms')]);
 
     expect(Tenant::query()->count())->toBe(0)
@@ -472,20 +472,20 @@ it('refuses a POST whose terms box is {case} on the box\'s field with signup.php
 ]);
 
 it('words the box\'s refusal beside any other refusal on the form', function () {
-    $this->from(centralUrl('/signup'))->post(centralUrl('/signup'), signupForm(['name' => '', SignupRequest::TERMS => '']))
+    $this->from(centralUrl('/en/signup'))->post(centralUrl('/en/signup'), signupForm(['name' => '', SignupRequest::TERMS => '']))
         ->assertSessionHasErrors(['name' => signupSentence('errors.name'), SignupRequest::TERMS => signupSentence('errors.terms')]);
 });
 
 it('takes the box ticked as {value}, one of the accepted rule\'s set', function (string $value) {
-    $this->post(centralUrl('/signup'), signupForm([SignupRequest::TERMS => $value]))
+    $this->post(centralUrl('/en/signup'), signupForm([SignupRequest::TERMS => $value]))
         ->assertSessionDoesntHaveErrors()
-        ->assertRedirect(centralUrl('/signup/luna/pending'));
+        ->assertRedirect(centralUrl('/en/signup/luna/pending'));
 })->with(['1', 'on', 'yes', 'true']);
 
 it('writes the acceptance on the reserved row: the instant the clock\'s, as the row\'s created_at, and the version the day the terms file names', function () {
     app()->instance(Clock::class, FixedClock::at('2026-11-10 09:00:00'));
 
-    $this->post(centralUrl('/signup'), signupForm())->assertRedirect(centralUrl('/signup/luna/pending'));
+    $this->post(centralUrl('/en/signup'), signupForm())->assertRedirect(centralUrl('/en/signup/luna/pending'));
 
     expect(termsColumns('luna'))->toBe(['terms_accepted_at' => '2026-11-10 09:00:00', 'terms_version' => app(TermsVersion::class)->day()])
         ->and(DB::scalar('select terms_accepted_at = created_at from tenants where slug = ?', ['luna']))->toBeTrue();
@@ -497,20 +497,20 @@ it('hands the form the two legal pages\' addresses in its language, on the form,
         'privacy' => app(SitePages::class)->url(SitePages::PRIVACY, $language),
     ];
 
-    expect($legal(SiteLanguage::English))->toBe(['terms' => centralUrl('/terms'), 'privacy' => centralUrl('/privacy')])
-        ->and($legal(SiteLanguage::Greek))->toBe(['terms' => centralUrl('/el/terms'), 'privacy' => centralUrl('/el/privacy')]);
+    expect($legal(SiteLanguage::English))->toBe(['terms' => centralUrl('/en/terms'), 'privacy' => centralUrl('/en/privacy')])
+        ->and($legal(SiteLanguage::Greek))->toBe(['terms' => centralUrl('/terms'), 'privacy' => centralUrl('/privacy')]);
 
-    $this->get(centralUrl('/signup'))->assertInertia(fn (Assert $page) => $page->where('legal', $legal(SiteLanguage::English)));
-    $this->get(centralUrl('/el/signup'))->assertInertia(fn (Assert $page) => $page->where('legal', $legal(SiteLanguage::Greek)));
-    $this->get(centralUrl('/el/signup/verify/'.str_repeat('ab', 32)))
+    $this->get(centralUrl('/en/signup'))->assertInertia(fn (Assert $page) => $page->where('legal', $legal(SiteLanguage::English)));
+    $this->get(centralUrl('/signup'))->assertInertia(fn (Assert $page) => $page->where('legal', $legal(SiteLanguage::Greek)));
+    $this->get(centralUrl('/signup/verify/'.str_repeat('ab', 32)))
         ->assertStatus(410)
         ->assertInertia(fn (Assert $page) => $page->where('legal', $legal(SiteLanguage::Greek)));
 
     for ($i = 0; $i < 10; $i++) {
-        $this->post(centralUrl('/signup'), signupForm(['slug' => 'luna_'.$i]))->assertRedirect();
+        $this->post(centralUrl('/en/signup'), signupForm(['slug' => 'luna_'.$i]))->assertRedirect();
     }
 
-    $this->post(centralUrl('/signup'), signupForm())
+    $this->post(centralUrl('/en/signup'), signupForm())
         ->assertStatus(429)
         ->assertInertia(fn (Assert $page) => $page->where('legal', $legal(SiteLanguage::English)));
 });

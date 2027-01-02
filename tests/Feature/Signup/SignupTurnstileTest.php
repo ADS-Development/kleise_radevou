@@ -62,10 +62,10 @@ it('hands the signup form the site key and the script with both keys set, on the
     turnstileOn();
     $widget = ['siteKey' => SIGNUP_TURNSTILE_SITE, 'script' => SIGNUP_TURNSTILE_SCRIPT];
 
-    $this->get(centralUrl('/signup'))
+    $this->get(centralUrl('/en/signup'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('signup/Signup')->where('turnstile', $widget));
-    $this->get(centralUrl('/signup/verify/'.str_repeat('a', 64)))
+    $this->get(centralUrl('/en/signup/verify/'.str_repeat('a', 64)))
         ->assertStatus(410)
         ->assertInertia(fn (Assert $page) => $page->component('signup/Signup')->where('turnstile', $widget));
 });
@@ -74,11 +74,11 @@ it('names the widget on no other page, central or tenant, with both keys set', f
     turnstileOn();
     turnstileMessages();
     provisionTenant('pier');
-    $this->post(centralUrl('/signup'), signupForm([TurnstileGate::FIELD => 'XXXX.DUMMY.TOKEN']))->assertRedirect(centralUrl('/signup/luna/pending'));
+    $this->post(centralUrl('/en/signup'), signupForm([TurnstileGate::FIELD => 'XXXX.DUMMY.TOKEN']))->assertRedirect(centralUrl('/en/signup/luna/pending'));
     $owner = User::query()->where('email', 'owner@example.com')->firstOrFail();
 
     $pages = [
-        'the pending page' => $this->get(centralUrl('/signup/luna/pending')),
+        'the pending page' => $this->get(centralUrl('/en/signup/luna/pending')),
         'the hosted booking page' => $this->get(tenantUrl('pier', '/')),
         'the admin sign-in page' => $this->get(tenantUrl('pier', '/admin/login')),
         'the admin calendar' => $this->actingAs($owner)->get(tenantUrl('pier', '/admin')),
@@ -95,8 +95,8 @@ it('renders no widget and asks nothing while {case}, the signup reserving as bef
     $check = turnstileOn(false, $site, $secret);
     $seam = turnstileMessages();
 
-    $this->get(centralUrl('/signup'))->assertInertia(fn (Assert $page) => $page->where('turnstile', null));
-    $this->post(centralUrl('/signup'), signupForm())->assertRedirect(centralUrl('/signup/luna/pending'));
+    $this->get(centralUrl('/en/signup'))->assertInertia(fn (Assert $page) => $page->where('turnstile', null));
+    $this->post(centralUrl('/en/signup'), signupForm())->assertRedirect(centralUrl('/en/signup/luna/pending'));
 
     expect($check->asked)->toBe([])
         ->and(Tenant::query()->where('slug', 'luna')->value('status'))->toBe(TenantStatus::Provisioning)
@@ -112,8 +112,8 @@ it('reserves the row as the verified signup does when the check passes the token
     $check = turnstileOn();
     $seam = turnstileMessages();
 
-    $this->post(centralUrl('/signup'), signupForm([TurnstileGate::FIELD => 'XXXX.DUMMY.TOKEN']))
-        ->assertRedirect(centralUrl('/signup/luna/pending'))
+    $this->post(centralUrl('/en/signup'), signupForm([TurnstileGate::FIELD => 'XXXX.DUMMY.TOKEN']))
+        ->assertRedirect(centralUrl('/en/signup/luna/pending'))
         ->assertSessionHasNoErrors();
 
     expect($check->asked)->toBe([['token' => 'XXXX.DUMMY.TOKEN', 'remoteAddress' => '127.0.0.1']])
@@ -126,8 +126,8 @@ it('refuses the form with the one sentence on the token\'s field for {case}, wri
     $check = turnstileOn(false);
     $seam = turnstileMessages();
 
-    $this->from(centralUrl('/signup'))->post(centralUrl('/signup'), signupForm($token === null ? [] : [TurnstileGate::FIELD => $token]))
-        ->assertRedirect(centralUrl('/signup'))
+    $this->from(centralUrl('/en/signup'))->post(centralUrl('/en/signup'), signupForm($token === null ? [] : [TurnstileGate::FIELD => $token]))
+        ->assertRedirect(centralUrl('/en/signup'))
         ->assertSessionHasErrors([TurnstileGate::FIELD => signupSentence('errors.check')])
         ->assertSessionHasInput('slug', 'luna');
 
@@ -146,8 +146,8 @@ it('refuses the form with the one sentence on the token\'s field for {case}, wri
 it('asks nothing while another field is refused, the token\'s field unmarked', function () {
     $check = turnstileOn(false);
 
-    $this->from(centralUrl('/signup'))->post(centralUrl('/signup'), signupForm(['name' => '', TurnstileGate::FIELD => 'XXXX.DUMMY.TOKEN']))
-        ->assertRedirect(centralUrl('/signup'))
+    $this->from(centralUrl('/en/signup'))->post(centralUrl('/en/signup'), signupForm(['name' => '', TurnstileGate::FIELD => 'XXXX.DUMMY.TOKEN']))
+        ->assertRedirect(centralUrl('/en/signup'))
         ->assertSessionHasErrors(['name' => signupSentence('errors.name')])
         ->assertSessionDoesntHaveErrors([TurnstileGate::FIELD]);
 
@@ -157,8 +157,8 @@ it('asks nothing while another field is refused, the token\'s field unmarked', f
 it('asks nothing while the terms box is unticked, every other field passing, the box among the fields the check waits on', function () {
     $check = turnstileOn(false);
 
-    $this->from(centralUrl('/signup'))->post(centralUrl('/signup'), signupForm([SignupRequest::TERMS => '', TurnstileGate::FIELD => 'XXXX.DUMMY.TOKEN']))
-        ->assertRedirect(centralUrl('/signup'))
+    $this->from(centralUrl('/en/signup'))->post(centralUrl('/en/signup'), signupForm([SignupRequest::TERMS => '', TurnstileGate::FIELD => 'XXXX.DUMMY.TOKEN']))
+        ->assertRedirect(centralUrl('/en/signup'))
         ->assertSessionHasErrors([SignupRequest::TERMS => signupSentence('errors.terms')])
         ->assertSessionDoesntHaveErrors([TurnstileGate::FIELD]);
 
@@ -169,11 +169,11 @@ it('counts a refused check under the signup limiter, the eleventh POST in a minu
     $check = turnstileOn(false);
 
     for ($i = 0; $i < 10; $i++) {
-        $this->post(centralUrl('/signup'), signupForm([TurnstileGate::FIELD => 'XXXX.DUMMY.TOKEN']))
+        $this->post(centralUrl('/en/signup'), signupForm([TurnstileGate::FIELD => 'XXXX.DUMMY.TOKEN']))
             ->assertSessionHasErrors([TurnstileGate::FIELD => signupSentence('errors.check')]);
     }
 
-    $this->post(centralUrl('/signup'), signupForm([TurnstileGate::FIELD => 'XXXX.DUMMY.TOKEN']))
+    $this->post(centralUrl('/en/signup'), signupForm([TurnstileGate::FIELD => 'XXXX.DUMMY.TOKEN']))
         ->assertStatus(429)
         ->assertInertia(fn (Assert $page) => $page->component('signup/Signup')->where('refusal', signupSentence('too_many'))->where('turnstile', ['siteKey' => SIGNUP_TURNSTILE_SITE, 'script' => SIGNUP_TURNSTILE_SCRIPT]));
 
@@ -184,11 +184,11 @@ it('counts a refused check under the signup limiter, the eleventh POST in a minu
 it('runs the resend behind the limiter alone, asking the check nothing', function () {
     $check = turnstileOn();
     $seam = turnstileMessages();
-    $this->post(centralUrl('/signup'), signupForm([TurnstileGate::FIELD => 'XXXX.DUMMY.TOKEN']))->assertRedirect(centralUrl('/signup/luna/pending'));
+    $this->post(centralUrl('/en/signup'), signupForm([TurnstileGate::FIELD => 'XXXX.DUMMY.TOKEN']))->assertRedirect(centralUrl('/en/signup/luna/pending'));
     $check->passing = false;
 
-    $this->post(centralUrl('/signup/luna/resend'))
-        ->assertRedirect(centralUrl('/signup/luna/pending'))
+    $this->post(centralUrl('/en/signup/luna/resend'))
+        ->assertRedirect(centralUrl('/en/signup/luna/pending'))
         ->assertSessionHas('flash', ['kind' => 'success', 'message' => signupSentence('resent')]);
 
     expect($check->asked)->toHaveCount(1)
