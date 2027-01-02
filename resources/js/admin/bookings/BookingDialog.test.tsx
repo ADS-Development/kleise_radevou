@@ -298,7 +298,7 @@ describe('the booking dialog', () => {
 
     it('says in words that a message never reached the customer and which one, and a key it does not know as it came', () => {
         const lost = (key: string): TrailEntry => ({ action: 'message_lost', actor: 'job:send-again', kind: 'job', name: null, at: '2026-10-02T08:00:00+00:00', facts: { message_key: key } });
-        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', booking: BOOKING, note: null, trail: [lost('reminder'), lost('a-new-one')], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
+        show(<BookingDialog state={{ kind: 'detail', detail: { state: 'found', blocked_phone: false, booking: BOOKING, note: null, trail: [lost('reminder'), lost('a-new-one')], actions: [] } }} staffShown clock={CLOCK} onClose={() => {}} />);
 
         const entries = [...document.body.querySelectorAll('.admin-booking-trail__entry')].map((entry) => entry.textContent);
         expect(entries[0]).toContain(words.text('trail.actions.message_lost'));
