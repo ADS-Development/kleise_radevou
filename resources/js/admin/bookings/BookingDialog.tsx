@@ -74,6 +74,7 @@ const ACTIONS: Readonly<Record<string, BookingsKey>> = {
     rescheduled: 'trail.actions.rescheduled',
     customer_erased: 'trail.actions.customer_erased',
     customer_exported: 'trail.actions.customer_exported',
+    message_lost: 'trail.actions.message_lost',
 };
 
 const FACTS: Readonly<Record<string, BookingsKey>> = {
@@ -88,6 +89,7 @@ const FACTS: Readonly<Record<string, BookingsKey>> = {
     overridden: 'trail.facts.overridden',
     customer_told: 'trail.facts.customer_told',
     paid_minor: 'trail.facts.paid',
+    message_key: 'trail.facts.message_key',
 };
 
 /**
@@ -140,6 +142,19 @@ const HOLD_CLASSES: Readonly<Record<string, BookingsKey>> = {
     checkout: 'trail.holds.checkout',
     approval: 'trail.holds.approval',
     payment: 'trail.holds.payment',
+};
+
+/** The messages a customer is sent about a booking, by their keys. */
+const MESSAGES: Readonly<Record<string, BookingsKey>> = {
+    acknowledged: 'trail.messages.acknowledged',
+    confirmed: 'trail.messages.confirmed',
+    approved: 'trail.messages.approved',
+    rejected: 'trail.messages.rejected',
+    cancelled: 'trail.messages.cancelled',
+    moved: 'trail.messages.moved',
+    reminder: 'trail.messages.reminder',
+    request_expired: 'trail.messages.request_expired',
+    thank_you: 'trail.messages.thank_you',
 };
 
 const STATUS_FACTS = new Set(['status_from', 'status_to']);
@@ -214,8 +229,8 @@ function moveFactOf(fact: string, value: unknown, words: BookingsWords): string 
 }
 
 /**
- * A trail fact as what it carries: a status in its chip's words, a hold class in words or verbatim
- * when unknown, an instant on the tenant's clock, a business move's own facts in words, and
+ * A trail fact as what it carries: a status in its chip's words, a hold class or a lost message's
+ * key in words or verbatim when unknown, an instant on the tenant's clock, a business move's own facts in words, and
  * anything else as it came, a string unquoted.
  */
 function factOf(fact: string, value: unknown, clock: TenantClock, shell: ShellWords, words: BookingsWords): string | string[] {
@@ -235,6 +250,10 @@ function factOf(fact: string, value: unknown, clock: TenantClock, shell: ShellWo
 
     if (fact === 'hold_class') {
         return wordOf(HOLD_CLASSES, value, words);
+    }
+
+    if (fact === 'message_key') {
+        return wordOf(MESSAGES, value, words);
     }
 
     return INSTANT_FACTS.has(fact) ? formatInstant(value, clock) : value;
