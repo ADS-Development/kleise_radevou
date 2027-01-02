@@ -41,7 +41,7 @@ use UnexpectedValueException;
  * their messages with them by their cascade, after the users, since a user's reply on a ticket
  * holds the user's row and then takes the ticket's, and the drop takes the two in that same order,
  * so the reply and the drop never each hold the row the other waits for; the tenant's payment
- * routes and support sessions deleted by tenant_id; the billing notifications naming the tenant's
+ * routes and support sessions deleted by tenant_id, and its tax details before them all; the billing notifications naming the tenant's
  * provider customers deleted, the customer read from the subscriptions row and its own domain's
  * from own_domain_subscriptions, and found in each payload
  * where the bound billing provider's own shape carries it (BillingProvider::customerPath()), a
@@ -125,6 +125,8 @@ final readonly class TenantDrop
             }
 
             ExclusiveStep::run($db, fn (): bool => $db->statement(sprintf('drop schema if exists "%s" cascade', $schema)));
+
+            $db->delete('delete from business_details where tenant_id = ?', [$tenantId]);
 
             $dropped = new DroppedTenant(
                 tenantId: $tenantId,

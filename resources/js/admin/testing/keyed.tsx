@@ -12,7 +12,7 @@ import type { BillingWords, EmailsWords, PaymentsWords, SettingsWords } from '@/
 import type { ShiftWords } from '@/shifts/words';
 import type { SetupStrings, SetupWords } from '@/setup/words';
 import { StaffProvider, type StaffWords } from '@/staff/words';
-import type { BillingStrings, BookingsStrings, CalendarStrings, CustomersStrings, EmailsStrings, HomeStrings, PageStrings, PaymentsStrings, ReportsStrings, ServicesStrings, SettingsStrings, ShellStrings, ShiftsStrings, StaffStrings, TeamStrings, WizardStrings } from '@/types';
+import type { BillingStrings, BookingsStrings, BusinessStrings, CalendarStrings, CustomersStrings, EmailsStrings, HomeStrings, PageStrings, PaymentsStrings, ReportsStrings, ServicesStrings, SettingsStrings, ShellStrings, ShiftsStrings, StaffStrings, TeamStrings, WizardStrings } from '@/types';
 
 /*
  * The keyed tables the admin's component tests render with: a section of lang/en/admin as the
@@ -81,6 +81,14 @@ export const KEYED_PAGE: PageStrings = keyedTable<PageStrings>(ADMIN_LINES_EN.pa
 /** The keyed page section's words, which a test reads its expectations through: page.text(KEY). */
 export function keyedPage(language: Language = 'en'): Strings<KeysOf<PageStrings>> {
     return stringsOf<PageStrings>(KEYED_PAGE, language);
+}
+
+/** The Business details screen's section, keyed. */
+export const KEYED_BUSINESS: BusinessStrings = keyedTable<BusinessStrings>(ADMIN_LINES_EN.business);
+
+/** The keyed business section's words, which a test reads its expectations through: business.text(KEY). */
+export function keyedBusiness(language: Language = 'en'): Strings<KeysOf<BusinessStrings>> {
+    return stringsOf<BusinessStrings>(KEYED_BUSINESS, language);
 }
 
 /** The Calendar's section, keyed. */

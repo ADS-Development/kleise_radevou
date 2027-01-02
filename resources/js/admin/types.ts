@@ -203,6 +203,7 @@ type HomeChange = { by: string; same: string; from_zero: string };
 export type HomeStrings = {
     page_title: string;
     title: string;
+    tax_id: { text: string; link: string };
     range: { label: string; today: string; yesterday: string; week: string; month: string; line: { today: string; yesterday: string; week: string; month: string }; error: string };
     tiles: { bookings: string; revenue: string; occupancy: string; new_customers: string; cancelled: string; no_shows: string; filled: string; duration: string; no_hours: string; returning: string };
     change: { day: HomeChange; week: HomeChange; month: HomeChange };
@@ -1358,6 +1359,8 @@ export type SettingsStrings = {
         emails: string;
     };
     general: {
+        business: string;
+        business_help: string;
         currency: string;
         currency_help: string;
         language: string;
@@ -1821,6 +1824,19 @@ export type TeamStrings = {
 };
 
 /**
+ * The Business details screen's section, lang/en/admin/business.php, every key and nothing else.
+ */
+export type BusinessStrings = {
+    page: { title: string; back: string; lead: string };
+    details: { title: string; tax_id: string; tax_id_help: string; legal_name: string; tax_office: string; activity: string; address_line: string; postal_code: string; city: string; invoice_email: string; invoice_email_help: string };
+    state: { waiting: string; found: string; not_found: string; inactive: string };
+    news: { title: string; label: string };
+    save: { save: string; saving: string; wait: string; error: string };
+    validation: { tax_id: string; long: string; invoice_email: string; news: string };
+    flashes: { saved: string; news_on: string; news_off: string };
+};
+
+/**
  * The Page look screen's section, lang/en/admin/page.php: the title, the layouts, the parts, each
  * text's fields, the save, and the server's refusals and flash. Every key the file holds is typed
  * here and nothing else, which the page's test holds to the file.
@@ -1913,6 +1929,9 @@ export type SignupStrings = {
         slug_example: string;
         slug_final: string;
         name: string;
+        tax_id: string;
+        tax_id_help: string;
+        tax_id_check: string;
         category: string;
         category_placeholder: string;
         timezone: string;
@@ -1926,6 +1945,7 @@ export type SignupStrings = {
          * The terms box's sentence, its link texts between <terms> and <privacy>.
          */
         terms: string;
+        marketing: string;
         check: string;
         submit: string;
         submitting: string;

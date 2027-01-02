@@ -22,6 +22,7 @@ use App\Application\Payment\PlatformConfiguration;
 use App\Application\Payment\PlatformMode;
 use App\Application\Payment\ProviderRegistry;
 use App\Application\Payment\RegistrationRefused;
+use App\Application\Registry\BusinessRegistry;
 use App\Application\Turnstile\TurnstileCheck;
 use App\Billing\BillingNotConfigured;
 use App\Billing\BillingProvider;
@@ -54,6 +55,7 @@ use App\Infrastructure\Map\GoogleGeocoder;
 use App\Infrastructure\Map\GoogleStaticMap;
 use App\Infrastructure\Notification\DemoDroppedPlatformMessages;
 use App\Infrastructure\Payment\TellTheProvider;
+use App\Infrastructure\Registry\AadeRegistry;
 use App\Infrastructure\Storage\ImageKind;
 use App\Infrastructure\Storage\ImageLookup;
 use App\Infrastructure\SystemClock;
@@ -231,6 +233,11 @@ class AppServiceProvider extends ServiceProvider
         // The signup form's anti-spam check: Cloudflare Turnstile over the framework's client,
         // resolved per use so a test that binds its own check is read.
         $this->app->bind(TurnstileCheck::class, HttpTurnstileCheck::class);
+
+        // The business registry asked about a signup's tax number: AADE's service over the
+        // framework's client, off while the server holds no codes for it, resolved per use so a
+        // test that binds its own is read.
+        $this->app->bind(BusinessRegistry::class, AadeRegistry::class);
 
         // The business page's map: Google's Geocoding and Static Maps APIs over the framework's
         // client, resolved per use so a test that binds its own is read.

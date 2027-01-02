@@ -212,18 +212,19 @@ it('hands the console\'s rail, Audit lit on the Audit screen and dark elsewhere,
     $pat = addOperator();
     $tenants = ['key' => 'tenants', 'label' => 'Tenants', 'url' => '/', 'group' => 'Platform', 'pending' => null];
     $payments = ['key' => 'payments', 'label' => 'Payments', 'url' => '/payments', 'group' => 'Platform', 'pending' => null];
+    $businesses = ['key' => 'businesses', 'label' => 'Businesses', 'url' => '/businesses', 'group' => 'Platform', 'pending' => null];
     $messages = ['key' => 'messages', 'label' => 'Messages', 'url' => '/messages', 'group' => 'Platform', 'pending' => null];
     $tickets = ['key' => 'tickets', 'label' => 'Tickets', 'url' => '/tickets', 'group' => 'Platform', 'pending' => null];
     $audit = ['key' => 'audit', 'label' => 'Audit', 'url' => '/audit', 'group' => 'Platform', 'pending' => null];
 
-    auditScreen($this, $pat)->assertInertia(fn (Assert $page) => $page->where('nav', [[...$tenants, 'current' => false], [...$payments, 'current' => false], [...$messages, 'current' => false], [...$tickets, 'current' => false], [...$audit, 'current' => true]]));
+    auditScreen($this, $pat)->assertInertia(fn (Assert $page) => $page->where('nav', [[...$tenants, 'current' => false], [...$payments, 'current' => false], [...$businesses, 'current' => false], [...$messages, 'current' => false], [...$tickets, 'current' => false], [...$audit, 'current' => true]]));
 
     $this->actingAs($pat, ConsoleSession::GUARD)->withSession(freshConsoleSession())->get(consoleUrl('/'))
-        ->assertInertia(fn (Assert $page) => $page->component('console/Tenants')->where('nav', [[...$tenants, 'current' => true], [...$payments, 'current' => false], [...$messages, 'current' => false], [...$tickets, 'current' => false], [...$audit, 'current' => false]]));
+        ->assertInertia(fn (Assert $page) => $page->component('console/Tenants')->where('nav', [[...$tenants, 'current' => true], [...$payments, 'current' => false], [...$businesses, 'current' => false], [...$messages, 'current' => false], [...$tickets, 'current' => false], [...$audit, 'current' => false]]));
 
     $this->actingAs($pat, ConsoleSession::GUARD)->withSession(freshConsoleSession())->get(consoleUrl('/audit/nothing'))
         ->assertNotFound()
-        ->assertInertia(fn (Assert $page) => $page->component('console/NotFound')->where('nav', [[...$tenants, 'current' => false], [...$payments, 'current' => false], [...$messages, 'current' => false], [...$tickets, 'current' => false], [...$audit, 'current' => false]]));
+        ->assertInertia(fn (Assert $page) => $page->component('console/NotFound')->where('nav', [[...$tenants, 'current' => false], [...$payments, 'current' => false], [...$businesses, 'current' => false], [...$messages, 'current' => false], [...$tickets, 'current' => false], [...$audit, 'current' => false]]));
 });
 
 it('sends a visitor with no operator session from the Audit screen to the door', function () {

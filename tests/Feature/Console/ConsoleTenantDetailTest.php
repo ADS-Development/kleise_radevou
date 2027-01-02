@@ -454,6 +454,7 @@ it('lights Tenants on the rail on a tenant\'s detail', function () {
     detailScreen($this, addOperator(), 'luna')->assertInertia(fn (Assert $page) => $page->where('nav', [
         ['key' => 'tenants', 'label' => 'Tenants', 'url' => '/', 'group' => 'Platform', 'pending' => null, 'current' => true],
         ['key' => 'payments', 'label' => 'Payments', 'url' => '/payments', 'group' => 'Platform', 'pending' => null, 'current' => false],
+        ['key' => 'businesses', 'label' => 'Businesses', 'url' => '/businesses', 'group' => 'Platform', 'pending' => null, 'current' => false],
         ['key' => 'messages', 'label' => 'Messages', 'url' => '/messages', 'group' => 'Platform', 'pending' => null, 'current' => false],
         ['key' => 'tickets', 'label' => 'Tickets', 'url' => '/tickets', 'group' => 'Platform', 'pending' => null, 'current' => false],
         ['key' => 'audit', 'label' => 'Audit', 'url' => '/audit', 'group' => 'Platform', 'pending' => null, 'current' => false],

@@ -69,6 +69,9 @@ const strings: SignupStrings = {
         slug_example: 'your-name',
         slug_final: 'It cannot change',
         name: 'Business name',
+        tax_id: 'Tax number',
+        tax_id_help: 'Nine digits.',
+        tax_id_check: 'The registry is asked.',
         category: 'Kind of business',
         category_placeholder: 'Choose a kind of business',
         timezone: 'Timezone',
@@ -79,6 +82,7 @@ const strings: SignupStrings = {
         owner_email: 'Your email',
         password: 'Password',
         terms: 'terms-sentence <terms>terms-text</terms> then <privacy>privacy-text</privacy>',
+        marketing: 'news-sentence',
         check: 'Anti-spam check',
         submit: 'Sign up',
         submitting: 'Signing up...',
@@ -117,7 +121,7 @@ const categories = [
 ];
 const HELD = 'That subdomain name is held by a signup in progress. It frees within a day if that signup is not verified.';
 const LONG = 'Choose a shorter password: at most 72 characters, fewer if it uses letters outside the Latin alphabet.';
-const data: SignupData = { slug: 'Luna', name: '', category: '', timezone: 'Europe/Athens', currency: 'EUR', owner_name: '', owner_email: '', password: '', terms: '', turnstile_token: '' };
+const data: SignupData = { slug: 'Luna', name: '', tax_id: '', category: '', timezone: 'Europe/Athens', currency: 'EUR', owner_name: '', owner_email: '', password: '', terms: '', marketing: '', turnstile_token: '' };
 const LEGAL: SignupLegal = { terms: 'https://kleiseradevou.gr/terms', privacy: 'https://kleiseradevou.gr/privacy' };
 const widget = { siteKey: '0x4AAAAAAASignupSiteKey', script: 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit' };
 const scripts = () => [...document.head.querySelectorAll('script')].filter((tag) => tag.getAttribute('src') === widget.script);
@@ -133,6 +137,7 @@ function render(
         data?: SignupData;
         strings?: SignupStrings;
         errors?: SignupErrors;
+        taxCheck?: boolean;
         legal?: SignupLegal;
         refusal?: string;
         processing?: boolean;
@@ -150,6 +155,7 @@ function render(
                 categories={categories}
                 timezones={['Europe/Athens', 'UTC']}
                 centralHost="kleiseradevou.gr"
+                taxCheck={over.taxCheck ?? false}
                 legal={over.legal ?? LEGAL}
                 refusal={over.refusal ?? null}
                 turnstile={over.turnstile ?? null}
@@ -192,7 +198,7 @@ describe('SignupForm', () => {
         const labels = [...host.querySelectorAll('label')].map((label) => label.textContent);
         const options = [...host.querySelectorAll<HTMLOptionElement>('option')].map((option) => option.textContent);
 
-        expect(labels).toEqual(['[form.slug]', '[form.name]', '[form.category]', '[form.timezone]', '[form.currency]', '[form.owner_name]', '[form.owner_email]', '[form.password]', '[form.terms terms-link privacy-link]']);
+        expect(labels).toEqual(['[form.slug]', '[form.name]', '[form.tax_id]', '[form.category]', '[form.timezone]', '[form.currency]', '[form.owner_name]', '[form.owner_email]', '[form.password]', '[form.terms terms-link privacy-link]', '[form.marketing]']);
         expect(options).toContain('[form.category_placeholder]');
         expect(options).toContain('[form.timezone_placeholder]');
         expect(text).toContain('[form.slug_example].kleiseradevou.gr');
@@ -265,7 +271,7 @@ describe('SignupForm', () => {
         function Typed() {
             const [typed, setTyped] = useState(data);
 
-            return <SignupForm data={typed} strings={strings} categories={categories} timezones={[]} centralHost="kleiseradevou.gr" legal={LEGAL} refusal={null}
+            return <SignupForm data={typed} strings={strings} categories={categories} timezones={[]} centralHost="kleiseradevou.gr" taxCheck={false} legal={LEGAL} refusal={null}
                     turnstile={null}
                     attempt={0}
                     errors={{}}
@@ -531,7 +537,7 @@ describe('the signup page', () => {
         const api = { render: vi.fn((_box: HTMLElement, _options: Options) => `widget-${api.render.mock.calls.length}`), remove: vi.fn() };
         window.turnstile = api;
         await act(async () =>
-            root.render(<Signup categories={categories} timezones={['Europe/Athens', 'UTC']} centralHost="kleiseradevou.gr" action="/signup" legal={LEGAL} refusal={null} turnstile={widget} />),
+            root.render(<Signup categories={categories} timezones={['Europe/Athens', 'UTC']} centralHost="kleiseradevou.gr" taxCheck={false} action="/signup" legal={LEGAL} refusal={null} turnstile={widget} />),
         );
         act(() => api.render.mock.calls[0]?.[1].callback('XXXX.FIRST.TOKEN'));
         act(() => host.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
@@ -559,7 +565,7 @@ describe('the signup page', () => {
 
     it('starts with the terms box unticked and holds the ticked value once it is ticked', async () => {
         await act(async () =>
-            root.render(<Signup categories={categories} timezones={['Europe/Athens', 'UTC']} centralHost="kleiseradevou.gr" action="/signup" legal={LEGAL} refusal={null} turnstile={null} />),
+            root.render(<Signup categories={categories} timezones={['Europe/Athens', 'UTC']} centralHost="kleiseradevou.gr" taxCheck={false} action="/signup" legal={LEGAL} refusal={null} turnstile={null} />),
         );
 
         expect(inertia.data.terms).toBe('');

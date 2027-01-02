@@ -123,6 +123,7 @@ function propsWith(overrides: Record<string, unknown> = {}): Record<string, unkn
         activity: [],
         to_mark: { count: 0, thank_you: true, days: [] },
         members: 3,
+        tax_id_missing: false,
         detail: null,
         ...overrides,
     };

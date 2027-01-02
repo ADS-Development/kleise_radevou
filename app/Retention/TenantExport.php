@@ -10,6 +10,7 @@ use App\Domain\Audit\AuditKey;
 use App\Infrastructure\Db\RowShape;
 use App\Infrastructure\Db\SqlText;
 use App\Infrastructure\Storage\TenantImages;
+use App\Tenancy\BusinessDetails;
 use App\Tenancy\Tenant;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -20,7 +21,7 @@ use Illuminate\Database\DatabaseManager;
  * The tenant's export of everything it holds: the archive a business takes away when it leaves,
  * or keeps.
  *
- * One statement reads every file, so the archive is one snapshot of the tables as they stand, and
+ * One statement reads every table file, so the archive is one snapshot of the tables as they stand, and
  * nothing is written: the tenant export leaves no trail row. The archive is one JSON file per
  * tenant table: settings, payment_connections, services, staff, service_staff, shift_patterns,
  * shift_overrides (a pattern's and an override's windows as stored), blackouts, staff_days,
@@ -29,7 +30,8 @@ use Illuminate\Database\DatabaseManager;
  * booking_items and booking_meta are its own, customer_profiles and customer_notes (the profile
  * and the staff's notes the business keeps on an address, a note's author named as the trail's
  * actor is), and audit_log; beside them export.json, naming the business, its zone and currency
- * (the central row's, which the General section edits), the instant of the export, the images
+ * (the central row's, which the General section edits), its tax details as the Business details
+ * screen holds them (central too, and null where it gave none), the instant of the export, the images
  * taken and any a row names that the disk no longer holds; and the uploaded images under their
  * stored paths, the logo, the cover, the gallery, the map and the staff photos, each file once
  * however many rows name it.
@@ -136,6 +138,7 @@ final readonly class TenantExport
             'business' => $tenant->name,
             'timezone' => $zone->getName(),
             'currency' => $tenant->currency,
+            'business_details' => self::businessDetails($tenant),
             'exported_at' => $now->format(self::INSTANT),
             'images' => array_keys($images['found']),
             'missing_images' => $images['missing'],
@@ -146,6 +149,24 @@ final readonly class TenantExport
         }
 
         return ['file' => sprintf('%s-%s.zip', $tenant->slug, $now->format('Y-m-d')), 'at' => $now, 'entries' => [...$entries, ...$images['found']]];
+    }
+
+    /** @return array<string, string|null>|null */
+    private static function businessDetails(Tenant $tenant): ?array
+    {
+        $details = BusinessDetails::of($tenant);
+
+        return $details === null ? null : [
+            'tax_id' => $details->shownTaxId(),
+            'legal_name' => $details->legalName,
+            'tax_office' => $details->taxOffice,
+            'activity' => $details->activity,
+            'address_line' => $details->addressLine,
+            'postal_code' => $details->postalCode,
+            'city' => $details->city,
+            'invoice_email' => $details->invoiceEmail,
+            'checked_at' => $details->checkedAt?->setTimezone($tenant->zone())->format(self::INSTANT),
+        ];
     }
 
     /**

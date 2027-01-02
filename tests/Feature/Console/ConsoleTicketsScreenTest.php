@@ -30,7 +30,7 @@ pest()->use(RefreshDatabase::class);
  * replies as the operator, leaving the status alone; /close and /reopen move it. Each act records
  * its audit row with the ticket's id and the business, nothing of a message, and stands or falls
  * with that row. An id is digits alone, and anything else is the console's 404. The rail reads
- * Tenants, Messages, Tickets, Audit, the count of tickets awaiting a reply on Tickets.
+ * Tenants, Businesses, Messages, Tickets, Audit, the count of tickets awaiting a reply on Tickets.
  */
 
 beforeEach(function () {
@@ -444,6 +444,7 @@ it('hands the rail with Tickets between Messages and Audit, lit on the list and 
     $rail = fn (bool $lit): array => [
         ['key' => 'tenants', 'label' => 'Tenants', 'url' => '/', 'group' => 'Platform', 'pending' => null, 'current' => false],
         ['key' => 'payments', 'label' => 'Payments', 'url' => '/payments', 'group' => 'Platform', 'pending' => null, 'current' => false],
+        ['key' => 'businesses', 'label' => 'Businesses', 'url' => '/businesses', 'group' => 'Platform', 'pending' => null, 'current' => false],
         ['key' => 'messages', 'label' => 'Messages', 'url' => '/messages', 'group' => 'Platform', 'pending' => null, 'current' => false],
         ['key' => 'tickets', 'label' => 'Tickets', 'url' => '/tickets', 'group' => 'Platform', 'pending' => 2, 'current' => $lit],
         ['key' => 'audit', 'label' => 'Audit', 'url' => '/audit', 'group' => 'Platform', 'pending' => null, 'current' => false],
@@ -451,7 +452,7 @@ it('hands the rail with Tickets between Messages and Audit, lit on the list and 
 
     deskScreen($this, $pat)->assertInertia(fn (Assert $page) => $page->where('nav', $rail(true)));
     deskScreen($this, $pat, '/tickets/'.$id)->assertInertia(fn (Assert $page) => $page->where('nav', $rail(true)));
-    deskScreen($this, $pat, '/messages')->assertInertia(fn (Assert $page) => $page->where('nav.2', [...$rail(false)[2], 'current' => true]));
+    deskScreen($this, $pat, '/messages')->assertInertia(fn (Assert $page) => $page->where('nav.3', [...$rail(false)[3], 'current' => true]));
 });
 
 it('sends a visitor with no operator session from the list and from a thread to the door', function () {

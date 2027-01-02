@@ -14,11 +14,18 @@
  * row; its counted lines, the header's count, the selection's, the confirm's titles and the bulk
  * mark's flash, keep the choice syntax, and the flash's reasons are each a counted phrase the
  * server joins after the left sentence's colon. Its Greek twin is lang/el/admin/home.php.
+ *
+ * tax_id is the notice an owner reads while the business has given no tax number, and its link to
+ * the screen that takes it.
  */
 
 return [
     'page_title' => 'Home',
     'title' => 'Home',
+    'tax_id' => [
+        'text' => 'Your business has no tax number yet.',
+        'link' => 'Add it',
+    ],
     'range' => [
         'label' => 'Range',
         'today' => 'Today',
