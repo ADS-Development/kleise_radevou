@@ -8,8 +8,10 @@ use App\Application\Checkpoint;
 use App\Billing\BillingNotice;
 use App\Billing\BillingProvider;
 use App\Billing\Checkout;
+use App\Billing\IdentifiedCustomer;
 use App\Billing\NoticeKind;
 use App\Billing\PaidInvoice;
+use App\Billing\Payer;
 use App\Billing\Plan;
 use App\Billing\SignatureRefused;
 use App\Billing\SnapshotItem;
@@ -65,6 +67,12 @@ final class FakeBillingProvider implements BillingProvider
 
     /** What startCheckout throws instead of answering, once a test sets it. */
     public ?Throwable $checkoutFails = null;
+
+    /** Whether identify() answers that the provider would not take the tax number. */
+    public bool $taxNumberRefused = false;
+
+    /** What expireCheckout throws instead of closing the session, once a test sets it. */
+    public ?Throwable $expireFails = null;
 
     /** What cancel throws instead of answering, once a test sets it: the provider refusing. */
     public ?Throwable $cancelFails = null;
@@ -131,9 +139,9 @@ final class FakeBillingProvider implements BillingProvider
         return $this;
     }
 
-    public function startCheckout(Plan $plan, ?string $customerId, string $email, string $successUrl, string $cancelUrl, ?DateTimeImmutable $firstCharge = null): Checkout
+    public function startCheckout(Plan $plan, ?string $customerId, string $email, string $successUrl, string $cancelUrl, ?DateTimeImmutable $firstCharge = null, bool $identified = false): Checkout
     {
-        $this->asked[] = ['startCheckout', ['plan' => $plan->key, 'price' => $plan->priceId, 'customer' => $customerId, 'email' => $email, 'success' => $successUrl, 'cancel' => $cancelUrl, 'first_charge' => $firstCharge?->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s')]];
+        $this->asked[] = ['startCheckout', ['plan' => $plan->key, 'price' => $plan->priceId, 'customer' => $customerId, 'email' => $email, 'success' => $successUrl, 'cancel' => $cancelUrl, 'first_charge' => $firstCharge?->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'), ...($identified ? ['identified' => true] : [])]];
         Checkpoint::reach(self::CHECKOUT);
 
         if ($this->checkoutFails !== null) {
@@ -147,6 +155,22 @@ final class FakeBillingProvider implements BillingProvider
             sessionId: 'cs_fake_'.++$this->sessions,
             url: self::checkoutUrl($customer, $plan->key, $successUrl),
         );
+    }
+
+    public function identify(?string $customerId, string $email, Payer $payer): IdentifiedCustomer
+    {
+        $this->asked[] = ['identify', ['customer' => $customerId, 'email' => $email, 'name' => $payer->name, 'vat' => $payer->vatNumber]];
+
+        return new IdentifiedCustomer($customerId ?? 'cus_fake_'.++$this->customers, ! $this->taxNumberRefused);
+    }
+
+    public function expireCheckout(string $sessionId): void
+    {
+        $this->asked[] = ['expireCheckout', ['session' => $sessionId]];
+
+        if ($this->expireFails !== null) {
+            throw $this->expireFails;
+        }
     }
 
     /**

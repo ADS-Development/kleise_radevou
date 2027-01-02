@@ -81,8 +81,11 @@ final readonly class StripeBillingProvider implements BillingProvider
      * free, raise no invoice, and leave the subscription active rather than trialing, a status
      * ProviderStatus has no case for. A session completed once the anchor has passed is charged
      * the full period at once, by the provider's own rule, so an open session never goes stale.
+     *
+     * An identified customer's session asks for no tax id and saves no name: the provider would
+     * hide the form for the number it holds, and write the cardholder's name over the business's.
      */
-    public function startCheckout(Plan $plan, ?string $customerId, string $email, string $successUrl, string $cancelUrl, ?DateTimeImmutable $firstCharge = null): Checkout
+    public function startCheckout(Plan $plan, ?string $customerId, string $email, string $successUrl, string $cancelUrl, ?DateTimeImmutable $firstCharge = null, bool $identified = false): Checkout
     {
         $customer = $customerId ?? self::text($this->post('create a customer', 'customers', ['email' => $email]), 'create a customer', 'id');
         $tax = $this->automaticTax === true;
@@ -98,8 +101,9 @@ final readonly class StripeBillingProvider implements BillingProvider
             'success_url' => $successUrl,
             'cancel_url' => $cancelUrl,
             'billing_address_collection' => 'required',
-            'tax_id_collection' => ['enabled' => 'true', 'required' => 'if_supported'],
-            'customer_update' => ['name' => 'auto', 'address' => 'auto'],
+            ...($identified
+                ? ['customer_update' => ['address' => 'auto']]
+                : ['tax_id_collection' => ['enabled' => 'true', 'required' => 'if_supported'], 'customer_update' => ['name' => 'auto', 'address' => 'auto']]),
             ...($subscription === [] ? [] : ['subscription_data' => $subscription]),
             ...($tax ? ['automatic_tax' => ['enabled' => 'true']] : []),
         ]);
@@ -109,6 +113,45 @@ final readonly class StripeBillingProvider implements BillingProvider
             sessionId: self::text($session, 'start a checkout', 'id'),
             url: self::text($session, 'start a checkout', 'url'),
         );
+    }
+
+    /**
+     * The name and the address go on the customer itself, its tax ids are objects of their own: the
+     * number held already stays, any other is deleted and the payer's is added. It is added after
+     * the customer is saved and not with it, so a number refused by its form costs the number alone.
+     */
+    public function identify(?string $customerId, string $email, Payer $payer): IdentifiedCustomer
+    {
+        $operation = 'identify a customer';
+        $saved = $this->post($operation, $customerId === null ? 'customers' : 'customers/'.rawurlencode($customerId), [
+            'email' => $email,
+            'name' => $payer->name,
+            'address' => array_filter(['line1' => $payer->addressLine, 'postal_code' => $payer->postalCode, 'city' => $payer->city, 'country' => $payer->country], is_string(...)),
+        ]);
+        $customer = self::text($saved, $operation, 'id');
+        $path = 'customers/'.rawurlencode($customer).'/tax_ids';
+        $held = false;
+
+        foreach ($customerId === null ? [] : $this->taxIdList($operation, $customer) as $entry) {
+            if (self::text($entry, $operation, 'value') === $payer->vatNumber) {
+                $held = true;
+            } else {
+                $this->delete($operation, $path.'/'.rawurlencode(self::text($entry, $operation, 'id')));
+            }
+        }
+
+        try {
+            $held || $this->post($operation, $path, ['type' => 'eu_vat', 'value' => $payer->vatNumber]);
+        } catch (BillingProviderFailed) {
+            return new IdentifiedCustomer($customer, false);
+        }
+
+        return new IdentifiedCustomer($customer, true);
+    }
+
+    public function expireCheckout(string $sessionId): void
+    {
+        $this->post('expire a checkout', 'checkout/sessions/'.rawurlencode($sessionId).'/expire', []);
     }
 
     public function openPortal(string $customerId, string $returnUrl): string
@@ -127,18 +170,25 @@ final readonly class StripeBillingProvider implements BillingProvider
     public function taxIds(string $customerId): array
     {
         $operation = 'read the tax ids';
+
+        return array_map(
+            fn (array $entry): TaxId => new TaxId(self::text($entry, $operation, 'type'), self::text($entry, $operation, 'value')),
+            $this->taxIdList($operation, $customerId),
+        );
+    }
+
+    /**
+     * @return list<array<array-key, mixed>>
+     */
+    private function taxIdList(string $operation, string $customerId): array
+    {
         $list = self::at($this->get($operation, 'customers/'.rawurlencode($customerId).'/tax_ids'), 'data');
 
         if (! is_array($list) || ! array_is_list($list)) {
             throw BillingProviderFailed::unreadable($operation, 'data');
         }
 
-        return array_map(
-            fn (mixed $entry): TaxId => is_array($entry)
-                ? new TaxId(self::text($entry, $operation, 'type'), self::text($entry, $operation, 'value'))
-                : throw BillingProviderFailed::unreadable($operation, 'tax id'),
-            $list,
-        );
+        return array_map(fn (mixed $entry): array => is_array($entry) ? $entry : throw BillingProviderFailed::unreadable($operation, 'tax id'), $list);
     }
 
     public function subscription(string $subscriptionId): SubscriptionSnapshot

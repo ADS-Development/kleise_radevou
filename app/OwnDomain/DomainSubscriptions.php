@@ -9,8 +9,10 @@ use App\Billing\BillingNotConfigured;
 use App\Billing\BillingNotice;
 use App\Billing\BillingProvider;
 use App\Billing\BillingProviderFailed;
+use App\Billing\Checkout;
 use App\Billing\Entitlements;
 use App\Billing\NoticeKind;
+use App\Billing\Payer;
 use App\Billing\Plan;
 use App\Billing\PlanCatalogue;
 use App\Billing\ProviderStatus;
@@ -21,6 +23,7 @@ use App\Domain\Money\Money;
 use App\Infrastructure\Db\Busy;
 use App\Infrastructure\Db\SqlState;
 use App\Infrastructure\Db\SqlText;
+use App\Tenancy\BusinessDetails;
 use App\Tenancy\Tenant;
 use App\Tenancy\TenantStatus;
 use DateInterval;
@@ -58,6 +61,8 @@ final readonly class DomainSubscriptions
     public const string AFTER_CLOSE = 'An own-domain subscription was paid for after its account closed; it is cancelled, and the payment is to be refunded at the provider by hand';
 
     public const string CANCEL_LOGGED = 'The billing provider could not cancel the own-domain subscription of a closed account; it is to be cancelled at the provider by hand';
+
+    public const string NUMBER_REFUSED = 'The billing provider would not take the tax number a business gave; its checkout asks for it again';
 
     /**
      * @param  array{amount: int, currency: string}  $price
@@ -123,14 +128,17 @@ final readonly class DomainSubscriptions
                     throw new DomainNotSold(DomainNotSold::RUNNING);
                 }
 
-                if ($row?->checkoutUrl !== null && $this->awaits($row)) {
+                $details = BusinessDetails::of($tenant);
+                $payer = Payer::of($details);
+
+                if ($row?->checkoutUrl !== null && $this->awaits($row) && ! $this->outdated($row, $payer)) {
                     return $row->checkoutUrl;
                 }
 
-                $checkout = $this->provider->startCheckout($plan, $row?->customerId, $email, $returnUrl, $returnUrl);
+                $checkout = $this->open($tenant, $plan, $row?->customerId, $details->invoiceEmail ?? $email, $payer, $returnUrl);
                 $db->update(
-                    'update own_domain_subscriptions set provider_customer_id = ?, checkout_url = ?, checkout_opened_at = ?::timestamptz, updated_at = now() where tenant_id = ?',
-                    [$checkout->customerId, $checkout->url, SqlText::instant($this->clock->now()), $tenant->id],
+                    'update own_domain_subscriptions set provider_customer_id = ?, checkout_session_id = ?, checkout_url = ?, checkout_payer = ?, checkout_opened_at = ?::timestamptz, updated_at = now() where tenant_id = ?',
+                    [$checkout->customerId, $checkout->sessionId, $checkout->url, $payer?->fingerprint(), SqlText::instant($this->clock->now()), $tenant->id],
                 );
 
                 return $checkout->url;
@@ -138,6 +146,38 @@ final readonly class DomainSubscriptions
         } catch (QueryException $cause) {
             throw SqlState::of($cause) === SqlState::LockNotAvailable ? Busy::on($tenant->slug, $cause) : $cause;
         }
+    }
+
+    /**
+     * Whether the open checkout is for tax details the business has since changed, and is now
+     * closed. One the provider will not close, paid a moment ago perhaps, stays the one handed out,
+     * so two are never open to be paid.
+     */
+    private function outdated(DomainSubscription $row, ?Payer $payer): bool
+    {
+        if ($row->checkoutSessionId === null || $row->checkoutPayer === $payer?->fingerprint()) {
+            return false;
+        }
+
+        try {
+            $this->provider->expireCheckout($row->checkoutSessionId);
+        } catch (BillingProviderFailed) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /** Opens the checkout, its customer carrying the business's tax details first where it gave them. */
+    private function open(Tenant $tenant, Plan $plan, ?string $customerId, string $email, ?Payer $payer, string $returnUrl): Checkout
+    {
+        $customer = $payer === null ? null : $this->provider->identify($customerId, $email, $payer);
+
+        if ($customer?->identified === false) {
+            $this->log->warning(self::NUMBER_REFUSED, ['tenant' => $tenant->slug]);
+        }
+
+        return $this->provider->startCheckout($plan, $customer->customerId ?? $customerId, $email, $returnUrl, $returnUrl, identified: $customer->identified ?? false);
     }
 
     /**
@@ -242,8 +282,9 @@ final readonly class DomainSubscriptions
 
         $db->update(
             'update own_domain_subscriptions set provider_subscription_id = ?, status = ?, entitled = ?::boolean, current_period_end = ?::timestamptz, grace_ends_at = ?::timestamptz,
-                 checkout_url = case when ?::boolean then checkout_url end, checkout_opened_at = case when ?::boolean then checkout_opened_at end, updated_at = now() where tenant_id = ?',
-            [$snapshot->subscriptionId, $snapshot->status, $entitled ? 'true' : 'false', SqlText::instant($snapshot->periodEnd), $grace === null ? null : SqlText::instant($grace), $reopening ? 'true' : 'false', $reopening ? 'true' : 'false', $row->tenantId],
+                 checkout_session_id = case when ?::boolean then checkout_session_id end, checkout_url = case when ?::boolean then checkout_url end,
+                 checkout_payer = case when ?::boolean then checkout_payer end, checkout_opened_at = case when ?::boolean then checkout_opened_at end, updated_at = now() where tenant_id = ?',
+            [$snapshot->subscriptionId, $snapshot->status, $entitled ? 'true' : 'false', SqlText::instant($snapshot->periodEnd), $grace === null ? null : SqlText::instant($grace), ...array_fill(0, 4, $reopening ? 'true' : 'false'), $row->tenantId],
         );
     }
 

@@ -3,7 +3,9 @@
 use App\Billing\BillingNotConfigured;
 use App\Billing\BillingProviderFailed;
 use App\Billing\Entitlements;
+use App\Billing\IdentifiedCustomer;
 use App\Billing\NoticeKind;
+use App\Billing\Payer;
 use App\Billing\Plan;
 use App\Billing\PlanCatalogue;
 use App\Billing\SignatureRefused;
@@ -12,6 +14,7 @@ use App\Billing\StripeBillingProvider;
 use App\Billing\TaxId;
 use App\Domain\Money\Currency;
 use App\Domain\Money\Money;
+use App\Tenancy\BusinessDetails;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\FixedClock;
@@ -514,3 +517,53 @@ it('reads each event the platform acts on as its kind, with the customer and sub
     'a succeeded invoice payment before basil' => ['invoice.payment_succeeded', ['id' => 'in_1', 'object' => 'invoice', 'customer' => 'cus_1', 'subscription' => 'sub_1'], NoticeKind::ChargeSucceeded, 'cus_1', 'sub_1'],
     'any other event' => ['customer.created', ['id' => 'cus_1', 'object' => 'customer'], NoticeKind::Other, null, null],
 ]);
+
+function stripePayer(): Payer
+{
+    return Payer::of(new BusinessDetails('094014201', 'GR', 'Luna Hair Ltd', null, null, 'Ermou 10', null, 'Athens', null, null, null, 0, null, [], null)) ?? throw new LogicException('No payer.');
+}
+
+it('creates a customer with the payer\'s name and address and then its tax id, and starts a checkout that asks for neither', function () {
+    Http::fake([
+        'api.stripe.com/v1/customers' => Http::response(['id' => 'cus_new', 'object' => 'customer']),
+        'api.stripe.com/v1/customers/cus_new/tax_ids' => Http::response(['id' => 'txi_1', 'object' => 'tax_id']),
+        'api.stripe.com/v1/checkout/sessions' => Http::response(['id' => 'cs_1', 'url' => 'https://checkout.stripe.test/cs_1']),
+    ]);
+    $customer = stripeAdapter()->identify(null, 'books@luna.example', stripePayer());
+    stripeAdapter()->startCheckout(app(PlanCatalogue::class)->plan('staff'), $customer->customerId, 'books@luna.example', 'https://luna.test/ok', 'https://luna.test/back', identified: $customer->identified);
+    $asked = stripeAsked();
+
+    expect($customer)->toEqual(new IdentifiedCustomer('cus_new', true))
+        ->and($asked[0])->toBe(['POST', 'https://api.stripe.com/v1/customers', ['email' => 'books@luna.example', 'name' => 'Luna Hair Ltd', 'address' => ['line1' => 'Ermou 10', 'city' => 'Athens', 'country' => 'GR']]])
+        ->and($asked[1])->toBe(['POST', 'https://api.stripe.com/v1/customers/cus_new/tax_ids', ['type' => 'eu_vat', 'value' => 'EL094014201']])
+        ->and($asked[2][2])->not->toHaveKey('tax_id_collection')
+        ->and($asked[2][2]['customer_update'] ?? null)->toBe(['address' => 'auto']);
+});
+
+it('replaces another tax id a customer held, and adds none where it holds the payer\'s already', function (string $held, array $then) {
+    Http::fake([
+        'api.stripe.com/v1/customers/cus_1' => Http::response(['id' => 'cus_1', 'object' => 'customer']),
+        'api.stripe.com/v1/customers/cus_1/tax_ids/txi_1' => Http::response(['id' => 'txi_1', 'deleted' => true]),
+        'api.stripe.com/v1/customers/cus_1/tax_ids' => Http::response(['id' => 'txi_2', 'data' => [['id' => 'txi_1', 'type' => 'eu_vat', 'value' => $held]]]),
+    ]);
+
+    expect(stripeAdapter()->identify('cus_1', 'books@luna.example', stripePayer())->identified)->toBeTrue()
+        ->and(array_map(fn (array $asked): string => $asked[0].' '.basename($asked[1]), stripeAsked()))->toBe(['POST cus_1', 'GET tax_ids', ...$then]);
+})->with([
+    'another' => ['EL090000045', ['DELETE txi_1', 'POST tax_ids']],
+    'the same' => ['EL094014201', []],
+]);
+
+it('answers a customer as not identified where the provider refuses its tax id', function () {
+    Http::fake([
+        'api.stripe.com/v1/customers' => Http::response(['id' => 'cus_new', 'object' => 'customer']),
+        'api.stripe.com/v1/customers/cus_new/tax_ids' => Http::response(['error' => ['code' => 'tax_id_invalid', 'message' => 'Invalid value for eu_vat.']], 400),
+    ]);
+    expect(stripeAdapter()->identify(null, 'books@luna.example', stripePayer()))->toEqual(new IdentifiedCustomer('cus_new', false));
+});
+
+it('expires a checkout session', function () {
+    Http::fake(['api.stripe.com/v1/checkout/sessions/cs_1/expire' => Http::response(['id' => 'cs_1', 'status' => 'expired'])]);
+    stripeAdapter()->expireCheckout('cs_1');
+    expect(stripeAsked())->toBe([['POST', 'https://api.stripe.com/v1/checkout/sessions/cs_1/expire', []]]);
+});

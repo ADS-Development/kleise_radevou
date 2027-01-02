@@ -25,14 +25,17 @@ final readonly class DomainSubscription
         public bool $entitled,
         public ?DateTimeImmutable $periodEnd,
         public ?DateTimeImmutable $graceEndsAt,
+        public ?string $checkoutSessionId,
         public ?string $checkoutUrl,
+        /** The fingerprint of the payer it was started for, null where the business had not given all of it. */
+        public ?string $checkoutPayer,
         public ?DateTimeImmutable $checkoutOpenedAt,
     ) {}
 
     /** The columns of() reads, for a statement over own_domain_subscriptions. */
     public static function columns(): string
     {
-        return 'tenant_id, provider_customer_id, provider_subscription_id, status, entitled, checkout_url, '
+        return 'tenant_id, provider_customer_id, provider_subscription_id, status, entitled, checkout_session_id, checkout_url, checkout_payer, '
             .implode(', ', array_map(fn (string $column): string => SqlText::instantColumn($column).' as '.$column, ['current_period_end', 'grace_ends_at', 'checkout_opened_at']));
     }
 
@@ -53,7 +56,9 @@ final readonly class DomainSubscription
             entitled: $row->entitled,
             periodEnd: $instant($row->current_period_end),
             graceEndsAt: $instant($row->grace_ends_at),
+            checkoutSessionId: $text($row->checkout_session_id),
             checkoutUrl: $text($row->checkout_url),
+            checkoutPayer: $text($row->checkout_payer),
             checkoutOpenedAt: $instant($row->checkout_opened_at),
         );
     }

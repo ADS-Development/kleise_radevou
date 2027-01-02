@@ -188,3 +188,63 @@ it('cancels the payment when the account closes, and one finished after that', f
         ->and(DB::table('own_domain_subscriptions')->value('status'))->toBe('canceled')
         ->and(array_column($this->log->records, 'message'))->toContain(DomainSubscriptions::AFTER_CLOSE);
 });
+
+function giveTaxDetails(int $tenantId, ?string $taxId = '094014201', ?string $legalName = 'Luna Hair Ltd', string $country = 'GR'): void
+{
+    DB::table('business_details')->updateOrInsert(['tenant_id' => $tenantId], [
+        'tax_id' => $taxId, 'country' => $country, 'legal_name' => $legalName, 'address_line' => 'Ermou 10', 'postal_code' => '10563', 'city' => 'Athens',
+        'invoice_email' => 'books@luna.example', 'created_at' => '2026-10-01 08:00+00', 'updated_at' => '2026-10-01 08:00+00',
+    ]);
+}
+
+/** @return list<string> */
+function domainQuestions(): array
+{
+    return array_column(billingFake()->asked, 0);
+}
+
+it('hands the provider the tax details given at signup, so its page does not ask for them again', function () {
+    giveTaxDetails($this->tenant->id);
+    payDomain($this)->assertRedirectContains('fake_checkout=cus_fake_1');
+
+    expect(billingFake()->asked[0])->toBe(['identify', ['customer' => null, 'email' => 'books@luna.example', 'name' => 'Luna Hair Ltd', 'vat' => 'EL094014201']])
+        ->and(billingFake()->asked[1][1])->toMatchArray(['customer' => 'cus_fake_1', 'email' => 'books@luna.example', 'identified' => true]);
+});
+
+it('leaves the provider\'s page to ask where the details are not whole, are not of the EU, or are refused', function (?string $taxId, ?string $legalName, string $country, bool $refused, array $questions) {
+    giveTaxDetails($this->tenant->id, $taxId, $legalName, $country);
+    billingFake()->taxNumberRefused = $refused;
+    payDomain($this)->assertRedirectContains('fake_checkout=cus_fake_1');
+
+    expect(domainQuestions())->toBe($questions)
+        ->and(billingFake()->asked[count($questions) - 1][1])->not->toHaveKey('identified')
+        ->and(in_array(DomainSubscriptions::NUMBER_REFUSED, array_column($this->log->records, 'message'), true))->toBe($refused);
+})->with([
+    'no number' => [null, 'Luna Hair Ltd', 'GR', false, ['startCheckout']],
+    'no legal name' => ['094014201', null, 'GR', false, ['startCheckout']],
+    'a number from outside the EU' => ['094014201', 'Luna Hair Ltd', 'GB', false, ['startCheckout']],
+    'a number the provider refuses' => ['094014201', 'Luna Hair Ltd', 'GR', true, ['identify', 'startCheckout']],
+]);
+
+it('closes an open checkout and opens another once the owner corrects the tax details', function () {
+    giveTaxDetails($this->tenant->id);
+    payDomain($this);
+    payDomain($this);
+    expect(domainQuestions())->toBe(['identify', 'startCheckout']);
+
+    giveTaxDetails($this->tenant->id, '090000045');
+    payDomain($this)->assertRedirectContains('fake_checkout=cus_fake_1');
+    expect(domainQuestions())->toBe(['identify', 'startCheckout', 'expireCheckout', 'identify', 'startCheckout'])
+        ->and(billingFake()->asked[2][1])->toBe(['session' => 'cs_fake_1'])
+        ->and(billingFake()->asked[3][1])->toMatchArray(['customer' => 'cus_fake_1', 'vat' => 'EL090000045'])
+        ->and(DB::table('own_domain_subscriptions')->value('checkout_session_id'))->toBe('cs_fake_2');
+});
+
+it('hands out the same checkout when the provider will not close it, so two are never open', function () {
+    payDomain($this);
+    giveTaxDetails($this->tenant->id);
+    billingFake()->expireFails = BillingProviderFailed::refused('expire a checkout', 400, 'none', 'Only open sessions can be expired.');
+    payDomain($this)->assertRedirectContains('fake_checkout=cus_fake_1');
+    expect(domainQuestions())->toBe(['startCheckout', 'expireCheckout'])
+        ->and(DB::table('own_domain_subscriptions')->value('checkout_session_id'))->toBe('cs_fake_1');
+});

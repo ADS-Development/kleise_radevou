@@ -29,7 +29,7 @@ return [
     'billing' => [
         'title' => 'Payment',
         'keeps' => 'Whatever happens with this payment, your account and your bookings stay as they are. The address :address always works.',
-        'details' => 'You pay by card on a secure payment page. The invoice needs your business name, tax number and address.',
+        'details' => 'You pay by card on a secure payment page. The invoice uses what you wrote under Business details. The payment page asks for anything missing.',
         'active' => 'The extra is active and paid until :date.',
         'grace' => 'The last payment did not go through. Change or check your card by :date, so that your domain keeps working.',
         'open' => 'The payment has not been confirmed yet. If you have just paid, refresh the page in a few minutes. If you have not, you can continue.',
