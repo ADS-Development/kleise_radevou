@@ -7,6 +7,7 @@ use App\Http\Controllers\Console\LogoutController;
 use App\Http\Controllers\Console\MessagesController;
 use App\Http\Controllers\Console\NewTenantController;
 use App\Http\Controllers\Console\NotFoundController;
+use App\Http\Controllers\Console\OwnDomainAddonController;
 use App\Http\Controllers\Console\PasswordLinkController;
 use App\Http\Controllers\Console\SecondStepController;
 use App\Http\Controllers\Console\SupportController;
@@ -56,6 +57,7 @@ Route::name('console.')->middleware(HandleConsoleInertiaRequests::class)->group(
     Route::post('/tenants/{slug}/resume', [SuspensionController::class, 'resume'])->middleware(RequiresOperator::NAME)->name('tenants.resume');
     Route::post('/tenants/{slug}/close', [ClosingController::class, 'close'])->middleware(RequiresOperator::NAME)->name('tenants.close');
     Route::post('/tenants/{slug}/reopen', [ClosingController::class, 'reopen'])->middleware(RequiresOperator::NAME)->name('tenants.reopen');
+    Route::post('/tenants/{slug}/own-domain', OwnDomainAddonController::class)->middleware(RequiresOperator::NAME)->name('tenants.own-domain');
     Route::post('/tenants/{slug}/features', TenantFeaturesController::class)->middleware(RequiresOperator::NAME)->name('tenants.features');
     Route::post('/tenants/{slug}/users/{id}/password-link', PasswordLinkController::class)->middleware(RequiresOperator::NAME)->name('tenants.users.password-link');
     Route::post('/tenants/{slug}/support', SupportController::class)->middleware(RequiresOperator::NAME)->name('tenants.support');

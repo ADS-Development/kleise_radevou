@@ -10,6 +10,7 @@ use App\Site\SiteLanguage;
 use App\Tenancy\Tenant;
 use App\Tenancy\TenantPages;
 use App\Tenancy\TenantUrls;
+use App\Tenancy\VisitedOrigin;
 use Illuminate\Container\Attributes\Config;
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Contracts\View\View;
@@ -95,16 +96,16 @@ final readonly class ErrorPage
     private function action(string $kind, ?Tenant $tenant, SiteLanguage $language): array
     {
         if (in_array($kind, ['too_many', 'unavailable', 'failure'], true) && $this->request->isMethodSafe()) {
-            return ['retry', $this->request->getUri()];
+            return ['retry', VisitedOrigin::uri($this->request)];
         }
 
         $referer = $this->request->headers->get('referer');
 
-        if ($kind === 'expired' && $referer !== null && str_starts_with($referer, $this->request->getSchemeAndHttpHost().'/')) {
+        if ($kind === 'expired' && $referer !== null && str_starts_with($referer, VisitedOrigin::of($this->request).'/')) {
             return ['reopen', $referer];
         }
 
-        $root = $this->request->getSchemeAndHttpHost();
+        $root = VisitedOrigin::of($this->request);
 
         return match (true) {
             $tenant !== null && $this->request->is('admin', 'admin/*') => ['admin', $root.AdminSession::PREFIX],

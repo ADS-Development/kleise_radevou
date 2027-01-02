@@ -6,6 +6,7 @@ namespace App\Tenancy;
 
 use App\Site\SiteLanguage;
 use Illuminate\Container\Attributes\Config;
+use Illuminate\Http\Request;
 use InvalidArgumentException;
 
 /**
@@ -29,7 +30,7 @@ final readonly class TenantUrls
 
     private ?int $port;
 
-    public function __construct(#[Config('app.url')] string $appUrl)
+    public function __construct(#[Config('app.url')] private string $appUrl, private ?string $visited = null)
     {
         $parts = parse_url($appUrl);
 
@@ -40,6 +41,28 @@ final readonly class TenantUrls
         $this->scheme = $parts['scheme'] ?? 'http';
         $this->host = $parts['host'];
         $this->port = $parts['port'] ?? null;
+    }
+
+    /**
+     * The same addresses as the request's visitor sees them: on the tenant's own domain where the
+     * page was opened there, so nothing on it leads away from the address in the bar. Only what
+     * answers the visitor reads this; a link that goes into an email, a QR code or the admin stays
+     * on the tenant's subdomain, which always answers.
+     */
+    public function forVisitor(Request $request): self
+    {
+        $own = VisitedOrigin::own($request);
+
+        return $own === null ? $this : new self($this->appUrl, $own);
+    }
+
+    /**
+     * The origin of a host of a tenant's own, with the scheme and the port the application URL
+     * carries.
+     */
+    public function ownDomain(string $host): string
+    {
+        return $this->originOf($host);
     }
 
     /**
@@ -143,7 +166,7 @@ final readonly class TenantUrls
 
     public function origin(Slug $slug): string
     {
-        return $this->originOf($slug->value.'.'.$this->host);
+        return $this->visited ?? $this->originOf($slug->value.'.'.$this->host);
     }
 
     /**

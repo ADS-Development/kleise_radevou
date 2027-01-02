@@ -306,6 +306,10 @@ it('names the public surface, the routes behind the manage token and the pages b
         'admin.settings' => ['permission:manageSettings'],
         'admin.settings.page' => ['permission:manageSettings'],
         'admin.settings.page.update' => ['permission:manageSettings'],
+        'admin.settings.domain' => ['permission:manageSettings'],
+        'admin.settings.domain.store' => ['permission:manageSettings'],
+        'admin.settings.domain.check' => ['permission:manageSettings'],
+        'admin.settings.domain.destroy' => ['permission:manageSettings'],
         'admin.settings.export' => ['permission:manageBilling'],
         'admin.settings.close' => ['permission:manageBilling'],
         'admin.settings.update' => ['permission:manageSettings'],
@@ -450,6 +454,7 @@ it('gates every configuration write of the catalog by the subscription, each und
         'admin.staff.store' => ['POST'], 'admin.staff.update' => ['PUT'], 'admin.staff.destroy' => ['DELETE'], 'admin.staff.photo.store' => ['POST'], 'admin.staff.photo.destroy' => ['DELETE'], 'admin.staff.colour' => ['PUT'],
         'admin.staff.blackouts.store' => ['POST'], 'admin.staff.blackouts.destroy' => ['DELETE'], 'admin.blackouts.store' => ['POST'], 'admin.blackouts.destroy' => ['DELETE'],
         'admin.shifts.pattern' => ['PUT'], 'admin.shifts.days.update' => ['PUT'], 'admin.shifts.days.destroy' => ['DELETE'],
+        'admin.settings.domain.store' => ['POST'], 'admin.settings.domain.check' => ['POST'], 'admin.settings.domain.destroy' => ['DELETE'],
         'admin.settings.page.update' => ['PUT'], 'admin.settings.update' => ['PUT'], 'admin.settings.colour-by' => ['PUT'], 'admin.opening-hours.update' => ['PUT'], 'admin.settings.logo.store' => ['POST'], 'admin.settings.logo.destroy' => ['DELETE'],
         'admin.settings.cover.store' => ['POST'], 'admin.settings.cover.destroy' => ['DELETE'], 'admin.settings.gallery.store' => ['POST'], 'admin.settings.gallery.destroy' => ['DELETE'],
         'admin.settings.payments.store' => ['POST'], 'admin.settings.payments.platform' => ['POST'], 'admin.settings.payments.platform.resume' => ['POST'], 'admin.settings.payments.test' => ['POST'], 'admin.settings.payments.rotate' => ['POST'],
@@ -641,6 +646,11 @@ it('spells the admin surface under the prefix, verb by path: the door, the forgo
         // The business page's layout, parts and texts, a screen of its own.
         'GET /admin/settings/page' => adminAccess('permission:manageSettings'),
         'PUT /admin/settings/page' => $configures,
+        // The business's own domain.
+        'GET /admin/settings/domain' => adminAccess('permission:manageSettings'),
+        'POST /admin/settings/domain' => $configures,
+        'POST /admin/settings/domain/check' => $configures,
+        'DELETE /admin/settings/domain' => $configures,
         // The Danger zone's export of everything the tenant holds: a data right and no
         // configuration, so never behind the gate.
         'GET /admin/settings/export' => adminAccess('permission:manageBilling'),
@@ -877,6 +887,10 @@ it('counts every API route under a limit and counts two posts of the pages alone
         'admin.settings' => [],
         'admin.settings.page' => [],
         'admin.settings.page.update' => [],
+        'admin.settings.domain' => [],
+        'admin.settings.domain.store' => ['throttle:domain-checks'],
+        'admin.settings.domain.check' => ['throttle:domain-checks'],
+        'admin.settings.domain.destroy' => [],
         'admin.settings.export' => [],
         'admin.settings.close' => ['throttle:billing'],
         'admin.settings.update' => [],

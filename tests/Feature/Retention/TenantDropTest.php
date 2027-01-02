@@ -119,6 +119,8 @@ function dropEverything(string $slug): Tenant
     DB::table('webhook_events')->insert(['provider_event_id' => 'evt_'.$slug, 'type' => 'fake.subscription_changed', 'payload' => FakeBillingProvider::notice('evt_'.$slug, NoticeKind::SubscriptionChanged, 'cus_'.$slug, 'sub_'.$slug)]);
     DB::table('payment_events')->insert(['provider' => 'fake', 'route' => 'own', 'tenant_id' => $tenant->id, 'event_id' => 'pay_'.$slug, 'type' => 'payment.succeeded']);
 
+    DB::table('own_domains')->insert(['tenant_id' => $tenant->id, 'host' => 'www.'.$slug.'.gr']);
+
     $booking = DB::table($schema.'.bookings')->insertGetId([...bookingRow(), 'status' => 'confirmed']);
     DB::table($schema.'.booking_items')->insert(itemRow($booking, implicitStaffId($schema), '2026-11-20 08:00:00+00:00', '2026-11-20 09:00:00+00:00'));
     DB::table($schema.'.booking_meta')->insert(['booking_id' => $booking, 'key' => 'note', 'value' => 'By the window, please.']);
@@ -249,6 +251,7 @@ it('drops a tenant thirty days after its close, leaving nothing but the central 
         ->and(DB::table('help_reads')->whereIn('ticket_id', $lunaTickets)->count())->toBe(0)
         ->and(DB::table('help_messages')->whereIn('ticket_id', $pierTickets)->count())->toBe(2)
         ->and(DB::table('help_reads')->whereIn('ticket_id', $pierTickets)->count())->toBe(1)
+        ->and(DB::table('own_domains')->whereNull('removed_at')->pluck('host')->all())->toBe(['www.pier.gr'])
         ->and(dropFiles('pier'))->toHaveCount(2)
         ->and(Tenant::query()->whereKey($pier->id)->sole()->status)->toBe(TenantStatus::Active)
         ->and(Tenant::query()->whereKey($pier->id)->sole()->slug)->toBe('pier')

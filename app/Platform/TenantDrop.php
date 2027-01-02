@@ -138,6 +138,8 @@ final readonly class TenantDrop
                 ),
             );
 
+            // Its own domain is let go at the provider by the next check.
+            $db->update('update own_domains set removed_at = ?::timestamptz where tenant_id = ? and removed_at is null', [SqlText::instant($at), $tenantId]);
             $db->update(
                 'update tenants set status = ?, closed_at = ?::timestamptz, slug = null, updated_at = now() where id = ?',
                 [TenantStatus::Closed->value, SqlText::instant($at), $tenantId],

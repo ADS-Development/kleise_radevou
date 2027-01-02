@@ -16,6 +16,7 @@ use App\Http\Middleware\RequiresPermission;
 use App\Http\Middleware\RequiresPlatformSignature;
 use App\Http\Middleware\RequiresSignIn;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\ServeOwnDomain;
 use App\Http\Middleware\SetSiteLocale;
 use App\Http\MissingManageToken;
 use App\Http\PayPages;
@@ -83,7 +84,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // host and the scheme stay the connection's own.
         $middleware->trustProxies(at: Cloudflare::RANGES, headers: Request::HEADER_X_FORWARDED_FOR);
 
-        $middleware->append(SecurityHeaders::class);
+        $middleware->append([SecurityHeaders::class, ServeOwnDomain::class]);
+
+        // A business's own domain is read as its subdomain before any route is matched, so routing,
+        // the limits and resolution know one host per business.
 
         // The health check is registered in routes/central.php, on the central host alone,
         // rather than through the health option, which would answer on every host. It stays

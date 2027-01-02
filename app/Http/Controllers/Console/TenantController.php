@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Console;
 
 use App\Billing\PlanCatalogue;
 use App\Http\ConsoleFeatures;
+use App\OwnDomain\OwnDomains;
 use App\Platform\ClosingWindow;
 use App\Platform\ConsoleTime;
 use App\Platform\SupportSession;
@@ -19,6 +20,7 @@ use App\Platform\TenantReadout;
 use App\Site\SiteLanguage;
 use App\Site\TermsVersion;
 use App\Tenancy\Slug;
+use App\Tenancy\Tenant;
 use App\Tenancy\TenantUrls;
 use DateTimeImmutable;
 use Illuminate\Http\Request;
@@ -66,6 +68,7 @@ final readonly class TenantController
         private SupportSessions $support,
         private PlanCatalogue $catalogue,
         private NotFoundController $notFound,
+        private OwnDomains $domains,
     ) {}
 
     public function __invoke(Request $request, string $slug): Response
@@ -88,6 +91,7 @@ final readonly class TenantController
                 'audit' => '/audit?'.http_build_query(['tenant' => $tenantSlug->value]),
             ],
             'features' => $facts->plan === TenantPlan::Free ? ['current' => $facts->entitlements->toSlugs(), 'offered' => ConsoleFeatures::choices()] : null,
+            'own_domain' => $this->ownDomain($tenant),
             'support_sessions' => array_map(fn (SupportSession $session): array => [
                 'id' => $session->id,
                 'operator' => $session->operatorName,
@@ -113,8 +117,27 @@ final readonly class TenantController
             'plan_names' => TenantPlan::names($this->catalogue),
             'links' => null,
             'features' => null,
+            'own_domain' => null,
             'support_sessions' => [],
         ])->toResponse($request);
+    }
+
+    /**
+     * The own-domain add-on and the domain connected, where one is.
+     *
+     * @return array{bought: bool, host: string|null, status: string|null, problem: string|null, checked: string|null}
+     */
+    private function ownDomain(Tenant $tenant): array
+    {
+        $domain = $this->domains->of($tenant);
+
+        return [
+            'bought' => $this->domains->bought($tenant),
+            'host' => $domain?->host->shown(),
+            'status' => $domain?->status->value,
+            'problem' => $domain?->problem?->value,
+            'checked' => $this->onScreen($domain?->checkedAt),
+        ];
     }
 
     /**
