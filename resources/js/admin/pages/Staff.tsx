@@ -563,5 +563,5 @@ function RowDanger({ row, onDeactivated }: { row: StaffMember; onDeactivated: ()
         );
     };
 
-    return <StaffDangerZone implicit={row.is_implicit} conflict={conflict} deleting={deleting} deactivating={deactivating} onDelete={remove} onDeactivate={deactivate} />;
+    return <StaffDangerZone name={row.name} implicit={row.is_implicit} conflict={conflict} deleting={deleting} deactivating={deactivating} onDelete={remove} onDeactivate={deactivate} />;
 }
