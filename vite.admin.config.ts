@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, type Plugin } from 'vite';
-import { ADMIN_BUILD_DIR, assertAscii, escapeKnownNonAscii } from './vite.shared.ts';
+import { ADMIN_BUILD_DIR, assertAscii, copyrightBanner, escapeKnownNonAscii, THIRD_PARTY_LICENSES } from './vite.shared.ts';
 
 /*
  * The admin bundle: a second Vite build beside the embed's, not a second entry of the same one.
@@ -51,9 +51,11 @@ export default defineConfig({
         emptyOutDir: true,
         target: 'es2020',
         sourcemap: false,
+        license: { fileName: THIRD_PARTY_LICENSES },
         manifest: 'manifest.json',
         rollupOptions: {
             input: ['resources/js/admin/app.tsx', 'resources/js/site/site.css', 'resources/js/site/consent.ts'],
+            output: { postBanner: copyrightBanner() },
             // Radix marks its modules "use client" for server-component frameworks. There are no
             // server components here, so the bundler dropping the directive changes nothing.
             onwarn(warning, warn) {

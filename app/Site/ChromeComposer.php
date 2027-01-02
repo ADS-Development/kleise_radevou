@@ -73,6 +73,7 @@ final readonly class ChromeComposer
             nav: $this->nav($language),
             footer: $this->footer($language),
             entity: $this->legal->entity($language),
+            rights: $this->legal->rights($language),
             consent: $this->analytics->banner($language),
         );
     }
@@ -99,6 +100,7 @@ final readonly class ChromeComposer
             nav: $this->nav($language),
             footer: $this->footer($language),
             entity: $this->legal->entity($language),
+            rights: $this->legal->rights($language),
             consent: $this->analytics->banner($language),
         );
     }

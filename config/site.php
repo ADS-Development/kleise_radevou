@@ -26,6 +26,10 @@ return [
         'vat' => (string) env('ENTITY_VAT', ''),
     ],
 
+    // The year the copyright notice in the footer starts from. The name beside it is the legal
+    // entity's, above; LICENSE names the same two for the source code.
+    'rights_since' => (string) env('RIGHTS_SINCE', '2026'),
+
     // Whether the legal texts have been reviewed; until they have, each legal page carries the
     // draft notice.
     'legal_reviewed' => (bool) env('LEGAL_REVIEWED', false),

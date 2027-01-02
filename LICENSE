@@ -1,0 +1,24 @@
+Copyright (c) 2026 ADS Solutions O.E. All rights reserved.
+
+This repository holds the source code, design, texts and documentation of the
+Kleise Radevou booking platform (kleiseradevou.gr), the "Software". The Software is
+proprietary. It is not open source.
+
+Being able to read this repository, or any page or script the platform serves, grants
+no licence. Without the prior written permission of the copyright holder, nobody may
+copy, modify, publish, distribute, sublicense, sell, host or offer the Software or any
+part of it, or make a work derived from it.
+
+The copyright holder expressly reserves the use of the Software and of the content it
+serves for text and data mining, including the training, fine-tuning and evaluation of
+artificial intelligence models, under Article 4(3) of Directive (EU) 2019/790.
+
+Third-party parts keep their own licences and belong to their own authors. They include
+the packages named in composer.lock and package-lock.json, the files of the Laravel
+application skeleton, and the parts of resources/js/admin/components/ui that started
+from shadcn/ui (MIT). Nothing above claims or limits them.
+
+The names, logos, photographs and texts of the businesses that use the platform belong
+to those businesses.
+
+Permission requests: support@kleiseradevou.gr

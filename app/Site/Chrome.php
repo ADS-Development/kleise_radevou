@@ -9,7 +9,8 @@ use Illuminate\Support\HtmlString;
 /**
  * What the site's layout renders around a page: the document's language, the head's title, meta
  * description, canonical and alternates, the header's wordmark, the public name beside the brand's
- * mark, its nav and language switch, and the footer's links and the entity line. A page has a
+ * mark, its nav and language switch, and the footer's links, the entity line and the
+ * copyright notice. A page has a
  * canonical and three alternates; the 404 has neither and carries noindex. The signup's frame
  * renders the header and the footer alone, from the same chrome. While the analytics tag's id is
  * set the chrome carries the consent banner, which both views render with its loader, and the
@@ -37,6 +38,7 @@ final readonly class Chrome
         public array $nav,
         public array $footer,
         public string $entity,
+        public string $rights,
         public ?ConsentBanner $consent,
     ) {}
 }

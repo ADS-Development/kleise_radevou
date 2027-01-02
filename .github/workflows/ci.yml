@@ -107,6 +107,12 @@ jobs:
         if: matrix.encoding
         run: bin/ascii-check.sh
 
+      # Every source file opens with the copyright line, once the line has been written into the
+      # tree with php bin/copyright.php --write. Until then the check says so and passes.
+      - name: Every source file names its owner
+        if: matrix.encoding
+        run: php bin/copyright.php
+
       # The extensions composer.json and the lock declare (gd, intl; exif for the tools; the
       # browser gate's sockets), with the database driver's. The runner having every one of them
       # is why no gate can notice an undeclared extension: a new use of one is declared in

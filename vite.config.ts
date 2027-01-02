@@ -1,5 +1,5 @@
 import { defineConfig, type Plugin } from 'vite';
-import { ADMIN_BUILD_DIR, assertAscii, BUILD_DIR, emptyExcept, escapeKnownNonAscii, isGreek } from './vite.shared.ts';
+import { ADMIN_BUILD_DIR, assertAscii, BUILD_DIR, copyrightBanner, emptyExcept, escapeKnownNonAscii, isGreek, THIRD_PARTY_LICENSES } from './vite.shared.ts';
 
 /*
  * The one booking bundle. A tenant pastes a classic script tag, so the output is an IIFE that
@@ -64,6 +64,7 @@ export default defineConfig({
         emptyOutDir: false,
         target: 'es2020',
         sourcemap: false,
+        license: { fileName: THIRD_PARTY_LICENSES },
         // Off, so the plain import of the stylesheet is written as a file rather than injected
         // into the script unguarded ahead of the boot, which installs it itself, once.
         cssCodeSplit: false,
@@ -72,6 +73,7 @@ export default defineConfig({
             input: 'resources/js/booking/embed.ts',
             output: {
                 format: 'iife',
+                postBanner: copyrightBanner(),
                 entryFileNames: 'embed.js',
                 // The one stylesheet is emitted as style.css whatever the entry is called.
                 assetFileNames: (asset) => (asset.names[0] === 'style.css' ? 'embed.css' : '[name][extname]'),

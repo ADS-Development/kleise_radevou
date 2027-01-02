@@ -41,6 +41,9 @@ return [
     // number; with none configured the line is entity, and no number is ever put in its place.
     'entity' => ':entity, :address',
     'entity_vat' => ':entity, :address, VAT number: :vat',
+    // The copyright notice under the entity line in the footer of every page: the year from
+    // site.rights_since and the legal entity's name from site.entity.
+    'rights' => 'Copyright :year :entity. All rights reserved.',
     // The legal pages' frame: the draft notice each carries at its top while the texts are
     // unreviewed (site.legal_reviewed), and the line naming its version's date.
     'legal' => [

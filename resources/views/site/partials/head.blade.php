@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $chrome->title }}</title>
     <meta name="description" content="{{ $chrome->description }}">
+    <meta name="copyright" content="{{ config('site.entity.name') }}">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 @if ($chrome->noindex)
     <meta name="robots" content="noindex">

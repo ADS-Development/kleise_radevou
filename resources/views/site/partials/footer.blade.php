@@ -1,7 +1,8 @@
 {{--
     The footer: a link to every page of the site but the home, in the page's language, as the
     router holds them, the public name, and on a line of its own the entity line, the legal
-    entity's name, address and VAT number from configuration, on the brand's paper. The signup's
+    entity's name, address and VAT number from configuration, with the copyright notice under it, on the brand's
+    paper. The signup's
     frame renders this same partial below the Inertia root. While the analytics tag's id is set it
     carries "Cookie settings", which the consent script makes reopen the banner and which is a
     link to the cookie notice where no script runs; while it is unset, nothing in its place.
@@ -22,5 +23,6 @@
 @endif
             <p class="ml-auto">{{ $chrome->name }}</p>
             <p class="site-entity basis-full text-xs">{{ $chrome->entity }}</p>
+            <p class="site-rights -mt-4 basis-full text-xs">{{ $chrome->rights }}</p>
         </div>
     </footer>
