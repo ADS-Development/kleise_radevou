@@ -159,6 +159,9 @@ describe('toasts', () => {
         const link = host.querySelector('.admin-toast__sign-in');
         expect(link?.textContent).toBe(keyedShell().text('toaster.sign_in'));
         expect([link?.getAttribute('href'), link?.getAttribute('target')]).toEqual(['/admin/login', '_blank']);
+
+        renderFlash({ kind: 'success', message: 'Saved.' });
+        expect(messages()).toEqual(['Not saved.', 'Saved.']);
     });
 
     it('pushes from anywhere under the provider', () => {

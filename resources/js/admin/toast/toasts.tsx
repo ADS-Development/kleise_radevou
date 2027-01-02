@@ -15,8 +15,9 @@ import type { Flash } from '../types';
  * The API is one hook: useToasts().push(kind, message) from anywhere under the provider, and
  * dismiss(id). A kind the admin does not recognise is shown as given and clears like any other
  * non-error; the message is always shown verbatim. An error said twice is shown once, the newer in
- * the older's place, so a press repeated does not pile the same words up. The toaster's own word, Dismiss, is the shell's,
- * in the page's language on every host.
+ * the older's place, so a press repeated does not pile the same words up; and the one that says
+ * the session ended goes when a later press lands. The toaster's own word, Dismiss, is the
+ * shell's, in the page's language on every host.
  */
 
 export const AUTO_CLEAR_MS = 5000;
@@ -38,6 +39,7 @@ type Toasts = {
 const ToastContext = createContext<Toasts | null>(null);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+    const signedOut = useShell().text(SIGNED_OUT_SENTENCE);
     const [toasts, setToasts] = useState<Toast[]>([]);
     const next = useRef(1);
     const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
@@ -57,7 +59,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         (kind: string, message: string) => {
             const id = next.current++;
 
-            setToasts((current) => [...current.filter((toast) => kind !== 'error' || toast.kind !== 'error' || toast.message !== message), { id, kind, message }]);
+            setToasts((current) => [...current.filter((toast) => toast.kind !== 'error' || toast.message !== (kind === 'error' ? message : signedOut)), { id, kind, message }]);
 
             if (kind !== 'error') {
                 timers.current.set(
@@ -66,7 +68,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 );
             }
         },
-        [dismiss],
+        [dismiss, signedOut],
     );
 
     useEffect(() => {
