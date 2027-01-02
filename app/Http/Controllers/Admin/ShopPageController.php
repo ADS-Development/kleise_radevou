@@ -9,6 +9,7 @@ use App\Http\AdminSession;
 use App\Http\AdminStrings;
 use App\Http\BookingPage;
 use App\Http\BusinessPage;
+use App\Http\OwnDomainOffer;
 use App\Http\Requests\SettingsRequest;
 use App\Http\Requests\ShopPageRequest;
 use App\Infrastructure\Db\SettingsReader;
@@ -31,7 +32,8 @@ use Inertia\Response;
  * details are the profile's own columns, so either screen shows what the other saved.
  *
  * The screen is given each layout's starting parts, so a change of layout moves the ones the owner
- * has not touched, and a link per layout to the page under it, which saves nothing.
+ * has not touched, and a link per layout to the page under it, which saves nothing. Where the
+ * own-domain add-on is offered to the viewer, its price comes as `domain_offer`.
  */
 final readonly class ShopPageController
 {
@@ -46,6 +48,8 @@ final readonly class ShopPageController
         private TenantUrls $urls,
         private SettingsReader $settings,
         private BusinessPage $business,
+        private OwnDomainOffer $offer,
+        private AdminSession $session,
     ) {}
 
     public function show(Request $request): Response
@@ -56,7 +60,14 @@ final readonly class ShopPageController
         $slug = Slug::of($tenant->slug);
         $profile = $this->settings->read($tenant)->profile;
 
+        $offer = $this->offer->to($tenant, $this->session->principal($request));
+
+        if ($offer !== null) {
+            AdminStrings::need($request, OwnDomainController::SECTION);
+        }
+
         return Inertia::render('ShopPage', [
+            ...($offer === null ? [] : ['domain_offer' => $offer]),
             'page' => ['design' => $page->design->value, ...$page->stored(), ...array_intersect_key($profile->toArray(), array_flip(ShopPageRequest::CONTACT))],
             'described' => $this->business->description($tenant, ShopPage::of($page->design, []), $profile, SiteLanguage::from(app()->getLocale())),
             'hosted' => $this->urls->hostedPage($slug),

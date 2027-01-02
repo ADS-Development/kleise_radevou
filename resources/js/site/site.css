@@ -3,24 +3,161 @@
  * admin's own stylesheet, scanning the site's Blade views alone, so it carries the classes they
  * use and nothing the admin's pages do. The layout links it and loads no script. It is dressed in
  * the brand's tokens, which it shares with the admin's stylesheet through the one tokens file
- * (brand/brand.css), and it names the site's two shared controls: the button, primary and
- * secondary, and the link inside a sentence.
+ * (brand/brand.css), and in the admin's two faces, Geologica for what is displayed and Inter for
+ * what is read, so a visitor who signs up stays in the same place. The faces come from their
+ * packages and are served from this host, so no page asks a third party for a font.
+ *
+ * What the site borrows from the product it borrows by name: the tile's round corner, the arcs in
+ * a tile's corner, the spark, and the calendar's red now line with its time, which on the home
+ * page marks the hours of a shop's day.
  */
 @import "tailwindcss" source(none);
+@import "@fontsource-variable/geologica/wght.css";
+@import "@fontsource-variable/inter/wght.css";
 @import "../brand/brand.css";
 
 @source "../../views/site";
 
+@theme inline {
+    --font-display: "Geologica Variable", var(--brand-font);
+    --font-text: "Inter Variable", var(--brand-font);
+    --color-now: #d92d3a;
+}
+
+@theme {
+    --breakpoint-nav: 60rem;
+    --radius-tile: 2rem;
+    --shadow-shot: 0 0 0 1px rgb(15 21 38 / 6%), 0 40px 80px -40px rgb(15 21 38 / 45%);
+    --shadow-card: 0 0 0 1px rgb(15 21 38 / 5%), 0 14px 30px -20px rgb(15 21 38 / 22%);
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    h1,
+    h2,
+    h3 {
+        font-family: var(--font-display);
+        text-wrap: balance;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+    }
+}
+
 @layer components {
+    .site-wrap {
+        @apply mx-auto w-full max-w-[75rem] px-5 sm:px-8;
+    }
+
+    .site-section {
+        @apply mt-24 sm:mt-36;
+    }
+
+    /* The site's three sizes of heading: a page's, a section's and an item's. */
+    .site-title {
+        @apply text-[2.5rem] leading-[1.04] font-semibold tracking-[-0.045em] sm:text-6xl;
+    }
+
+    .site-heading {
+        @apply text-[2rem] leading-[1.08] font-semibold tracking-[-0.04em] sm:text-5xl;
+    }
+
+    .site-item {
+        @apply text-2xl leading-[1.15] font-semibold tracking-[-0.03em] sm:text-[2rem];
+    }
+
+    .site-lead {
+        @apply text-lg leading-relaxed text-pretty text-brand-muted sm:text-xl sm:leading-relaxed;
+    }
+
     .site-button {
-        @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand-primary px-5 py-2.5 font-semibold text-brand-primary-contrast no-underline hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary;
+        @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand-primary px-6 py-3 font-semibold text-brand-primary-contrast no-underline transition-colors hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary;
     }
 
     .site-button--secondary {
-        @apply bg-brand-surface text-brand-primary ring-1 ring-brand-primary ring-inset hover:bg-brand-paper;
+        @apply bg-brand-surface text-brand-ink ring-1 ring-brand-line ring-inset hover:bg-brand-paper;
+    }
+
+    /* On the primary's own tile: the spark for the action, a line for the second one. */
+    .site-button--spark {
+        @apply bg-brand-accent text-brand-ink hover:bg-white focus-visible:outline-white;
+    }
+
+    .site-button--line {
+        @apply bg-transparent text-white ring-1 ring-white/50 ring-inset hover:bg-white/10 focus-visible:outline-white;
     }
 
     .site-link {
         @apply font-medium text-brand-primary underline underline-offset-4 hover:text-brand-primary-hover;
+    }
+
+    .site-tile {
+        @apply relative isolate overflow-hidden rounded-tile;
+    }
+
+    .site-shot {
+        @apply block h-auto w-full rounded-2xl bg-brand-paper shadow-shot;
+    }
+
+    .site-phone {
+        @apply block overflow-hidden rounded-[2.25rem] border-[7px] border-brand-ink bg-brand-ink shadow-shot;
+    }
+
+    .site-phone > img {
+        @apply block h-auto w-full rounded-[1.75rem];
+    }
+
+    /*
+     * An hour of the day on the home page, drawn as the calendar draws now: the time in the red
+     * pill at the gutter and the line running on from it across the hour.
+     */
+    .site-hour {
+        @apply relative pt-10 sm:pt-14;
+    }
+
+    .site-hour__now {
+        @apply absolute inset-x-0 top-0 flex items-center;
+    }
+
+    .site-hour__now::after {
+        @apply h-0.5 flex-1 bg-now content-[''];
+    }
+
+    .site-hour__now > time {
+        @apply rounded-full bg-now px-3 py-1 text-sm leading-none font-bold text-white tabular-nums;
+    }
+
+    .site-ticked {
+        @apply relative pl-8;
+    }
+
+    .site-ticked::before {
+        @apply absolute top-[0.2em] left-0 size-5 rounded-full bg-brand-primary content-[''];
+    }
+
+    .site-ticked::after {
+        @apply absolute top-[0.5em] left-[0.42rem] h-1.5 w-2.5 -rotate-45 border-b-2 border-l-2 border-brand-accent content-[''];
+    }
+
+    .site-question > summary {
+        @apply flex cursor-pointer list-none items-center justify-between gap-6 py-6 font-display text-lg font-semibold tracking-[-0.02em] sm:text-xl;
+    }
+
+    .site-question > summary::-webkit-details-marker {
+        @apply hidden;
+    }
+
+    .site-question > summary::after {
+        @apply flex size-9 flex-none items-center justify-center rounded-full bg-brand-paper text-xl leading-none font-normal text-brand-primary content-['+'];
+    }
+
+    .site-question[open] > summary::after {
+        @apply rotate-45;
     }
 }

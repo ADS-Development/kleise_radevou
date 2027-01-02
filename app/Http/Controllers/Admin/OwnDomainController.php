@@ -9,6 +9,7 @@ use App\Http\AdminSession;
 use App\Http\AdminStrings;
 use App\Http\BookingPayload;
 use App\Http\ErrorEnvelope;
+use App\Http\OwnDomainOffer;
 use App\Http\Requests\OwnDomainRequest;
 use App\OwnDomain\DomainRefused;
 use App\OwnDomain\DomainSubscriptions;
@@ -131,6 +132,14 @@ final readonly class OwnDomainController
             'state' => $state,
             'until' => $until === null ? null : BookingPayload::instant($until),
         ];
+    }
+
+    /** The offer of the add-on closed from its banner, on whichever screen showed it. */
+    public function closeOffer(Request $request, OwnDomainOffer $offer): RedirectResponse
+    {
+        $offer->close($this->current->get());
+
+        return redirect()->back(fallback: AdminSession::at($request, AdminSession::PREFIX));
     }
 
     private static function outcome(OwnDomain $domain): string

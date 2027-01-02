@@ -6,27 +6,27 @@
  * The tokens are the brand's own custom properties, every one named --brand-, so the admin's own
  * theme, its --primary and the rest, is never redefined here: the admin's stylesheet takes the
  * brand into its tokens inside the brand's scope alone (app.css). Each is also a Tailwind colour
- * or font, inline, for the site's views to spell as a utility. The brand's type is a system font
- * stack and no web font: a font file is binary under the ASCII rule, and a hosted font is a
- * third-party request before consent. The site, the signup and the wordmark are set in it, and
- * the site's stylesheet and the embed carry no font file. The admin and the console are set in
- * two faces of their own instead, which only the admin's build carries, from their packages, and
- * serves from this host (admin/app.tsx); this stack is what those faces fall back to.
+ * or font, inline, for the site's views to spell as a utility. This file's own type is a
+ * system stack, what the product's two faces fall back to and what the embed and the pages that
+ * carry no stylesheet are set in. The site, the signup, the admin and the console are set in the
+ * two faces, Inter for text and Geologica for headings, each build carrying them from their
+ * packages and serving them from this host, so no page asks a third party for a font.
  *
- * The primary carries white text at 7.1:1 and its hover at 9.2:1; the accent is a colour for the
- * mark and for shapes, never for text. The mark draws itself in the primary, the accent and the
- * contrast, spelled as these values, since a favicon reads no stylesheet.
+ * The primary carries white text at 6.0:1 and its hover at 8.2:1; the accent, the admin's spark, is a colour
+ * for the mark and for fills under ink text, never for text on white. The mark is the admin's own,
+ * the ticked ring on the primary's tile, drawn in the primary, the contrast and the accent, spelled
+ * as these values, since a favicon reads no stylesheet.
  */
 
 :root {
-    --brand-primary: #1d5b8f;
-    --brand-primary-hover: #174a75;
+    --brand-primary: #2250f0;
+    --brand-primary-hover: #1a3fc2;
     --brand-primary-contrast: #ffffff;
-    --brand-accent: #e0704f;
-    --brand-ink: #14212d;
-    --brand-muted: #5a6876;
-    --brand-line: #dbe2e9;
-    --brand-paper: #f4f7fa;
+    --brand-accent: #cdf64b;
+    --brand-ink: #0f1526;
+    --brand-muted: #4a5268;
+    --brand-line: #dfe4f1;
+    --brand-paper: #f1f5ff;
     --brand-surface: #ffffff;
     --brand-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
 }

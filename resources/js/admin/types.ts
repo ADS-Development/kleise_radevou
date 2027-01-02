@@ -1849,6 +1849,7 @@ export type PageStrings = {
 export type DomainStrings = {
     page: { title: string; back: string; lead: string };
     address: { title: string; help: string };
+    offer: { title: string; body: string; short: string; action: string; close: string; example: string };
     off: { title: string; what: string; next: string; stopped: string; inactive: string };
     billing: { title: string; keeps: string; details: string; active: string; grace: string; open: string; unpaid: string; ended: string; cancel: string; owner: string; buy: string; continue: string; manage: string; opening: string; wait: string; refusals: { closed: string; running: string; nothing: string; failed: string } };
     closed: { what: string; next: string };

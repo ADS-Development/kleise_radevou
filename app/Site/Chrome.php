@@ -20,7 +20,7 @@ final readonly class Chrome
     /**
      * @param  array<string, string>  $alternates  by hreflang
      * @param  list<array{href: string, label: string}>  $nav
-     * @param  list<array{href: string, label: string}>  $footer
+     * @param  list<array{heading: string, links: list<array{href: string, label: string}>}>  $footer  by group, each under its heading
      */
     public function __construct(
         public SiteLanguage $language,
@@ -35,6 +35,8 @@ final readonly class Chrome
         public string $switchHref,
         public string $switchLabel,
         public array $nav,
+        public string $signin,
+        public string $signup,
         public array $footer,
         public string $entity,
         public ?ConsentBanner $consent,

@@ -36,7 +36,7 @@ export default function Signup({ categories, timezones, centralHost, action, leg
         <main className="admin-signup mx-auto flex max-w-md flex-col gap-6 px-6 py-12">
             <Head title={strings.form.title} />
             <Card variant="form" className="flex flex-col gap-6">
-                <h1 className="text-dialog-title">{strings.form.heading}</h1>
+                <h1 className="font-display text-dialog-title">{strings.form.heading}</h1>
                 <SignupForm
                     data={form.data}
                     strings={strings}

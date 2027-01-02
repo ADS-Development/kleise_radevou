@@ -290,7 +290,7 @@ it('reads every prop of every route in Greek for a user at el under lang el, and
         + 8 // Opening hours
         + 2 // Online payments
         + 5; // Booking link
-    $domain = 176 + 83 // The Own domain screen: the shell and its own
+    $domain = 176 + 89 // The Own domain screen: the shell and its own
         + 2 * 2; // The two lines to it, in the settings section both readers of it carry
     expect($walked)->toBe(['rows' => 22, 'props' => 64, 'leaves' => $domain + 21 * 176 + 12 * 203 + 2 * 191 + $setup + 3 * 334 + 4 * 120 + 77 + 5 * 182 + 2 * 146 + 2 * 98 + 104 + 45 + 88 + 2 * 82 + 2 * 93 + 21 + 118]);
 });

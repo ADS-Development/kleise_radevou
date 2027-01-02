@@ -43,6 +43,22 @@ function siteLinksIn(HTMLDocument $document, string $selector): array
 }
 
 /**
+ * The pages the footer links: every page named but the home, in its three groups, the product's
+ * pages, the verticals and the legal pages, each group in the order named.
+ *
+ * @param  list<string>  $names
+ * @return list<string>
+ */
+function siteFooterPages(array $names): array
+{
+    $product = array_filter($names, fn (string $name): bool => ! in_array($name, [SitePages::HOME, SitePages::VERTICAL, ...SitePages::LEGAL], true));
+    $verticals = array_filter($names, fn (string $name): bool => $name === SitePages::VERTICAL);
+    $legal = array_filter($names, fn (string $name): bool => in_array($name, SitePages::LEGAL, true));
+
+    return [...array_values($product), ...array_values($verticals), ...array_values($legal)];
+}
+
+/**
  * The links the nav or the footer carries to pages in a language, in the order given: each
  * page's address and its label from site.php, a page served once per key under each of its keys
  * in order, labelled under its key.
@@ -154,11 +170,9 @@ it('lists in the nav and the footer only the site\'s pages the router holds, so 
     $linksOn = fn (SiteLanguage $language, string $selector): array => siteLinksIn(siteDocument($this->get($urls->central($language->uri('/')))), $selector);
     $held = $pages->names();
 
-    // The nav: the pages SitePages::NAV names that the router holds, in its order; the footer:
-    // every page but the home, in the order they were registered.
     foreach (SiteLanguage::cases() as $language) {
         expect($linksOn($language, 'header .site-nav'))->toBe(siteLinksTo(array_intersect(SitePages::NAV, $held), $language), $language->value)
-            ->and($linksOn($language, 'footer .site-footer-nav'))->toBe(siteLinksTo(array_diff($held, [SitePages::HOME]), $language), $language->value);
+            ->and($linksOn($language, 'footer .site-footer-nav'))->toBe(siteLinksTo(siteFooterPages($held), $language), $language->value);
     }
 
     // Every nav page no route holds yet, then a page no nav names, registered now. No language
@@ -174,7 +188,7 @@ it('lists in the nav and the footer only the site\'s pages the router holds, so 
 
     foreach (SiteLanguage::cases() as $language) {
         expect($linksOn($language, 'header .site-nav'))->toBe(siteLinksTo(SitePages::NAV, $language), $language->value)
-            ->and($linksOn($language, 'footer .site-footer-nav'))->toBe(siteLinksTo([...array_diff($held, [SitePages::HOME]), ...$later], $language), $language->value);
+            ->and($linksOn($language, 'footer .site-footer-nav'))->toBe(siteLinksTo(siteFooterPages([...$held, ...$later]), $language), $language->value);
     }
 });
 

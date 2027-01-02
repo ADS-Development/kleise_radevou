@@ -14,7 +14,7 @@
 return [
     'hair-salons' => [
         'title' => 'Online booking for hair salons - :name',
-        'description' => 'Your own booking page for cuts, colour and styling, and the same booking on your salon\'s website. Seven days free, no card needed.',
+        'description' => 'Your own booking page for cuts, colour and styling, and the same booking on your salon\'s website. Free for the whole team, no card needed.',
         'heading' => 'Online booking for your hair salon',
         'intro' => 'Clients choose the service, the stylist and the time, and book from your own page or your website at any hour, without making an account.',
         'benefits' => [
@@ -37,12 +37,12 @@ return [
         ],
         'closing' => [
             'line' => 'Open your salon\'s booking page today.',
-            'action' => 'Start your free trial',
+            'action' => 'Start for free',
         ],
     ],
     'barbers' => [
         'title' => 'Online booking for barbers - :name',
-        'description' => 'Your own booking page for cuts, fades and beard trims, and the same booking on your barbershop\'s website. Seven days free, no card needed.',
+        'description' => 'Your own booking page for cuts, fades and beard trims, and the same booking on your barbershop\'s website. Free for the whole team, no card needed.',
         'heading' => 'Online booking for your barbershop',
         'intro' => 'Customers see when each barber is free and book a cut from your page or your website, without making an account.',
         'benefits' => [
@@ -65,12 +65,12 @@ return [
         ],
         'closing' => [
             'line' => 'Open your barbershop\'s booking page today.',
-            'action' => 'Start your free trial',
+            'action' => 'Start for free',
         ],
     ],
     'nails' => [
         'title' => 'Online booking for nail studios - :name',
-        'description' => 'Your own booking page for manicures, gel and nail art, and the same booking on your studio\'s website. Seven days free, no card needed.',
+        'description' => 'Your own booking page for manicures, gel and nail art, and the same booking on your studio\'s website. Free for the whole team, no card needed.',
         'heading' => 'Online booking for your nail studio',
         'intro' => 'Clients choose the treatment and a time that suits them, and book from your page or your website at any hour, without making an account.',
         'benefits' => [
@@ -93,12 +93,12 @@ return [
         ],
         'closing' => [
             'line' => 'Open your nail studio\'s booking page today.',
-            'action' => 'Start your free trial',
+            'action' => 'Start for free',
         ],
     ],
     'beauty' => [
         'title' => 'Online booking for beauty salons - :name',
-        'description' => 'Your own booking page for facials, waxing, lashes and brows, and the same booking on your salon\'s website. Seven days free, no card needed.',
+        'description' => 'Your own booking page for facials, waxing, lashes and brows, and the same booking on your salon\'s website. Free for the whole team, no card needed.',
         'heading' => 'Online booking for your beauty salon',
         'intro' => 'Clients look through your treatments, choose a time and book from your page or your website, without making an account.',
         'benefits' => [
@@ -121,12 +121,12 @@ return [
         ],
         'closing' => [
             'line' => 'Open your beauty salon\'s booking page today.',
-            'action' => 'Start your free trial',
+            'action' => 'Start for free',
         ],
     ],
     'massage' => [
         'title' => 'Online booking for massage therapists - :name',
-        'description' => 'Your own booking page for massages of every length, and the same booking on your practice\'s website. Seven days free, no card needed.',
+        'description' => 'Your own booking page for massages of every length, and the same booking on your practice\'s website. Free for the whole team, no card needed.',
         'heading' => 'Online booking for your massage practice',
         'intro' => 'Clients choose a massage, see when you are free and book from your page or your website, without making an account.',
         'benefits' => [
@@ -149,12 +149,12 @@ return [
         ],
         'closing' => [
             'line' => 'Open your massage practice\'s booking page today.',
-            'action' => 'Start your free trial',
+            'action' => 'Start for free',
         ],
     ],
     'physiotherapy' => [
         'title' => 'Online booking for physiotherapists - :name',
-        'description' => 'Your own booking page for assessments and treatment sessions, and the same booking on your practice\'s website. Seven days free, no card needed.',
+        'description' => 'Your own booking page for assessments and treatment sessions, and the same booking on your practice\'s website. Free for the whole team, no card needed.',
         'heading' => 'Online booking for your physiotherapy practice',
         'intro' => 'Patients choose the session and a time that suits them, and book from your page or your website, without making an account.',
         'benefits' => [
@@ -177,7 +177,7 @@ return [
         ],
         'closing' => [
             'line' => 'Open your physiotherapy practice\'s booking page today.',
-            'action' => 'Start your free trial',
+            'action' => 'Start for free',
         ],
     ],
 ];

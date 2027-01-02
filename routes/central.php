@@ -14,6 +14,7 @@ use App\Http\Controllers\Site\HomeController;
 use App\Http\Controllers\Site\LegalController;
 use App\Http\Controllers\Site\NotFoundController;
 use App\Http\Controllers\Site\PricingController;
+use App\Http\Controllers\Site\SignInController;
 use App\Http\Controllers\Site\SitemapController;
 use App\Http\Controllers\Site\VerticalController;
 use App\Http\Middleware\HandleCentralInertiaRequests;
@@ -112,6 +113,13 @@ SiteRoutes::page('/', HomeController::class, 'site.home', 'home');
 SiteRoutes::page('/features', FeaturesController::class, 'site.features', 'features');
 SiteRoutes::page('/pricing', PricingController::class, 'site.pricing', 'pricing');
 SiteRoutes::page('/faq', FaqController::class, 'site.faq', 'faq');
+
+/*
+ * Sign in: every shop signs in on its own address, so the page asks for that address and sends
+ * the person there. The form is a GET to the page itself, its one field in the query, so it needs
+ * no session and no cross-site token.
+ */
+SiteRoutes::page('/sign-in', SignInController::class, SitePages::SIGNIN, 'sign-in');
 
 /*
  * The six vertical pages: one template, one page served once per key, the parameter constrained

@@ -19,7 +19,7 @@ it('opens the home in English with its hero and its signup action, which leads t
     $page = $this->visit($urls->central('/'))
         ->assertScript('document.documentElement.lang', 'en')
         ->assertSeeIn('main .site-hero h1', __('home.heading', [], 'en'))
-        ->assertSeeIn('main .site-hero .site-hero-claims', __('home.hero.claims.trial', siteTrialDays(), 'en'))
+        ->assertSeeIn('main .site-hero .site-hero-claims', __('home.hero.claims.free', [], 'en'))
         ->assertSeeIn('main .site-hero .site-hero-start', __('home.hero.start', [], 'en'))
         ->assertAttribute('main .site-hero .site-hero-start', 'href', $urls->central('/signup'))
         ->assertVisible('main .site-hero .site-hero-start')
@@ -54,3 +54,22 @@ it('switches the home to Greek, the document\'s language reading el, and back to
         ->assertSeeIn('header .site-switch', __('site.language', [], 'el'))
         ->assertNoJavaScriptErrors();
 });
+
+it('folds the nav, the language switch and sign in into a menu on a phone, opened with no script, and nothing runs past the edge', function (string $path) {
+    $urls = app(TenantUrls::class);
+    $language = str_starts_with($path, '/el') ? 'el' : 'en';
+
+    $this->visit($urls->central($path))
+        ->resize(360, 780)
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true)
+        ->assertVisible('header .site-signup')
+        ->assertMissing('header .site-nav')
+        ->click('header .site-menu summary')
+        ->assertSeeIn('header .site-menu', __('site.pages.pricing', [], $language))
+        ->click(sprintf('header .site-menu a[href="%s"]', $urls->central(($language === 'el' ? '/el' : '').'/sign-in')))
+        ->waitForText(__('sign-in.lead', [], $language))
+        ->assertPathIs(($language === 'el' ? '/el' : '').'/sign-in')
+        ->assertSeeIn('main > div', __('sign-in.heading', [], $language))
+        ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true)
+        ->assertNoJavaScriptErrors();
+})->with(['/', '/el', '/el/features', '/el/pricing']);

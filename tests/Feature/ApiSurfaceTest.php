@@ -314,6 +314,7 @@ it('names the public surface, the routes behind the manage token and the pages b
         'admin.settings.domain.destroy' => ['permission:manageSettings'],
         'admin.settings.domain.buy' => ['permission:manageBilling'],
         'admin.settings.domain.payment' => ['permission:manageBilling'],
+        'admin.settings.domain.offer.close' => ['permission:manageBilling'],
         'admin.settings.export' => ['permission:manageBilling'],
         'admin.settings.close' => ['permission:manageBilling'],
         'admin.settings.update' => ['permission:manageSettings'],
@@ -657,6 +658,7 @@ it('spells the admin surface under the prefix, verb by path: the door, the forgo
         'DELETE /admin/settings/domain' => $configures,
         'POST /admin/settings/domain/buy' => adminAccess('permission:manageBilling'),
         'POST /admin/settings/domain/payment' => adminAccess('permission:manageBilling'),
+        'POST /admin/settings/domain/offer/close' => adminAccess('permission:manageBilling'),
         // The Danger zone's export of everything the tenant holds: a data right and no
         // configuration, so never behind the gate.
         'GET /admin/settings/export' => adminAccess('permission:manageBilling'),
@@ -899,6 +901,7 @@ it('counts every API route under a limit and counts two posts of the pages alone
         'admin.settings.domain.destroy' => [],
         'admin.settings.domain.buy' => ['throttle:billing'],
         'admin.settings.domain.payment' => ['throttle:billing'],
+        'admin.settings.domain.offer.close' => [],
         'admin.settings.export' => [],
         'admin.settings.close' => ['throttle:billing'],
         'admin.settings.update' => [],

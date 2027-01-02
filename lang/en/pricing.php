@@ -2,104 +2,76 @@
 
 /*
  * The pricing page in English. Its title and meta description are the head's and its heading the
- * page's h1. No plan's name, no amount and no count of plans is spelled here: they are the plan
- * catalogue's, in config/billing.php, so a changed catalogue changes the page with no edit to this
- * file. Every amount is followed by card.period, which says it is a month's price and ex VAT. The
- * FAQ answers the six objections to the price, each true of the product as built; the commission
- * answer keeps the narrowed form the home's hero carries and the trial's end is answered as
- * faq.php answers it. The title, the description, the heading, the lead and the FAQ's items are
- * read with the public name filled in as :name; the cards, the floor's lines, the features and the
- * table are read with nothing filled in (App\Site\PricingSheet), so none of those names :name. The
- * trial's length is :count wherever a value names it, its days from the code's constant, so a
- * changed trial changes the page with no edit to this file.
+ * page's h1. The product is free and one thing costs, a shop's own domain; its amount is never
+ * spelled here: it is config/site.php's (App\Site\DomainPrice), :price wherever a value names it,
+ * and the words after it on the card are period's, chosen by what the configuration says of VAT.
+ * The free and domain cards also stand on the home page. The commission answer keeps the narrowed
+ * form the home's hero carries. The title, the description, the heading, the lead and the FAQ's
+ * items are read with the public name filled in as :name.
  */
 
 return [
     'title' => 'Pricing - :name',
-    'description' => 'Monthly prices for :name, ex VAT, with no commission on bookings and no contract. :count days free, no card needed.',
-    'heading' => 'Pricing',
-    'lead' => 'One flat price a month for your business, however many bookings you take. Start with :count days free. No card needed.',
-    // Each plan's card: its name and amount are the catalogue's; this line follows the amount.
-    'card' => [
-        'period' => 'a month, ex VAT',
-        'trial' => ':count days free, no card needed.',
-        'includes' => 'What it includes',
-        'action' => 'Start your free trial',
+    'description' => ':name is free for your whole team, with no card and no commission on bookings. You pay only if you connect your own domain.',
+    'heading' => 'Free, for the whole team',
+    'lead' => 'A website and a booking system in one. You pay only if you want them on your own domain. No contract, and no card to start.',
+    // What follows the domain's amount: VAT on top, or inside it.
+    'period' => [
+        'excluded' => 'a month + VAT',
+        'included' => 'a month with VAT',
     ],
-    // What every plan includes, the floor: each card's first lines, and the table's first rows.
+    'free' => [
+        'name' => 'The whole product',
+        'body' => 'For one person or for twenty, however many bookings you take. No card needed.',
+        'action' => 'Start for free',
+    ],
+    'domain' => [
+        'name' => 'Your own domain',
+        'body' => 'Your page becomes your shop\'s website, at an address you own, such as yourshop.com. Without it, you keep the free address we give you.',
+    ],
+    // What the free product includes, the list on the pricing page.
     'includes' => [
-        'Services, bookings and the calendar',
-        'Your own booking page, and the same booking on your website',
-        'Email confirmations and reminders',
-        'Online payments, or payment on site',
-    ],
-    // Each feature a plan may grant, by its slug: its row in the table, with what a plan with it
-    // and a plan without it reads there, and the line a card carries with it and without it.
-    'features' => [
-        'staff' => [
-            'label' => 'Staff members',
-            'has' => 'Any number',
-            'lacks' => 'One',
-            'with' => 'Any number of staff members, each with their own hours, services and calendar',
-            'without' => 'One staff member',
+        'heading' => 'What you get for free',
+        'items' => [
+            'Your own booking page, in Greek and in English',
+            'A calendar for every person on your team',
+            'Shifts, breaks and days off',
+            'A customer list, with import from Excel or CSV',
+            'Confirmations and reminders by email',
+            'Payment online through your own Stripe account, or at the shop',
+            'Reports on bookings and takings',
+            'Roles for the owner, a manager and the team',
+            'Booking inside the website you already have',
+            'An admin that works on your phone',
         ],
-    ],
-    // The table of what each plan has: its heading, the head of the rows' column, and the cell a
-    // plan reads under a row every plan has.
-    'table' => [
-        'heading' => 'Compare the plans',
-        'item' => 'What you get',
-        'included' => 'Included',
     ],
     // The questions a business asks about the price, each a heading over its answer's paragraphs,
     // the key its anchor.
     'faq' => [
         'heading' => 'Questions about the price',
         'items' => [
+            'free' => [
+                'question' => 'Will it stay free?',
+                'answer' => [
+                    'Everything is free today. If that ever changes, we will tell you before it does, and you will never be charged for something you have not chosen yourself.',
+                ],
+            ],
             'commission' => [
                 'question' => 'Do you take a commission?',
                 'answer' => [
-                    'No commission on bookings, or on payments through your own provider. You pay the monthly price of your plan, the same however many bookings you take.',
+                    'No commission on bookings, or on payments through your own provider. If you take cards online, Stripe charges its own fee, straight to your account with them.',
                 ],
             ],
-            // Whether a cancellation runs to the end of the paid month is the billing provider's
-            // portal setting, not this application's, so the answer says no more than any
-            // setting makes true.
-            'contract' => [
-                'question' => 'Is there a contract?',
+            'domain' => [
+                'question' => 'What does the price for the domain include?',
                 'answer' => [
-                    'No. You pay month by month and can cancel at any time.',
+                    'Connecting a domain you own to your page, and its security certificate. You buy the domain itself from any company that sells them.',
                 ],
             ],
-            'card' => [
-                'question' => 'Do I need a card for the free trial?',
+            'stop' => [
+                'question' => 'What if I stop paying for the domain?',
                 'answer' => [
-                    'No. The :count days are free and no card is needed. You add a card only when you choose a plan.',
-                ],
-            ],
-            // The checkout collects the business's VAT number and asks the billing provider for
-            // automatic tax where billing.provider.automatic_tax is on, so whether the invoice
-            // carries VAT rests on the provider's own tax setup; the answer names the invoice
-            // alone.
-            'invoice' => [
-                'question' => 'Do I get an invoice?',
-                'answer' => [
-                    'Yes. Every payment for your subscription comes with an invoice, which you open from the Billing screen of your admin.',
-                ],
-            ],
-            'trial' => [
-                'question' => 'What happens when the trial ends?',
-                'answer' => [
-                    'We email you three days before it ends and again on its last day. To keep going, choose a plan and add a card on the Billing screen of your admin.',
-                    'If you do not, setup changes are paused: your booking page keeps taking bookings, but you cannot change your services, staff, opening hours or settings. Thirty days after the trial ends, we start closing the account. We email you, and you have thirty more days to choose a plan and keep it.',
-                ],
-            ],
-            // Change plan is offered while a subscription runs (active, grace and past_due), never
-            // in the trial, whose road is the plan choice.
-            'change' => [
-                'question' => 'Can I change plan?',
-                'answer' => [
-                    'Yes. While your subscription runs, change it from the Billing screen of your admin. Adding staff takes effect at once. To go back to one staff member, first leave only one staff member active.',
+                    'Nothing is lost. Your page goes on working at your free address, with your bookings and your customers.',
                 ],
             ],
         ],
