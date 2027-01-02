@@ -95,6 +95,34 @@ it('answers the public route\'s shape byte for byte for the same chain and windo
         ->and($admin->headers->get('Cache-Control'))->toContain('no-store');
 });
 
+it('leaves a flash for the page that follows a write, where the read lands between the two', function () {
+    config(['session.driver' => 'database']);
+    app('session')->forgetDrivers();
+    $owner = adminAvailabilityUser();
+    $id = str_repeat('c', 40);
+    $flash = ['kind' => 'success', 'message' => 'Saved.'];
+    DB::table('sessions')->insert([
+        'id' => $id,
+        'user_id' => $owner->id,
+        'payload' => base64_encode((string) json_encode(['_token' => 'token', 'flash' => $flash, '_flash' => ['old' => ['flash'], 'new' => []]])),
+        'last_activity' => now()->getTimestamp(),
+    ]);
+    $cookie = config('session.cookie');
+    assert(is_string($cookie));
+    $this->actingAs($owner)->withCookie($cookie, $id)->withCredentials();
+    // The guard's own sign-in above may have taken another id; the cookie names the row.
+    app('session')->forgetDrivers();
+
+    $this->getJson(tenantUrl('luna', '/admin/api/availability?'.adminAvailabilityQuery()))->assertOk();
+
+    $this->get(tenantUrl('luna', '/admin/customers'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('flash', $flash));
+    $this->get(tenantUrl('luna', '/admin/customers'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('flash', null));
+});
+
 it('answers an empty window with its days alone, while the public read names the next day holding a start beside them', function () {
     $query = adminAvailabilityQuery(['from' => '2026-11-08', 'to' => '2026-11-09', 'same_staff' => 'false']);
     $public = $this->getJson(tenantUrl('luna', '/api/v1/availability?'.$query))->assertOk();
