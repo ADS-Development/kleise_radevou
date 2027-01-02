@@ -110,7 +110,7 @@ it('makes a booking wait behind a day being taken off, then read the new hours a
     $run->release();
     $run->awaitCheckpoint('save', LockedHours::LOCKED);
     $run->releaseCheckpoint('book.start');
-    $waiting = lockWaiter('select id, status from staff');
+    $waiting = lockWaiter('select id, status, is_implicit from staff');
     $bookedWhileSaving = $run->hasOutcome('book');
     $run->releaseCheckpoint(LockedHours::LOCKED);
     $outcomes = $run->wait();

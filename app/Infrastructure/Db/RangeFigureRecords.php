@@ -342,13 +342,14 @@ final readonly class RangeFigureRecords
     /**
      * The hours of the members the filter offers over the dates from the first to the last, both
      * inclusive, through StaffHours::of, the seam the Calendar draws its hours by: the member
-     * chosen, else the active members who perform the service chosen, else every active member.
+     * chosen, else the active members who perform the service chosen, else every active member. The
+     * business's own row offers no minute beside a team (BusinessRow).
      *
      * @return array<int, array<string, array{windows: list<array{start: string, end: string}>, closures: list<array{start: string|null, end: string|null, reason: string|null, business: bool}>}>>
      */
     private function offered(Tenant $tenant, string $first, string $last, FigureFilter $filter): array
     {
-        $members = $this->db->connection()->table($tenant->schema_name.'.staff')->where('status', 'active')->orderBy('id');
+        $members = $this->db->connection()->table($tenant->schema_name.'.staff', 'member')->where('status', 'active')->where(BusinessRow::mayServe($tenant->schema_name, 'member'))->orderBy('id');
 
         if ($filter->staffId !== null) {
             $members->where('id', $filter->staffId);

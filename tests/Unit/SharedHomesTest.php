@@ -148,6 +148,7 @@ it('reads every loop over the tenants\' schemas from Tenant::built() alone, so n
     expect(sharedHomeSpellers(['app'], '/Tenant::built\(\)/'))->toBe([
         'app/Console/Commands/BackfillMapsCommand.php',
         'app/Console/Commands/MigrateTenantsCommand.php',
+        'app/Console/Commands/ReportBusinessRowsCommand.php',
         'app/Console/Commands/RetentionSweepCommand.php',
         'app/Console/Commands/SweepHoldsCommand.php',
     ])

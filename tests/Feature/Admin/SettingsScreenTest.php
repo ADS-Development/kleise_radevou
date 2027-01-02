@@ -770,6 +770,8 @@ it('replaces the implicit member\'s whole week through the route naming no membe
     $owner = settingsOwner();
     $implicit = implicitStaffId('tenant_luna');
     DB::table('tenant_luna.service_staff')->insert(['service_id' => LunaFixture::id('services', 'Haircut'), 'staff_id' => $implicit]);
+    // The business's own row is what customers book only where no member is active.
+    DB::table('tenant_luna.staff')->where('is_implicit', false)->update(['status' => 'inactive']);
     $sunday = '2026-12-06';
 
     expect(implicitStarts($this, $sunday))->toBe([]);

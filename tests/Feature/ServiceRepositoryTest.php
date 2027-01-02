@@ -93,7 +93,7 @@ it('answers the active services among the ids asked for, keyed by id, each as th
         ->and($services[$cut]->staffIds)->toBe([]);
 });
 
-it('names a service\'s active assigned staff members with the implicit one among them, ascending, and never an inactive one', function () {
+it('names a service\'s active assigned staff members ascending, never an inactive one, and the implicit one only once no member is active', function () {
     provisionTenant('acme');
     $implicit = repositoryImplicitId('tenant_acme');
     $sam = repositoryStaff('tenant_acme', 'Sam');
@@ -103,10 +103,14 @@ it('names a service\'s active assigned staff members with the implicit one among
     repositoryAssign('tenant_acme', $cut, $gone);
     repositoryAssign('tenant_acme', $cut, $implicit);
 
-    expect(serviceRepository()->bookable([$cut])[$cut]->staffIds)->toBe([$implicit, $sam]);
+    expect(serviceRepository()->bookable([$cut])[$cut]->staffIds)->toBe([$sam]);
+
+    DB::table('tenant_acme.staff')->where('id', $sam)->update(['status' => 'inactive']);
+
+    expect(serviceRepository()->bookable([$cut])[$cut]->staffIds)->toBe([$implicit]);
 });
 
-it('draws on the services and members offered online on the public road, the implicit member among them, and on every active one on the whole pool', function () {
+it('draws on the services and members offered online on the public road and on every active one on the whole pool, the implicit member standing aside on both, even where no member is offered online', function () {
     provisionTenant('acme');
     $implicit = repositoryImplicitId('tenant_acme');
     $sam = repositoryStaff('tenant_acme', 'Sam');
@@ -122,9 +126,13 @@ it('draws on the services and members offered online on the public road, the imp
     $whole = serviceRepository(pool: Pool::Whole)->bookable([$cut, $private]);
 
     expect(array_keys($online))->toBe([$cut])
-        ->and($online[$cut]->staffIds)->toBe([$implicit, $sam])
+        ->and($online[$cut]->staffIds)->toBe([$sam])
         ->and(array_keys($whole))->toBe([$cut, $private])
-        ->and($whole[$cut]->staffIds)->toBe([$implicit, $sam, $away]);
+        ->and($whole[$cut]->staffIds)->toBe([$sam, $away]);
+
+    DB::table('tenant_acme.staff')->where('id', $sam)->update(['online' => false]);
+
+    expect(serviceRepository(pool: Pool::Online)->bookable([$cut])[$cut]->staffIds)->toBe([]);
 });
 
 it('answers nothing for no ids, without a statement, and nothing for ids no active service has', function () {

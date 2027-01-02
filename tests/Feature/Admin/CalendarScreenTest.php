@@ -972,7 +972,7 @@ it('counts the business closures of one date together where they overlap or touc
 
 it('reads the opening week in two statements, each member\'s status and flag and the stored patterns, so a window read names the service links once and no closure outside its dates, and asks for the note marks with one array', function () {
     $tenant = Tenant::query()->where('slug', 'luna')->sole();
-    $wide = app(OpeningWeek::class)->of($tenant, app(StaffRecords::class)->all($tenant), '2026-11-05');
+    $wide = app(OpeningWeek::class)->of(app(StaffRecords::class)->all($tenant), '2026-11-05');
     calendared([['Haircut', 'Elena Papadaki', '2026-11-03 10:00', 45]]);
     calendared([['Beard trim', 'Nikos Georgiou', '2026-11-03 12:00', 30]]);
     $statements = [];

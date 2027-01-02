@@ -71,6 +71,7 @@ return [
         'minutes_gap' => ':n min, :count min gap',
         'online' => 'Online',
         'not_online' => 'Not online',
+        'nobody' => 'Nobody performs it. Choose who does.',
     ],
     'modes' => [
         'free' => 'Free',

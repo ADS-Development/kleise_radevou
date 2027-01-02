@@ -34,7 +34,7 @@ export type Service = {
 
 export type Window = { weekday: number; start: string; end: string };
 
-export type Member = { id: number; name: string; active: boolean; service_ids: number[]; windows: Window[] };
+export type Member = { id: number; name: string; active: boolean; is_implicit: boolean; service_ids: number[]; windows: Window[] };
 
 export type View = { kind: 'list' } | { kind: 'create' } | { kind: 'detail'; id: number };
 
@@ -236,6 +236,21 @@ export function createLinks(roster: readonly Member[]): number[] {
     const [only] = roster;
 
     return roster.length === 1 && only !== undefined ? [only.id] : [];
+}
+
+/**
+ * The rows who may perform a service: every member, and the business's own row only while no
+ * member is active, since beside a team that row takes no bookings (BusinessRow on the server).
+ */
+export function performers(roster: readonly Member[]): Member[] {
+    const team = roster.some((member) => member.active && !member.is_implicit);
+
+    return roster.filter((member) => !member.is_implicit || !team);
+}
+
+/** Whether nobody active performs the service, so nobody can book it. */
+export function unperformed(serviceId: number, roster: readonly Member[]): boolean {
+    return !performers(roster).some((member) => member.active && member.service_ids.includes(serviceId));
 }
 
 /** The members whose links name the service: the checklist's ticks as the server holds them. */

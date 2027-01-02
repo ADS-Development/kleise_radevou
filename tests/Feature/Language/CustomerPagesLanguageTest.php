@@ -397,10 +397,10 @@ it('walks the business page in Greek by the keys of pages.php: every business ke
     }
 
     $address = tenantUrl('luna', $greekDefault ? '/' : '/el');
-    // Monday 2 November on luna's wall: the day's 09:00 to 18:00 holding the instant, still to
-    // come, and ended.
+    // Monday 2 November on luna's wall: Elena's 09:00 to 13:00 holding the instant, still to
+    // come, and the day ended. The business's own row, open all day, stands aside for her.
     $states = [
-        '2026-11-02 10:00' => pageSentence(BusinessPage::OPEN_UNTIL, ['time' => '18:00'], SiteLanguage::Greek),
+        '2026-11-02 10:00' => pageSentence(BusinessPage::OPEN_UNTIL, ['time' => '13:00'], SiteLanguage::Greek),
         '2026-11-02 08:00' => pageSentence(BusinessPage::OPENS_AT, ['time' => '09:00'], SiteLanguage::Greek),
         '2026-11-02 19:00' => pageSentence(BusinessPage::CLOSED_TODAY, [], SiteLanguage::Greek),
     ];

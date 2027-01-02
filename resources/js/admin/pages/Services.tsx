@@ -11,7 +11,7 @@ import { type BookingLink, copyLinkOf } from '@/lib/booking-link';
 import { clockOf, type TenantClock } from '@/lib/format';
 import { useShell } from '@/lib/strings';
 import { owningFailure as owning } from '@/lib/visits';
-import { blankForm, createLinks, type Form, formOf, inactiveCount, linkedMembers, type LinkWrite, linkWrites, type Member, patchOf, type Service, type View, visibleRows } from '@/services/model';
+import { blankForm, createLinks, type Form, formOf, inactiveCount, linkedMembers, type LinkWrite, linkWrites, performers, type Member, patchOf, type Service, type View, visibleRows } from '@/services/model';
 import { saving, useSaving } from '@/services/saving';
 import { DangerZone, type Roster, ServiceForm } from '@/services/ServiceForm';
 import { ServicesTable } from '@/services/ServicesTable';
@@ -83,6 +83,7 @@ export default function Services() {
     const busy = useSaving();
     const id = idOf(props.view);
     const staff = staffShown(props.entitlements, props.roster.length, null);
+    const members = performers(props.roster);
     // Who performs a service changes with the staff feature alone: without it the checklist shows
     // and sends nothing.
     const links = props.entitlements.includes('staff');
@@ -175,7 +176,7 @@ export default function Services() {
                         return;
                     }
 
-                    writeLinks(links ? linkWrites(staged, landed.roster, created) : []);
+                    writeLinks(links ? linkWrites(staged, performers(landed.roster), created) : []);
                 },
             });
 
@@ -184,7 +185,7 @@ export default function Services() {
 
         router.put(`${LIST}/${row.id}`, patch, {
             ...options,
-            onSuccess: () => writeLinks(links ? linkWrites(staged, props.roster, row.id) : []),
+            onSuccess: () => writeLinks(links ? linkWrites(staged, members, row.id) : []),
         });
     };
 
@@ -225,14 +226,14 @@ export default function Services() {
                             </Card>
                         }
                     >
-                        <ServicesTable rows={rows} onSelect={(selected) => go(`${LIST}/${selected}`)} />
+                        <ServicesTable rows={rows} roster={props.roster} onSelect={(selected) => go(`${LIST}/${selected}`)} />
                     </SettledList>
                 </div>
             </ServicesProvider>
         );
     }
 
-    const roster = staff ? { loading, members: props.roster, editable: links, shifts: props.permissions.includes('manageSettings') } : null;
+    const roster = staff ? { loading, members, editable: links, shifts: props.permissions.includes('manageSettings') } : null;
 
     return (
         <ServicesProvider words={words}>
@@ -273,7 +274,7 @@ export default function Services() {
                             key={`${row.id}:${JSON.stringify(row)}:${JSON.stringify(props.roster)}`}
                             row={row}
                             initial={formOf(row)}
-                            links={linkedMembers(props.roster, row.id)}
+                            links={linkedMembers(members, row.id)}
                             currency={row.currency}
                             categories={props.categories}
                             granularity={props.settings.granularity}

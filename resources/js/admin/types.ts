@@ -828,6 +828,7 @@ export type ServicesStrings = {
         minutes_gap: string;
         online: string;
         not_online: string;
+        nobody: string;
     };
     modes: { free: string; online: string; onsite: string };
     timeouts: { expire: string; auto_approve: string };
@@ -959,6 +960,7 @@ export type StaffStrings = {
         hours_this_week: string;
         hours_weekly_closed: string;
         hours_this_week_closed: string;
+        business: string;
         closed_window: string;
     };
     figure: string;
@@ -971,6 +973,7 @@ export type StaffStrings = {
     statuses: {
         active: string;
         inactive: string;
+        aside: string;
     };
     form: {
         breadcrumb: string;
@@ -987,6 +990,10 @@ export type StaffStrings = {
         status: string;
         online: string;
         online_help: string;
+        implicit_aside: string;
+        first: string;
+        me_ask: string;
+        me_add: string;
         implicit_online_help: string;
         title: string;
         title_help: string;

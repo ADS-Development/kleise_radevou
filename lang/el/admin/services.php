@@ -48,6 +48,7 @@ return [
         'minutes_gap' => '{1} :n λεπτά, με :count λεπτό αναμονής|[2,*] :n λεπτά, με :count λεπτά αναμονής',
         'online' => 'Online',
         'not_online' => 'Όχι online',
+        'nobody' => 'Δεν την κάνει κανείς. Διαλέξτε ποιος.',
     ],
     'modes' => [
         'free' => 'Δωρεάν',

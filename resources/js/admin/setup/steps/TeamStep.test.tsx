@@ -30,7 +30,7 @@ vi.mock('@inertiajs/react', () => ({
             return () => inertia.listeners.delete(name);
         },
     },
-    usePage: () => ({ props: { strings: { staff: KEYED_STAFF }, tenant: { currency: 'EUR' }, settings: { granularity: 5 }, setup: inertia.setup } }),
+    usePage: () => ({ props: { auth: { user: { id: 11, name: 'Alex Owner', role: 'owner' } }, strings: { staff: KEYED_STAFF }, tenant: { currency: 'EUR' }, settings: { granularity: 5 }, setup: inertia.setup } }),
     Link: ({ href, className, children }: { href: string; className?: string; children: ReactNode }) => (
         <a href={href} className={className}>
             {children}
@@ -42,7 +42,7 @@ const words = keyedSetup();
 const staff = keyedStaff();
 const step = KEYED_SETUP.steps.team as TeamStepStrings;
 
-type Member = { id: number; name: string; service_ids: number[] };
+type Member = { id: number; name: string; user_id?: number | null; service_ids: number[] };
 
 type Visit = { preserveState?: boolean; preserveScroll?: boolean; onStart?: () => void; onSuccess?: () => void; onFinish?: () => void };
 
@@ -123,6 +123,21 @@ describe('the Team step', () => {
         expect(all('.admin-staff-services__name')).toEqual(['Haircut', 'Colour', staff.text('form.inactive_service', { service: 'Perm' })]);
         // Each tick is the check field's box.
         expect(['size-5', 'accent-primary', 'focus-ring-field'].every((look) => q('.admin-staff-services__tick')?.classList.contains(look))).toBe(true);
+    });
+
+    it('offers the viewer to add themselves, their name filled in and the add linked to their own user, and offers it no more once a member is linked to them', () => {
+        open([{ id: 2, name: 'Maria', user_id: null, service_ids: [] }]);
+        expect(q('.admin-setup-team__me')?.textContent).toContain(staff.text('form.me_ask'));
+
+        press(q('.admin-setup-team__me-add'));
+        expect((q('#staff-name') as HTMLInputElement).value).toBe('Alex Owner');
+        expect(q('.admin-setup-team__me')).toBeNull();
+
+        act(() => q('form.admin-setup-team__form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+        expect(inertia.post.mock.calls[0]?.[1]).toMatchObject({ name: 'Alex Owner', user_id: 11 });
+
+        open([{ id: 3, name: 'Alex Owner', user_id: 11, service_ids: [] }]);
+        expect(q('.admin-setup-team__me')).toBeNull();
     });
 
     it('lists each member with the services they perform, offers Next once one exists, and links the Staff screen', () => {

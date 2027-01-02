@@ -3,7 +3,7 @@ import { RowSelectButton } from '@/components/ui/row-select-button';
 import { StatusChip } from '@/components/ui/status-chip';
 import { Table, TableBody, TableHead, TableRow, Td, Th } from '@/components/ui/table';
 import { formatAmount } from '@/lib/format';
-import { paymentLabel, type Service, statusWord, subLine } from './model';
+import { type Member, paymentLabel, type Service, statusWord, subLine, unperformed } from './model';
 import { type ServicesKey, useServices } from './words';
 
 /*
@@ -34,10 +34,12 @@ const HEAD_ROOM = 'px-6.5 pt-5 pb-3.5 max-wide:px-4.5 @max-2xl:px-4.5';
 
 type Props = {
     rows: readonly Service[];
+    /** The staff rows with their links: what says that nobody performs a service. */
+    roster: readonly Member[];
     onSelect: (id: number) => void;
 };
 
-export function ServicesTable({ rows, onSelect }: Props) {
+export function ServicesTable({ rows, roster, onSelect }: Props) {
     const words = useServices();
 
     return (
@@ -67,6 +69,7 @@ export function ServicesTable({ rows, onSelect }: Props) {
                             <Td label={words.text('table.name')} header>
                                 <RowSelectButton name={service.name} selected={false} onSelect={() => onSelect(service.id)} />
                                 <p className="admin-services__sub text-small text-muted-foreground">{subLine(service, words)}</p>
+                                {service.status === 'active' && unperformed(service.id, roster) && <p className="admin-services__nobody text-small font-medium text-destructive">{words.text('table.nobody')}</p>}
                             </Td>
                             <Td label={words.text('table.category')} className="admin-services__category">
                                 {service.category ?? ''}
