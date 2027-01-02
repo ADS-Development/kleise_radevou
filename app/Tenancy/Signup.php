@@ -21,7 +21,8 @@ use DateTimeZone;
  * names none. The locale is the language the signup was made in, written on the row as
  * tenants.locale: the form's route's, English where a caller names none. The terms are the owner's
  * acceptance the signup form's box records, null from every other caller: the console's free
- * tenant form, tenant:provision and demo:reset.
+ * tenant form, tenant:provision and demo:reset. The tax number and the consent to the platform's
+ * news are the form's alone as well, the second null where its optional box stayed unticked.
  */
 final readonly class Signup
 {
@@ -37,5 +38,7 @@ final readonly class Signup
         public ?string $category = null,
         public SiteLanguage $locale = SiteLanguage::English,
         public ?TermsAcceptance $terms = null,
+        public ?TaxNumber $taxNumber = null,
+        public ?MarketingConsent $marketing = null,
     ) {}
 }

@@ -25,7 +25,7 @@ pest()->use(RefreshDatabase::class);
  * writes archived_at as the clock's now where it is null and records contact_archived with the
  * message's id under message in the same transaction; a repeat writes and records nothing and
  * answers its sentence, and an id no row holds is the console's
- * 404. The rail reads Tenants, Messages, Tickets, Audit.
+ * 404. The rail reads Tenants, Businesses, Messages, Tickets, Audit.
  */
 
 beforeEach(function () {
@@ -262,10 +262,11 @@ it('reads a page in two statements, the count and the messages, whatever it hold
     expect($statements)->toHaveCount(2);
 });
 
-it('hands the console\'s rail as Tenants, Payments, Messages, Tickets, Audit, Messages lit on the messages screen', function () {
+it('hands the console\'s rail as Tenants, Payments, Businesses, Messages, Tickets, Audit, Messages lit on the messages screen', function () {
     $pat = addOperator();
     $tenants = ['key' => 'tenants', 'label' => 'Tenants', 'url' => '/', 'group' => 'Platform', 'pending' => null];
     $payments = ['key' => 'payments', 'label' => 'Payments', 'url' => '/payments', 'group' => 'Platform', 'pending' => null];
+    $businesses = ['key' => 'businesses', 'label' => 'Businesses', 'url' => '/businesses', 'group' => 'Platform', 'pending' => null];
     $messages = ['key' => 'messages', 'label' => 'Messages', 'url' => '/messages', 'group' => 'Platform', 'pending' => null];
     $tickets = ['key' => 'tickets', 'label' => 'Tickets', 'url' => '/tickets', 'group' => 'Platform', 'pending' => null];
     $audit = ['key' => 'audit', 'label' => 'Audit', 'url' => '/audit', 'group' => 'Platform', 'pending' => null];
@@ -273,6 +274,7 @@ it('hands the console\'s rail as Tenants, Payments, Messages, Tickets, Audit, Me
     messagesScreen($this, $pat)->assertInertia(fn (Assert $page) => $page->where('nav', [
         [...$tenants, 'current' => false],
         [...$payments, 'current' => false],
+        [...$businesses, 'current' => false],
         [...$messages, 'current' => true],
         [...$tickets, 'current' => false],
         [...$audit, 'current' => false],

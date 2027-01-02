@@ -32,11 +32,18 @@
  * the choice syntax with Greek's forms. There :time is a time of day, :date a date in digits
  * after the long weekday, :listed a figure, and :reasons the counted phrases the server joins
  * after the colon.
+ *
+ * tax_id is the notice an owner reads while the business has given no tax number, and its link to
+ * the screen that takes it.
  */
 
 return [
     'page_title' => 'Αρχική',
     'title' => 'Αρχική',
+    'tax_id' => [
+        'text' => 'Λείπει το ΑΦΜ της επιχείρησής σας.',
+        'link' => 'Συμπληρώστε το',
+    ],
     'range' => [
         'label' => 'Περίοδος',
         'today' => 'Σήμερα',

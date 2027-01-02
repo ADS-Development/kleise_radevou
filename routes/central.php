@@ -12,6 +12,7 @@ use App\Http\Controllers\Site\FaqController;
 use App\Http\Controllers\Site\FeaturesController;
 use App\Http\Controllers\Site\HomeController;
 use App\Http\Controllers\Site\LegalController;
+use App\Http\Controllers\Site\NewsStopController;
 use App\Http\Controllers\Site\NotFoundController;
 use App\Http\Controllers\Site\PricingController;
 use App\Http\Controllers\Site\SitemapController;
@@ -25,6 +26,7 @@ use App\Site\SignupLinks;
 use App\Site\SitePages;
 use App\Site\SiteRoutes;
 use App\Site\Vertical;
+use App\Tenancy\MarketingList;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\JsonResponse;
@@ -193,6 +195,18 @@ foreach ($posts as $refusing) {
 
 foreach ([...$pages, ...$posts, ...$links] as $route) {
     $route->middleware(HandleCentralInertiaRequests::class);
+}
+
+/*
+ * The page that stops the platform's news by email: the link every such mail carries, signed for
+ * one owner, and the button it holds, which posts to the same signed address. Public and without
+ * the session, the signature the whole of its access, which the controller checks. No page of the
+ * registry, so nothing links it. A signature holds for its own address alone, so the language
+ * switch leads home.
+ */
+foreach ([...SiteRoutes::twin('GET', '/news/stop/{user}', [NewsStopController::class, 'show'], MarketingList::ROUTE), ...SiteRoutes::twin('POST', '/news/stop/{user}', [NewsStopController::class, 'stop'], MarketingList::ROUTE.'.send')] as $stop) {
+    $stop->where('user', '[1-9][0-9]{0,17}')->withoutMiddleware(SiteRoutes::SESSION);
+    $stop->setAction([...$stop->action, SiteRoutes::HEAD => 'news', SiteRoutes::SWITCH => SitePages::HOME]);
 }
 
 /*

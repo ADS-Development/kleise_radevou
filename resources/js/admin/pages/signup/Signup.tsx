@@ -23,11 +23,11 @@ import type { TurnstileWidget } from './Turnstile';
  * in one form card, so the tinted fields sit on the card's surface over the site's white page.
  */
 
-type Props = { categories: SignupCategory[]; timezones: string[]; centralHost: string; action: string; legal: SignupLegal; refusal: string | null; turnstile: TurnstileWidget | null };
+type Props = { categories: SignupCategory[]; timezones: string[]; centralHost: string; action: string; legal: SignupLegal; taxCheck: boolean; refusal: string | null; turnstile: TurnstileWidget | null };
 
-export default function Signup({ categories, timezones, centralHost, action, legal, refusal, turnstile }: Props) {
+export default function Signup({ categories, timezones, centralHost, action, legal, taxCheck, refusal, turnstile }: Props) {
     const { strings } = usePage<CentralProps>().props;
-    const form = useForm<SignupData>({ slug: '', name: '', category: '', timezone: 'Europe/Athens', currency: 'EUR', owner_name: '', owner_email: '', password: '', terms: '', turnstile_token: '' });
+    const form = useForm<SignupData>({ slug: '', name: '', tax_id: '', category: '', timezone: 'Europe/Athens', currency: 'EUR', owner_name: '', owner_email: '', password: '', terms: '', marketing: '', turnstile_token: '' });
     const [attempt, setAttempt] = useState(0);
 
     form.transform(({ turnstile_token, ...fields }) => (turnstile === null ? fields : { ...fields, turnstile_token }));
@@ -44,6 +44,7 @@ export default function Signup({ categories, timezones, centralHost, action, leg
                     timezones={timezones}
                     centralHost={centralHost}
                     legal={legal}
+                    taxCheck={taxCheck}
                     refusal={refusal}
                     turnstile={turnstile}
                     attempt={attempt}

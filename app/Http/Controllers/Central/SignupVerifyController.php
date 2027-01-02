@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Central;
 
 use App\Http\SignupStrings;
+use App\Jobs\CheckBusiness;
 use App\Notifications\Welcome;
 use App\Site\SignupLinks;
 use App\Tenancy\SignupVerification;
@@ -25,6 +26,9 @@ use Symfony\Component\HttpFoundation\Response;
  * is not 64 hex characters reaches malformed(), which answers as for a link nobody holds. The
  * pending page the click sends on to is the row's language's, whichever language's path was
  * clicked; the 410 has no row and answers in its path's.
+ *
+ * The click that builds also queues the business registry's check of the tax number, which waits
+ * until now because the registry may be asked only for an owner who is who they say.
  *
  * The welcome goes through the platform's seam, which never throws: a transport that fails is
  * the seam's logged error, and the click answers as it would have.
@@ -52,6 +56,7 @@ final readonly class SignupVerifyController
 
         if ($verified->trial !== null) {
             $this->welcome->send($verified->trial->tenant, $verified->trial->owner);
+            CheckBusiness::dispatch($verified->trial->tenant->id);
         }
 
         return new RedirectResponse($verified->built

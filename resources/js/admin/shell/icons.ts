@@ -1,4 +1,5 @@
 import {
+    BriefcaseBusiness,
     Building2,
     Calendar,
     CalendarOff,
@@ -42,6 +43,7 @@ const ICONS: Record<string, LucideIcon> = {
     billing: CreditCard,
     tenants: Building2,
     payments: Receipt,
+    businesses: BriefcaseBusiness,
     messages: Mail,
     tickets: LifeBuoy,
     audit: ScrollText,

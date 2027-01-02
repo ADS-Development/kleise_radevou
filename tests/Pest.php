@@ -342,6 +342,7 @@ function signupForm(array $overrides = []): array
         'owner_email' => 'owner@luna.example',
         'password' => 'correct horse battery staple',
         'category' => 'hair_salon',
+        'tax_id' => '094014201',
         SignupRequest::TERMS => SIGNUP_TERMS_TICKED,
         ...$overrides,
     ];

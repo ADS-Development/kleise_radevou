@@ -71,3 +71,16 @@ export function planWord(plan: TenantPlan, names: PlanName[]): string {
             return names.find((named) => named.plan === plan)?.name ?? plan;
     }
 }
+
+/** The vocabulary of App\Platform\BusinessReview::REASONS. */
+export type ReviewReason = 'not_found' | 'inactive' | 'activity' | 'shared' | 'abroad' | 'unanswered';
+
+/** Each reason a business is worth a look, as a sentence. */
+export const REASON_WORDS: Record<ReviewReason, string> = {
+    not_found: 'The registry does not know this tax number.',
+    inactive: 'The registry says the business has stopped.',
+    activity: 'None of its activities is one the platform is for.',
+    shared: 'Another account has the same tax number.',
+    abroad: 'The number is from another country, so check it by hand.',
+    unanswered: 'The number changed too many times to be checked again on its own.',
+};
