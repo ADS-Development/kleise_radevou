@@ -161,11 +161,12 @@ it('fills what the chosen customer lacks, changes nothing they have, and keeps t
         ->and(DB::table('tenant_luna.customer_notes')->pluck('body')->all())->toBe(["\u{0391}\u{03BB}\u{03BB}\u{03B5}\u{03C1}\u{03B3}\u{03AF}\u{03B1} \u{03C3}\u{03C4}\u{03B7}\u{03BD} \u{03B1}\u{03BC}\u{03BC}\u{03C9}\u{03BD}\u{03AF}\u{03B1}"]);
 });
 
-it('writes two rows said to be one customer as one', function () {
+it('writes two rows said to be one customer as one, counted once', function () {
     importWritten([importRow(2, 'Anna', '6900004821', '', 'First'), [...importRow(9, 'Anna R.', '', 'anna@example.com', 'Second'), 'same_line' => 2]]);
 
     expect(DB::table('tenant_luna.customers')->get(['name', 'phone', 'email'])->all())->toEqual([(object) ['name' => 'Anna', 'phone' => '6900004821', 'email' => 'anna@example.com']])
-        ->and(DB::table('tenant_luna.customer_notes')->orderBy('id')->pluck('body')->all())->toBe(['First', 'Second']);
+        ->and(DB::table('tenant_luna.customer_notes')->orderBy('id')->pluck('body')->all())->toBe(['First', 'Second'])
+        ->and(DB::table('tenant_luna.customer_imports')->first(['added', 'matched']))->toEqual((object) ['added' => 1, 'matched' => 0]);
 });
 
 it('writes nothing without the consent, with a mistake left in, or with a choice that is not one', function (array $body, int $status) {

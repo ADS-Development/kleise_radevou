@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useOneWrite } from '@/lib/one-write';
-import { ContactFields, contactOf } from './ContactFields';
+import { type Contact, ContactFields, contactOf } from './ContactFields';
 import { CustomerMerge } from './CustomerMerge';
 import type { Customer } from './model';
+import { type Refused, refusedOf } from './refused';
 import { useCustomers } from './words';
 
 /*
@@ -22,10 +23,21 @@ export function CustomerContactCard({ customer }: { customer: Customer }) {
     const write = useOneWrite({ save: words.text('contact.saving') });
     const [contact, setContact] = useState(() => contactOf(customer));
 
+    const [refused, setRefused] = useState<Refused>(null);
+    const edit = (next: Contact) => {
+        setRefused(null);
+        setContact(next);
+    };
+
     const save = () =>
         write.visit(
             'save',
-            (failure) => failure.sentence ?? words.text('contact.error'),
+            (failure) => {
+                const at = refusedOf(failure);
+                setRefused(at);
+
+                return at === null ? (failure.sentence ?? words.text('contact.error')) : null;
+            },
             () => undefined,
             (options) => router.put(`${customer.url}/contact`, { customer_name: contact.name, customer_email: contact.email, customer_phone: contact.phone }, options),
         );
@@ -35,7 +47,7 @@ export function CustomerContactCard({ customer }: { customer: Customer }) {
             <h2 id="customer-contact-head" className="text-card-title">
                 {words.text('contact.title')}
             </h2>
-            <ContactFields id="customer-contact" contact={contact} onChange={setContact} customer={customer.id} />
+            <ContactFields id="customer-contact" contact={contact} onChange={edit} refused={refused} customer={customer.id} />
             <div className="flex flex-wrap gap-2">
                 <Button variant="primary" className="admin-customer-contact__save" disabled={contact.name.trim() === ''} busy={write.inFlight === 'save'} busyLabel={words.text('contact.saving')} onClick={save}>
                     {words.text('contact.save')}

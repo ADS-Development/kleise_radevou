@@ -269,9 +269,9 @@ it('reads every prop of every route in Greek for a user at el under lang el, and
     // counted lines among them; bookings.php's 200 on twelve (the two Home rows, the Shifts screen and Settings, whose saves of hours list bookings, the Bookings list, a
     // booking opened by its address, a customer's page, the Calendar and the four Staff rows, whose
     // closures card lists bookings and opens the Move form); home.php's 191 on the two Home rows;
-    // setup.php's on Home with setup open, counted below by its parts; customers.php's 331 on
+    // setup.php's on Home with setup open, counted below by its parts; customers.php's 333 on
     // three (the list, its import and a customer's page); services.php's 120 on four (the list, a service's form, the new service's form and
-    // Home with setup open, for its Services step); the wizard's group's 76 over the Calendar;
+    // Home with setup open, for its Services step); the wizard's group's 77 over the Calendar;
     // staff.php's 179 on five (the Staff list with the staff feature and without it, a new
     // member's form, a member's page and Home with setup open, for its Team step); settings.php's
     // 144 and payments.php's 98 on two each (Settings, and Home with setup open for its Business
@@ -287,7 +287,7 @@ it('reads every prop of every route in Greek for a user at el under lang el, and
         + 8 // Opening hours
         + 2 // Online payments
         + 5; // Booking link
-    expect($walked)->toBe(['rows' => 20, 'props' => 60, 'leaves' => 20 * 175 + 12 * 200 + 2 * 191 + $setup + 3 * 331 + 4 * 120 + 76 + 5 * 179 + 2 * 144 + 2 * 98 + 45 + 88 + 2 * 82 + 2 * 91 + 21 + 118]);
+    expect($walked)->toBe(['rows' => 20, 'props' => 60, 'leaves' => 20 * 175 + 12 * 200 + 2 * 191 + $setup + 3 * 333 + 4 * 120 + 77 + 5 * 179 + 2 * 144 + 2 * 98 + 45 + 88 + 2 * 82 + 2 * 91 + 21 + 118]);
 });
 
 it('reads the Calendar in Greek for a user at el under view=day, view=week and view=month, and for a Greek viewer who holds viewOwnCalendar without viewBookings, pinned to her own row', function () {

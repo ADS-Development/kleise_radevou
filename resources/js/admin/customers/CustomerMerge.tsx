@@ -115,6 +115,11 @@ export function CustomerMerge({ customer }: { customer: Customer }) {
                             ))}
                         </fieldset>
                         <p className="text-body-sm text-muted-foreground">{words.text('merge.what')}</p>
+                        {(customer.blocked || other.blocked) && (
+                            <Notice kind="warning" className="admin-customer-merge__blocked">
+                                {words.text('merge.blocked')}
+                            </Notice>
+                        )}
                         <Notice kind="warning">{words.text('merge.undone')}</Notice>
                     </div>
                 )}

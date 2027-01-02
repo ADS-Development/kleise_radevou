@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { useOneWrite } from '@/lib/one-write';
 import { type Contact, ContactFields } from './ContactFields';
+import { type Refused, refusedOf } from './refused';
 import { useCustomers } from './words';
 
 /*
@@ -20,6 +21,11 @@ export function NewCustomer() {
     const words = useCustomers();
     const write = useOneWrite({ add: words.text('contact.adding') });
     const [contact, setContact] = useState<Contact | null>(null);
+    const [refused, setRefused] = useState<Refused>(null);
+    const edit = (next: Contact) => {
+        setRefused(null);
+        setContact(next);
+    };
     const close = () => write.inFlight === null && setContact(null);
 
     const add = () =>
@@ -27,14 +33,19 @@ export function NewCustomer() {
         contact.name.trim() !== '' &&
         write.visit(
             'add',
-            (failure) => failure.sentence ?? words.text('contact.error'),
+            (failure) => {
+                const at = refusedOf(failure);
+                setRefused(at);
+
+                return at === null ? (failure.sentence ?? words.text('contact.error')) : null;
+            },
             () => setContact(null),
             (options) => router.post('/admin/customers', { customer_name: contact.name, customer_email: contact.email, customer_phone: contact.phone }, options),
         );
 
     return (
         <>
-            <Button variant="primary" className="admin-customers-new" icon={<UserPlus />} onClick={() => setContact(EMPTY)}>
+            <Button variant="primary" className="admin-customers-new" icon={<UserPlus />} onClick={() => edit(EMPTY)}>
                 {words.text('page.new')}
             </Button>
             <Modal
@@ -61,7 +72,7 @@ export function NewCustomer() {
                         add();
                     }}
                 >
-                    {contact !== null && <ContactFields id="new-customer" contact={contact} onChange={setContact} />}
+                    {contact !== null && <ContactFields id="new-customer" contact={contact} onChange={edit} refused={refused} />}
                     <button type="submit" hidden />
                 </form>
             </Modal>

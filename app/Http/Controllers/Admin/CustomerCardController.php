@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Application\Dto\CustomerFilter;
+use App\Application\Dto\CustomerProfile;
 use App\Application\Dto\CustomerRecord;
 use App\Http\AdminSession;
 use App\Http\BookingPayload;
@@ -13,6 +14,7 @@ use App\Http\Requests\CustomerContactRequest;
 use App\Http\Requests\StaffRequest;
 use App\Http\Requests\TolerantQuery;
 use App\Infrastructure\Db\CustomerCards;
+use App\Infrastructure\Db\CustomerProfiles;
 use App\Infrastructure\Db\CustomerRecords;
 use App\Tenancy\CurrentTenant;
 use Illuminate\Http\JsonResponse;
@@ -50,6 +52,7 @@ final readonly class CustomerCardController
         private CurrentTenant $current,
         private CustomerRecords $customers,
         private CustomerCards $cards,
+        private CustomerProfiles $profiles,
     ) {}
 
     public function store(CustomerContactRequest $request): RedirectResponse
@@ -82,12 +85,14 @@ final readonly class CustomerCardController
             $found = $this->customers->alike($tenant, TolerantQuery::text($request, 'phone'), TolerantQuery::text($request, 'email'), self::MOST, $except !== null && preg_match('/^[1-9][0-9]{0,17}$/', $except) === 1 ? (int) $except : null);
         }
 
+        $profiles = $this->profiles->of($tenant, array_map(fn (CustomerRecord $customer): int => $customer->id, $found));
         $response = new JsonResponse(['customers' => array_map(fn (CustomerRecord $customer): array => [
             'id' => $customer->id,
             'name' => $customer->names[0],
             'email' => $customer->email,
             'phone' => $customer->phones[0] ?? null,
             'last_visit' => $customer->lastVisit === null ? null : BookingPayload::instant($customer->lastVisit),
+            'blocked' => ($profiles[$customer->id] ?? CustomerProfile::none())->blocked,
         ], $found)]);
         $response->headers->set('Cache-Control', 'no-store');
 

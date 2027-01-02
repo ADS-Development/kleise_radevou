@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CHOICE_CARD } from '@/components/ui/check-card';
-import { Field, HelpLine } from '@/components/ui/field';
+import { Field, HelpLine, useFocusFirstFailing } from '@/components/ui/field';
 import { TextInput } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { SearchField } from '@/components/ui/search-field';
 import { Hits } from '@/customers/Hits';
 import { type Offered, searchQueryOf, useOffered } from '@/customers/offered';
+import { type Refused, useShortPhone } from '@/customers/refused';
 import type { WizardKey, WizardWords } from '@/customers/words';
 import { formatInstantDay, type TenantClock } from '@/lib/format';
 import { useShell } from '@/lib/strings';
@@ -35,6 +36,8 @@ type Props = {
     alike: readonly Offered[];
     clock: TenantClock;
     onChange: (state: State) => void;
+    /** The field the server refused, until it is edited. */
+    refused: Refused;
     words: WizardWords;
 };
 
@@ -51,7 +54,7 @@ function factsOf(customer: Offered, clock: TenantClock, words: WizardWords): str
     return [customer.phone ?? customer.email, visit].filter((fact) => fact !== null).join(', ');
 }
 
-function Find({ state, clock, onChange, words }: Omit<Props, 'alike'>) {
+function Find({ state, clock, onChange, words }: Omit<Props, 'alike' | 'refused'>) {
     const [search, setSearch] = useState('');
     const found = useOffered(searchQueryOf(search));
     const typed = search.trim();
@@ -80,7 +83,7 @@ function Find({ state, clock, onChange, words }: Omit<Props, 'alike'>) {
     );
 }
 
-function WhoIsIt({ state, alike, clock, onChange, words }: Props) {
+function WhoIsIt({ state, alike, clock, onChange, words }: Omit<Props, 'refused'>) {
     const who = whoOf(state, alike);
     const email = state.customer.email.trim().toLowerCase();
     const byEmail = alike.some((customer) => email !== '' && customer.email?.toLowerCase() === email);
@@ -108,11 +111,13 @@ function WhoIsIt({ state, alike, clock, onChange, words }: Props) {
     );
 }
 
-export function CustomerStep({ state, alike, clock, onChange, words }: Props) {
+export function CustomerStep({ state, alike, clock, onChange, refused, words }: Props) {
+    const step = useFocusFirstFailing<HTMLDivElement>(refused);
+    const phone = useShortPhone(state.customer.phone);
     const shell = useShell();
 
     return (
-        <div className="admin-wizard-customer @container/customer flex max-w-[36rem] min-w-0 flex-col gap-4">
+        <div ref={step} className="admin-wizard-customer @container/customer flex max-w-[36rem] min-w-0 flex-col gap-4">
             {state.picked === null ? (
                 <Find state={state} clock={clock} onChange={onChange} words={words} />
             ) : (
@@ -127,10 +132,18 @@ export function CustomerStep({ state, alike, clock, onChange, words }: Props) {
             <h3 className="font-display text-body font-semibold">{words.text('details')}</h3>
             <div className="grid min-w-0 grid-cols-1 gap-3 @sm/customer:grid-cols-2">
                 {FIELDS.map(([field, label, type, span]) => (
-                    <Field key={field} id={`wizard-customer-${field}`} label={words.text(label)} className={span}>
+                    <Field
+                        key={field}
+                        id={`wizard-customer-${field}`}
+                        label={words.text(label)}
+                        className={span}
+                        error={refused?.field === field ? refused.sentence : null}
+                        help={field === 'phone' && phone.short ? words.text('phone_short') : undefined}
+                    >
                         {(control) => (
                             <TextInput
                                 {...control}
+                                {...(field === 'phone' ? phone.watch : {})}
                                 type={type}
                                 className={`admin-wizard-${field}`}
                                 value={state.customer[field]}

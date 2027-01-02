@@ -202,6 +202,25 @@ it('refuses a join that names no customer or no details in one sentence', functi
     mergePost($ada, $other, $details)->assertStatus(400)->assertSee(__('admin/customers.validation.merge'), false);
 })->with([[null, 'this'], ['x', 'this'], [1, 'both'], [[1], 'this'], [1, null], [99999999999999999999, 'this']]);
 
+it('says of each customer offered whether they are blocked, and lists one with only a note', function () {
+    $ada = mergeCard('Ada', '690 000 4821');
+    $this->put(tenantUrl('luna', '/admin/customers/'.$ada.'/block'), ['reason' => null])->assertRedirect();
+    $this->getJson(tenantUrl('luna', '/admin/api/customers?search=4821'))->assertJsonPath('customers.0.blocked', true);
+    $this->getJson(tenantUrl('luna', '/admin/api/customers?phone=6900004821'))->assertJsonPath('customers.0.blocked', true);
+
+    $noted = DB::table('tenant_luna.customers')->insertGetId(['name' => 'old@example.com', 'email' => 'old@example.com', 'created_at' => '2026-10-01 09:00:00+00:00']);
+    DB::table('tenant_luna.customer_notes')->insert(['customer_id' => $noted, 'body' => 'Allergy', 'author_actor' => 'user:1', 'author_name' => 'Owner', 'created_at' => '2026-10-01 09:00:00+00:00']);
+    $this->get(tenantUrl('luna', '/admin/customers'))->assertInertia(fn (Assert $page) => $page->where('customers.total', 2)->where('customers.rows.1.id', $noted));
+    $this->get(tenantUrl('luna', '/admin/customers?search=old@example'))->assertInertia(fn (Assert $page) => $page->where('customers.total', 1)->where('customers.rows.0.id', $noted));
+    expect($this->get(tenantUrl('luna', '/admin/customers/csv'))->assertOk()->streamedContent())->toContain('old@example.com');
+});
+
+it('refuses a name of spaces of any kind, naming the field refused', function (string $name) {
+    postJson(tenantUrl('luna', '/admin/customers'), ['customer_name' => $name])->assertStatus(400)->assertJsonPath('data.field', 'customer_name');
+    postJson(tenantUrl('luna', '/admin/customers'), ['customer_name' => 'Ada', 'customer_email' => 'koula@'])->assertStatus(400)->assertJsonPath('data.field', 'customer_email');
+    expect(DB::table('tenant_luna.customers')->count())->toBe(0);
+})->with(['  ', "\u{00A0}\u{2003}", "\u{200B}"]);
+
 it('asks for manageBookings to join two customers', function () {
     $ada = mergeCard('Ada');
     $bob = mergeCard('Bob');

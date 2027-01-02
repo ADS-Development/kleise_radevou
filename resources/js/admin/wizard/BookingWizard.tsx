@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { type Failure, owningFailure } from '@/lib/visits';
 import { useToasts } from '@/toast/toasts';
 import { useOffered } from '@/customers/offered';
+import { type Refused, refusedOf } from '@/customers/refused';
 import { useAvailability } from './availability';
 import { addDays, parseDay } from '../../booking/time';
 import { addSegment, advance, alikeQuery, ANY_STAFF, availabilityQuery, bodyOf, type Catalog, chooseDay, chooseService, chooseSlot, chooseStaff, courtesy, gateOpen, groupsOf, initial, NO_TIMES, performersOf, periodKey, type Prefill, removeSegment, reopen, serviceHint, staffChoiceReal, type State, type Step, STEPS, stripValues, toggleSameStaff, weekOf } from './model';
@@ -91,6 +92,7 @@ export function BookingWizard({ prefill, catalog, shop, clock, granularity, week
     const [state, setState] = useState<State>(() => courtesy(initial(today, prefill), catalog));
     const [creating, setCreating] = useState(false);
     const [done, setDone] = useState(false);
+    const [refused, setRefused] = useState<Refused>(null);
     const toasts = useToasts();
     const shell = useShell();
     const times = useAvailability(availabilityQuery(state), state.day, clock.timezone, words);
@@ -101,12 +103,24 @@ export function BookingWizard({ prefill, catalog, shop, clock, granularity, week
         setState((current) => courtesy(current, catalog));
     }, [catalog]);
 
+    const editCustomerStep = (next: State) => {
+        setRefused(null);
+        setState(next);
+    };
+
     const create = () => {
         if (creating || !gateOpen(state)) {
             return;
         }
 
-        const owned = owningFailure((failure) => toasts.push('error', refusalSentence(failure, state, catalog, words)), shell);
+        const owned = owningFailure((failure) => {
+            const at = refusedOf(failure);
+            setRefused(at);
+
+            if (at === null) {
+                toasts.push('error', refusalSentence(failure, state, catalog, words));
+            }
+        }, shell);
 
         router.post(CREATE_URL, bodyOf(state, alike), {
             preserveScroll: true,
@@ -230,7 +244,7 @@ export function BookingWizard({ prefill, catalog, shop, clock, granularity, week
                                 </div>
                             </div>
                         )}
-                        {state.step === 2 && <CustomerStep state={state} alike={alike} clock={clock} onChange={setState} words={words} />}
+                        {state.step === 2 && <CustomerStep state={state} alike={alike} clock={clock} onChange={editCustomerStep} refused={refused} words={words} />}
                     </div>
                     <Summary className="@3xl:sticky @3xl:top-0" state={state} catalog={catalog} clock={clock} granularity={granularity} staffReal={staffReal} words={words} />
                 </div>

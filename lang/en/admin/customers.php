@@ -150,6 +150,7 @@ return [
         'alike' => 'The same phone or email belongs to: :names.',
         'alike_new' => 'If it is the same person, open their page. If not, carry on and both are kept.',
         'alike_kept' => 'If they are the same person, press Join with another card. If not, both are kept.',
+        'phone_short' => 'This phone has few digits. Check it.',
         'error' => 'The details were not saved. Check your connection and try again.',
     ],
     'merge' => [
@@ -164,6 +165,7 @@ return [
         'details' => 'Which details stay?',
         'no_contact' => 'No phone and no email',
         'what' => 'The bookings, the notes and the tags go to one customer. What one lacks is filled from the other, and what does not stay is written in a note.',
+        'blocked' => 'One of the two is blocked from online booking. The block stays after you join them.',
         'undone' => 'This cannot be undone. Join them only if they are the same person.',
         'confirm' => 'Join',
         'merging' => 'Joining',
@@ -418,6 +420,7 @@ return [
             'is' => 'It is this one: :name',
             'is_help' => 'The booking goes to the customer you have.',
         ],
+        'phone_short' => 'This phone has few digits. Check it.',
         'done' => [
             'title' => 'The booking is made',
             'say_title' => 'Say on the phone',
