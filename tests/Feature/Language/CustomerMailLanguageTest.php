@@ -5,6 +5,7 @@ use App\Application\MyBookings\BookingsLinkRequested;
 use App\Application\MyBookings\RequestBookingsLink;
 use App\Application\Notification\MessageKey;
 use App\Infrastructure\Db\BookingReader;
+use App\Infrastructure\Db\SqlText;
 use App\Jobs\SendAcknowledgement;
 use App\Jobs\SendBookingsLink;
 use App\Jobs\SendCancellation;
@@ -86,6 +87,15 @@ afterEach(function () {
 
 /** The start a moved booking left, as SendMove carries it: the Monday at 11:00 in Athens. */
 const CML_MOVED_FROM = '2026-11-02 09:00:00.000000+00:00';
+
+/** The start the booking has, as SendMove carries the start it left where only its member changed. */
+function cmlStartOf(string $uuid): string
+{
+    $start = DB::table('tenant_luna.booking_items', 'item')->join('tenant_luna.bookings as booking', 'booking.id', '=', 'item.booking_id')->where('booking.uuid', $uuid)->orderBy('item.sort')->value('item.start_utc');
+    assert(is_string($start));
+
+    return SqlText::instant(new DateTimeImmutable($start));
+}
 
 /** The reason the business typed for the closure that cancelled a booking. */
 const CML_CLOSURE_REASON = 'Staff training';
@@ -209,6 +219,7 @@ function cmlForms(): array
         'the rejection by a closure' => [fn (int $tenant, string $uuid, string $token): object => new SendRequestRejected($tenant, $uuid, new ClosureCause(CML_CLOSURE_REASON)), $mail('closure.request.subject'), array_map($mail, ['greeting', 'closure.request.cancelled', 'closure.reason', 'closure.request.after', 'zone', 'closure.book'])],
         'the move of the request by the customer' => [fn (int $tenant, string $uuid, string $token): object => new SendMove($tenant, $uuid, true, true, CML_MOVED_FROM), $mail('moved.request.subject'), array_map($mail, ['greeting', 'moved.request.by_customer', 'moved.unchanged', 'zone'])],
         'the move of the request by the business' => [fn (int $tenant, string $uuid, string $token): object => new SendMove($tenant, $uuid, true, false, CML_MOVED_FROM), $mail('moved.request.subject'), array_map($mail, ['greeting', 'moved.request.by_business', 'moved.unchanged', 'moved.unexpected', 'zone'])],
+        'the request given to another member at its own time' => [fn (int $tenant, string $uuid, string $token): object => new SendMove($tenant, $uuid, true, false, cmlStartOf($uuid), staffChanged: true), $mail('moved.request.staff_subject'), array_map($mail, ['greeting', 'moved.request.staff_changed', 'moved.unchanged', 'moved.unexpected', 'zone'])],
         'the move of a booking awaiting its payment' => [function (int $tenant, string $uuid, string $token): object {
             DB::table('tenant_luna.bookings')->where('uuid', $uuid)->update(['status' => 'awaiting_payment']);
 
@@ -432,6 +443,7 @@ function cmlLaterForms(): array
         'the cancellation by a closure' => [fn (int $tenant, string $uuid): object => new SendCancellation($tenant, $uuid, false, false, new ClosureCause(CML_CLOSURE_REASON)), $mail('closure.booking.subject'), array_map($mail, ['greeting', 'closure.booking.cancelled', 'closure.reason', 'closure.booking.after', 'zone', 'closure.book']), false, false],
         'the move by the customer' => [fn (int $tenant, string $uuid): object => new SendMove($tenant, $uuid, false, true, CML_MOVED_FROM), $mail('moved.booking.subject'), array_map($mail, ['greeting', 'moved.booking.by_customer', 'moved.calendar', 'zone']), false, true],
         'the move by the business' => [fn (int $tenant, string $uuid): object => new SendMove($tenant, $uuid, false, false, CML_MOVED_FROM), $mail('moved.booking.subject'), array_map($mail, ['greeting', 'moved.booking.by_business', 'moved.calendar', 'moved.unexpected', 'zone']), false, true],
+        'the booking given to another member at its own time' => [fn (int $tenant, string $uuid): object => new SendMove($tenant, $uuid, false, false, cmlStartOf($uuid), staffChanged: true), $mail('moved.booking.staff_subject'), array_map($mail, ['greeting', 'moved.booking.staff_changed', 'moved.calendar', 'moved.unexpected', 'zone']), false, true],
         'the reminder' => [fn (int $tenant, string $uuid): object => cmlReminder($tenant, $uuid), $mail('reminder.subject'), array_map($mail, ['greeting', 'reminder.reminder', 'reminder.earlier', 'zone']), true, false],
         'the thank-you' => [function (int $tenant, string $uuid): object {
             DB::table('tenant_luna.bookings')->where('uuid', $uuid)->update(['status' => 'completed']);
@@ -760,5 +772,5 @@ it('walks every key of customer-mail.php across the cases above, so no line of t
     sort($keys);
 
     expect(cmlKeysWalked())->toBe($keys)
-        ->and($keys)->toHaveCount(73);
+        ->and($keys)->toHaveCount(77);
 });

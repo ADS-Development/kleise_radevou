@@ -31,6 +31,9 @@ use DateTimeImmutable;
  * request moved and nothing about what has since been decided, because that is a different fact
  * and one this message did not announce.
  *
+ * **A booking handed to a colleague at its own time** says that the member changed and the time did
+ * not, as the customer's message does; the booking under it names the member it has now.
+ *
  * **It carries no calendar file and no magic link**, for the reasons every business message
  * carries neither. How to reach the customer is manageBookings' to know, and the recipient
  * carries that answer. One recipient per message, because a refused mailbox must silence nobody
@@ -47,6 +50,7 @@ final readonly class MoveNotice
      * @param  DateTimeImmutable  $movedFrom  the start the booking left, off the record
      * @param  bool  $wasARequest  whether the booking was still a request in front of the owner when it moved
      * @param  WhoActed  $movedBy  who moved it, its shape and its name
+     * @param  bool  $staffChanged  whether a service of it went to another member, off the record
      */
     public static function of(
         BookingSnapshot $booking,
@@ -56,12 +60,17 @@ final readonly class MoveNotice
         DateTimeImmutable $movedFrom,
         bool $wasARequest,
         WhoActed $movedBy,
+        bool $staffChanged = false,
     ): Message {
         $language = Languages::ofRecipient($to);
         $business = ['business' => $tenantName];
-        [$subject, $opening] = $wasARequest
-            ? ['business-mail.move_notice.request.subject', 'business-mail.move_notice.request.opening']
-            : ['business-mail.move_notice.booking.subject', 'business-mail.move_notice.booking.opening'];
+        $handedOver = $staffChanged && $movedFrom->getTimestamp() === $booking->startsAt()->getTimestamp();
+        [$subject, $opening] = match (true) {
+            $handedOver && $wasARequest => ['business-mail.move_notice.request.staff_subject', 'business-mail.move_notice.request.staff_opening'],
+            $handedOver => ['business-mail.move_notice.booking.staff_subject', 'business-mail.move_notice.booking.staff_opening'],
+            $wasARequest => ['business-mail.move_notice.request.subject', 'business-mail.move_notice.request.opening'],
+            default => ['business-mail.move_notice.booking.subject', 'business-mail.move_notice.booking.opening'],
+        };
 
         $body = implode("\n\n", [
             BusinessMailLines::line($opening, $language, [
