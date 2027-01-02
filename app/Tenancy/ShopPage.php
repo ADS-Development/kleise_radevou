@@ -17,7 +17,7 @@ namespace App\Tenancy;
  *
  * A part with no content renders nothing whether it is on or off. A tenant that never saved its
  * choice has the parts its layout starts with: everything the page always showed, and the menu
- * and the price list on the two layouts that are not today's, so an existing page gains the share
+ * and the price list on the photo and side layouts, so an existing page gains the share
  * button alone until its owner acts. The contact form starts off everywhere, since it sends mail.
  *
  * Three of the parts are how another one behaves: share is the button beside the name, card keeps
@@ -95,7 +95,7 @@ final readonly class ShopPage
     public static function startingParts(PageDesign $design): array
     {
         $parts = array_fill_keys(self::PARTS, true);
-        $parts['menu'] = $parts['prices'] = $design !== PageDesign::Classic;
+        $parts['menu'] = $parts['prices'] = in_array($design, [PageDesign::Photo, PageDesign::Side], true);
         $parts['form'] = false;
 
         return $parts;

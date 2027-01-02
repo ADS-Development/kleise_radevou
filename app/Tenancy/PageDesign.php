@@ -11,19 +11,21 @@ namespace App\Tenancy;
  *
  * Classic is the page as it always was, the default: the title, the photo grid and the flow first.
  * Photo opens with the cover across the window and reads as a site, the flow further down. Side
- * keeps the business's details in a card beside the flow.
+ * keeps the business's details in a card beside the flow. Booking opens with a short band and the
+ * services right under it, its photos further down.
  */
 enum PageDesign: string
 {
     case Classic = 'classic';
     case Photo = 'photo';
     case Side = 'side';
+    case Booking = 'booking';
 
     /** The layout every tenant starts on, the column's default. */
     public const self DEFAULT = self::Classic;
 
     /**
-     * The three words, the CHECK's list in order.
+     * The four words, the CHECK's list in order.
      *
      * @return list<string>
      */
@@ -51,6 +53,23 @@ enum PageDesign: string
             self::Classic => ['intro', 'offer', 'flow', 'prices', 'team', 'about', 'photos', 'reviews', 'faq', 'visit', 'form'],
             self::Photo => ['about', 'offer', 'prices', 'team', 'photos', 'flow', 'reviews', 'faq', 'visit', 'form'],
             self::Side => ['offer', 'flow', 'prices', 'about', 'team', 'photos', 'reviews', 'faq', 'form'],
+            self::Booking => ['top', 'flow', 'offer', 'photos', 'prices', 'team', 'about', 'reviews', 'faq', 'visit', 'form'],
+        };
+    }
+
+    /**
+     * Where the services are in view as the page opens, with no scrolling, on a page with photos and
+     * an offer: always, on a computer alone, or never. Google asks it of the page its booking
+     * button opens, and HostedPageTest measures it.
+     *
+     * @return 'always'|'computer'|'never'
+     */
+    public function opensOnServices(): string
+    {
+        return match ($this) {
+            self::Classic, self::Photo => 'never',
+            self::Side => 'computer',
+            self::Booking => 'always',
         };
     }
 }

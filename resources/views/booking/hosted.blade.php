@@ -43,7 +43,7 @@
     they say: each part is its own view under booking/sections, drawn in the layout's order,
     $business['stack']; the photo layout's opening stands above the column and the side layout's
     card beside it. booking.style is the stylesheet every layout stands on, whose classic page is
-    described above, and booking.design what the other two add. The menu, the line under the name,
+    described above, and booking.design what the others add. The menu, the line under the name,
     the offer, the price list, the reviews, the questions, the contact form and the link to the
     terms each render where the owner has them on and wrote something. The head describes the
     business page to a search engine and to an app showing its link, booking.share; every other

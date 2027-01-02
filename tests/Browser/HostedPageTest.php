@@ -1,6 +1,7 @@
 <?php
 
 use App\Site\SiteLanguage;
+use App\Tenancy\PageDesign;
 use Database\Seeders\DemoTenantsSeeder;
 
 /*
@@ -148,4 +149,28 @@ it('lands on the booking from a price row on a phone, whose flow grows after the
     $this->visit(hostedPage('luna'))
         ->assertMissing('.hosted-hero > img')
         ->assertScript("getComputedStyle(document.querySelector('.hosted-hero-acts a')).backgroundColor", 'rgb(255, 255, 255)');
+});
+
+it('shows a whole service as the page opens on a low laptop and a small phone under the layout that says so, whatever photos and offer it holds, and only on the laptop under the side one', function () {
+    settingsOf('luna')->update(['phone' => '210 1234567', 'address_line1' => 'Ermou 1', 'city' => 'Athens', 'cover_path' => 'luna/cover.png', 'gallery_paths' => '{luna/one.png,luna/two.png,luna/three.png}']);
+    // The phone's fixed Book now bar covers the window's foot, so what it covers is not in view.
+    $seen = <<<'JS'
+        (() => {
+            const service = document.querySelector('.kr-booking__service').getBoundingClientRect();
+            const bar = document.querySelector('.hosted-bar').getBoundingClientRect();
+            return window.scrollY === 0 && service.height > 0 && service.bottom <= window.innerHeight - bar.height && document.documentElement.scrollWidth <= window.innerWidth;
+        })()
+        JS;
+
+    foreach (PageDesign::cases() as $design) {
+        $opens = $design->opensOnServices();
+        settingsOf('luna')->update(['page_design' => $design->value, 'page' => json_encode(['tagline' => str_repeat('Cuts and colour ', 8), 'offer_title' => 'Two for one', 'parts' => ['menu' => true]])]);
+
+        $this->visit(hostedPage('luna'))
+            ->resize(1366, 633)
+            ->assertVisible('.kr-booking__service >> nth=0')
+            ->assertScript($seen, $opens !== 'never')
+            ->resize(360, 640)
+            ->assertScript($seen, $opens === 'always');
+    }
 });

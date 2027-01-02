@@ -64,6 +64,9 @@ final class TenantMigration
     /** Migration 000050, the business page's layout and the texts and switches only it carries. */
     public const string PAGE_DESIGN = '0001_01_01_000050_add_page_design_to_settings';
 
+    /** Migration 000051, the page's fourth layout among the words its column takes. */
+    public const string FOURTH_DESIGN = '0001_01_01_000051_add_booking_to_page_designs';
+
     public static function takeBack(string $schema, string $name): void
     {
         $migration = require TenantMigrator::path().'/'.$name.'.php';

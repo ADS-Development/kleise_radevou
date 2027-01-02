@@ -28,7 +28,9 @@ vi.mock('@inertiajs/react', () => ({
 
 const partsOf = (on: boolean): Parts => ({ menu: on, share: true, card: true, offer: true, prices: on, buttons: true, team: true, about: true, photos: true, reviews: true, faq: true, hours: true, contact: true, form: false });
 
-const DESIGNS: DesignChoice[] = (['classic', 'photo', 'side'] as Design[]).map((value) => ({ value, parts: partsOf(value !== 'classic'), href: `https://luna.test/?design=${value}` }));
+const OPENS = { classic: 'never', photo: 'never', side: 'computer', booking: 'always' } as const;
+
+const DESIGNS: DesignChoice[] = (['classic', 'photo', 'side', 'booking'] as Design[]).map((value) => ({ value, parts: partsOf(value === 'photo' || value === 'side'), opens_on_services: OPENS[value], href: `https://luna.test/?design=${value}` }));
 
 const STORED: Stored = {
     design: 'classic',
@@ -117,6 +119,19 @@ describe('the Page look screen', () => {
 
         expect(q('#part-menu')?.checked).toBe(false);
         expect(q('#part-team')?.checked).toBe(false);
+    });
+
+    it('says under each layout whether it opens on the services as Google asks, and saves the one that puts them first', () => {
+        const fits = (design: Design) => q(`#design-${design}-google`)?.textContent;
+
+        expect(fits('classic')).toBe(words.text('designs.google_never'));
+        expect(fits('side')).toBe(words.text('designs.google_computer'));
+        expect(fits('booking')).toBe(words.text('designs.google_always'));
+
+        press(q('input[value="booking"]'));
+        save();
+
+        expect(sent()).toMatchObject({ design: 'booking', parts: partsOf(false) });
     });
 
     it('offers the staying card under the side layout alone', () => {

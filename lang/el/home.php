@@ -99,10 +99,10 @@ return [
             ],
         ],
     ],
-    // The shop's page: its three layouts, its free address and its own domain, the one thing that costs.
+    // The shop's page: its layouts, its free address and its own domain, the one thing that costs.
     'page' => [
         'heading' => 'Δεν χρειάζεστε άλλο site',
-        'body' => 'Φωτογραφίες, τιμές, ομάδα, ωράριο, χάρτης και κρατήσεις σε μία σελίδα. Διαλέγετε μία από τρεις διατάξεις και τα χρώματά σας, και κρύβετε ό,τι δεν θέλετε.',
+        'body' => 'Φωτογραφίες, τιμές, ομάδα, ωράριο, χάρτης και κρατήσεις σε μία σελίδα. Διαλέγετε μία από τέσσερις διατάξεις και τα χρώματά σας, και κρύβετε ό,τι δεν θέλετε.',
         'domain' => 'Ξεκινάτε δωρεάν στη διεύθυνση tomagazisas.kleiseradevou.gr. Με :price ανοίγει στο δικό σας domain, π.χ. tomagazisas.gr.',
         'designs' => [
             'photo' => 'Μεγάλη φωτογραφία',

@@ -25,7 +25,7 @@ return [
         'look' => [
             'heading' => 'The look you want',
             'body' => [
-                'Choose one of three layouts and your own colours. Every part of the page switches on or off: prices, offer, team, photos, reviews, questions, opening hours, contact form.',
+                'Choose one of four layouts and your own colours. Every part of the page switches on or off: prices, offer, team, photos, reviews, questions, opening hours, contact form.',
                 'Add the details Google reads, your social accounts and the map, if you want them.',
             ],
         ],

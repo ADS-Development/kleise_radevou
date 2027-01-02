@@ -98,10 +98,10 @@ return [
             ],
         ],
     ],
-    // The shop's page: its three layouts, its free address and its own domain, the one thing that costs.
+    // The shop's page: its layouts, its free address and its own domain, the one thing that costs.
     'page' => [
         'heading' => 'You don\'t need another website',
-        'body' => 'Photos, prices, team, opening hours, map and booking on one page. Choose one of three layouts and your colours, and hide what you don\'t want.',
+        'body' => 'Photos, prices, team, opening hours, map and booking on one page. Choose one of four layouts and your colours, and hide what you don\'t want.',
         'domain' => 'Start for free at yourshop.kleiseradevou.gr. For :price it opens on your own domain, such as yourshop.com.',
         'designs' => [
             'photo' => 'Large photo',
