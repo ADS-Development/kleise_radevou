@@ -305,6 +305,7 @@ it('downloads one zip named for the tenant and its today, a JSON file per table 
             'business' => 'Luna Hair Studio',
             'timezone' => 'Europe/Athens',
             'currency' => 'EUR',
+            'business_details' => null,
             'exported_at' => '2026-11-02T08:00:00+02:00',
             'images' => array_values(TENANT_EXPORT_IMAGES),
             'missing_images' => [TENANT_EXPORT_GONE, TENANT_EXPORT_FOREIGN],

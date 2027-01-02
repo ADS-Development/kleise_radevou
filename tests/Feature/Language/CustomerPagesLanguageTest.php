@@ -449,8 +449,9 @@ it('walks the business page in Greek by the keys of pages.php: every business ke
 
     $business = array_map(fn (string $key): string => 'business.'.$key, array_keys(Arr::dot((array) __('pages.business', [], 'en'))));
     // The brand names spelled alike in both; and, read by ShopPageTest, the head's sentence, the
-    // map's pill, which a page with an address has not, and the cookie notice's lines.
-    $shared = ['business.instagram', 'business.facebook', 'business.tiktok', 'business.youtube', 'business.linkedin', 'business.maps', 'business.cookies.text', 'business.description'];
+    // map's pill, which a page with an address has not, the cookie notice's lines, and what the
+    // share button's script says, which the button carries as data.
+    $shared = ['business.instagram', 'business.facebook', 'business.tiktok', 'business.youtube', 'business.linkedin', 'business.maps', 'business.cookies.text', 'business.description', 'business.share_copied', 'business.share_by_hand'];
 
     expect(array_values(array_diff([...$business, 'noscript'], $shared, $shown)))->toBe([])
         ->and(array_values(array_diff($shown, [...$business, 'noscript'])))->toBe([])

@@ -7,6 +7,7 @@ use App\Application\Registry\RegistryAnswer;
 use App\Console\Commands\CheckBusinessesCommand;
 use App\Jobs\CheckBusiness;
 use App\Models\User;
+use App\Retention\TenantExport;
 use App\Site\SiteLanguage;
 use App\Tenancy\BusinessDetails;
 use App\Tenancy\BusinessRecords;
@@ -144,7 +145,7 @@ it('fills what the owner left empty and nothing they wrote', function () {
     $read = businessOf($tenant);
 
     expect($read->legalName)->toBe('Luna')->and($read->city)->toBe('Athens')
-        ->and($read->taxOffice)->toBe('ΧΑΛΑΝΔΡΙΟΥ')->and($read->postalCode)->toBe('15234')
+        ->and($read->taxOffice)->toBe('CHALANDRIOU')->and($read->postalCode)->toBe('15234')
         ->and($read->lookupState)->toBe(BusinessDetails::FOUND)->and($read->active)->toBeTrue()->and($read->activityCodes)->toBe(['96211000'])
         ->and($read->checkedAt)->toEqual(instantAt('2026-10-09 09:00'))->and($read->lookups)->toBe(1);
 });
@@ -270,6 +271,18 @@ it('keeps the screen and its writes to the owner', function () {
     $this->actingAs($manager)->put(tenantUrl('luna', '/admin/settings/business'), businessForm('000000050'))->assertForbidden();
     $this->actingAs($manager)->put(tenantUrl('luna', '/admin/settings/business/news'), ['news' => true])->assertForbidden();
     $this->actingAs($manager)->get(tenantUrl('luna', '/admin'))->assertInertia(fn (Assert $page) => $page->where('tax_id_missing', false)->etc());
+});
+
+it('carries the details in the business\'s own export', function () {
+    $tenant = businessLuna('094014201');
+    businessSave($tenant, '094014201', ['legal_name' => 'Luna Ltd', 'invoice_email' => 'books@luna.example']);
+
+    $manifest = json_decode(app(TenantExport::class)->archive($tenant)['entries']['export.json'], true, 512, JSON_THROW_ON_ERROR);
+
+    expect($manifest)->toMatchArray(['business_details' => [
+        'tax_id' => '094014201', 'legal_name' => 'Luna Ltd', 'tax_office' => null, 'activity' => null, 'address_line' => null,
+        'postal_code' => null, 'city' => null, 'invoice_email' => 'books@luna.example', 'checked_at' => null,
+    ]]);
 });
 
 it('takes the owner\'s yes and no to the news from their screen', function () {

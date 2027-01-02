@@ -92,7 +92,16 @@
         .hosted-prices a:hover .hosted-price-name { color: var(--kr-primary); }
         .hosted-price-name { min-width: 0; overflow-wrap: anywhere; font-size: 16px; font-weight: 600; }
         .hosted-price-name small { display: block; color: #52606d; font-size: 14px; font-weight: 400; }
-        .hosted-prices strong { white-space: nowrap; }
+        .hosted-prices strong { margin-left: auto; white-space: nowrap; }
+        .hosted-prices a:has(.hosted-price-book) { align-items: center; }
+        .hosted-price-book { display: inline-flex; flex-shrink: 0; align-items: center; min-height: 40px; padding: 0 16px; border: 1px solid #d1d5db; border-radius: 999px; font-size: 14px; font-weight: 600; }
+        .hosted-prices a:hover .hosted-price-book { border-color: var(--kr-primary); color: var(--kr-primary-foreground); background: var(--kr-primary); }
+        .hosted-sharing { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+        .hosted-sharing:has(> [hidden]) { display: none; }
+        .hosted-share { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid #d1d5db; border-radius: 999px; color: #111827; background: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .hosted-share[hidden] { display: none; }
+        .hosted-share:focus-visible { outline: 2px solid var(--kr-ring); outline-offset: 2px; }
+        .hosted-share-said { min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 600; }
         .hosted-reviews { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px; }
         .hosted-reviews figure { margin: 0; padding: 22px; border: 1px solid #e5e7eb; border-radius: 16px; }
         .hosted-reviews blockquote { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }

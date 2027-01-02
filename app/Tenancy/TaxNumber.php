@@ -27,9 +27,9 @@ final readonly class TaxNumber
 
     /** The longest match first: the two Greek prefixes as a whole, then each letter by its look. */
     private const array LATIN = [
-        'ΚΥ' => 'CY', 'ΓΡ' => 'GR',
-        'Α' => 'A', 'Β' => 'B', 'Γ' => 'G', 'Ε' => 'E', 'Ζ' => 'Z', 'Η' => 'H', 'Ι' => 'I', 'Κ' => 'K', 'Λ' => 'L',
-        'Μ' => 'M', 'Ν' => 'N', 'Ο' => 'O', 'Ρ' => 'P', 'Τ' => 'T', 'Υ' => 'Y', 'Χ' => 'X',
+        "\u{39A}\u{3A5}" => 'CY', "\u{393}\u{3A1}" => 'GR',
+        "\u{391}" => 'A', "\u{392}" => 'B', "\u{393}" => 'G', "\u{395}" => 'E', "\u{396}" => 'Z', "\u{397}" => 'H', "\u{399}" => 'I', "\u{39A}" => 'K', "\u{39B}" => 'L',
+        "\u{39C}" => 'M', "\u{39D}" => 'N', "\u{39F}" => 'O', "\u{3A1}" => 'P', "\u{3A4}" => 'T', "\u{3A5}" => 'Y', "\u{3A7}" => 'X',
     ];
 
     private function __construct(public string $country, public string $number) {}
