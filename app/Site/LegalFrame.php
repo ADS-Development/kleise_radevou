@@ -44,6 +44,7 @@ final readonly class LegalFrame
         #[Config('site.entity.name')] private string $name,
         #[Config('site.entity.address')] private string $address,
         #[Config('site.entity.vat')] private string $vat,
+        #[Config('site.rights_since')] private string $since,
         #[Config('site.legal_reviewed')] private bool $flagged,
     ) {}
 
@@ -57,6 +58,16 @@ final readonly class LegalFrame
         $line = $this->translator->get($key, ['entity' => $this->name, 'address' => $this->address, 'vat' => $vat], $language->value);
 
         return is_string($line) ? $line : $key;
+    }
+
+    /**
+     * The copyright notice in a language: the legal entity's name and the year it starts from.
+     */
+    public function rights(SiteLanguage $language): string
+    {
+        $line = $this->translator->get('site.rights', ['year' => $this->since, 'entity' => $this->name], $language->value);
+
+        return is_string($line) ? $line : 'site.rights';
     }
 
     /**

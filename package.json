@@ -1,5 +1,6 @@
 {
     "private": true,
+    "license": "UNLICENSED",
     "type": "module",
     "scripts": {
         "build": "php artisan lang:export booking && php artisan lang:export admin && vite build && vite build --config vite.admin.config.ts",

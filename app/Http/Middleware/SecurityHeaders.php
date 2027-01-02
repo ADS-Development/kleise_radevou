@@ -15,6 +15,11 @@ use Symfony\Component\HttpFoundation\Response;
  * Referer, and, over HTTPS, this host asked for over HTTPS from now on. A page that someone signed
  * in acts on, the admin's, the console's, a decision link's and the platform's own site, is shown
  * in no other site's frame; the hosted booking page is, since a business may frame it in its site.
+ *
+ * Every answer also says, for machines, that its content is not for training models: the
+ * tdm-reservation header of the W3C community group's protocol, and the noai words some crawlers
+ * read in X-Robots-Tag, which search engines pass over. They state the reservation and stop
+ * nobody; robots.txt names the crawlers.
  */
 final readonly class SecurityHeaders
 {
@@ -33,6 +38,8 @@ final readonly class SecurityHeaders
             'X-Content-Type-Options' => 'nosniff',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
             'Content-Security-Policy' => "base-uri 'self'; object-src 'none'",
+            'TDM-Reservation' => '1',
+            'X-Robots-Tag' => 'noai, noimageai',
         ];
 
         if ($this->keptOutOfFrames($request)) {

@@ -76,6 +76,7 @@ final readonly class ChromeComposer
             signup: $this->pages->signup($language),
             footer: $this->footer($language),
             entity: $this->legal->entity($language),
+            rights: $this->legal->rights($language),
             consent: $this->analytics->banner($language),
         );
     }
@@ -104,6 +105,7 @@ final readonly class ChromeComposer
             signup: $this->pages->signup($language),
             footer: $this->footer($language),
             entity: $this->legal->entity($language),
+            rights: $this->legal->rights($language),
             consent: $this->analytics->banner($language),
         );
     }
