@@ -104,8 +104,13 @@ final readonly class BookingPage
 
     public const string MESSAGE_PATH = '/message';
 
+    /** The cookie notice of a page that measures its visits. */
+    public const string COOKIES_PATH = '/cookies';
+
     /** The terms page's title, :business the business it names. */
     private const string TERMS_TITLE = 'pages.business.terms_title';
+
+    private const string COOKIES_TITLE = 'pages.business.cookies.page_title';
 
     /** The largest id the client's reader keeps, its Number.MAX_SAFE_INTEGER. */
     private const int LARGEST_ID = 9007199254740991;
@@ -122,6 +127,7 @@ final readonly class BookingPage
         private Request $request,
         private ShopPageRecords $pages,
         private Translator $translator,
+        private ShopConsent $consent,
     ) {}
 
     /**
@@ -150,10 +156,12 @@ final readonly class BookingPage
         $logo = $this->logoOf($tenant, $settings);
 
         return $this->render($tenant, $settings, $mount, $business, myBookings: $myBookings, customer: $customer, language: $language)->with([
-            ...$this->shared($tenant, $tenant->name, $business['description'], $business['image'] ?? $logo, $business['image'] !== null),
+            ...$this->shared($tenant, $business['title'], $business['description'], $business['image'] ?? $logo, $business['image'] !== null),
             'termsHref' => $this->here(self::TERMS_PATH),
             'formAction' => $this->here(self::MESSAGE_PATH),
             'formNotice' => $formNotice,
+            'consent' => $this->consent->banner($tenant, $page, $this->here(self::COOKIES_PATH)),
+            'searchConsole' => $this->consent->searchConsole($tenant, $page),
         ]);
     }
 
@@ -168,9 +176,24 @@ final readonly class BookingPage
             return null;
         }
 
-        $settings = $this->settings->read($tenant);
-        $logo = $this->logoOf($tenant, $settings);
-        $title = $this->translator->get(self::TERMS_TITLE, ['business' => $tenant->name]);
+        return $this->text($tenant, self::TERMS_TITLE, BusinessPage::TERMS, $terms);
+    }
+
+    /**
+     * GET /cookies: what the page's cookies are for, or null where it measures nothing.
+     */
+    public function cookies(Tenant $tenant): ?View
+    {
+        return $this->consent->asks($tenant, $this->pages->read($tenant))
+            ? $this->text($tenant, self::COOKIES_TITLE, BusinessPage::COOKIES, $this->consent->line('text', $tenant))
+            : null;
+    }
+
+    /** A page of one heading and one text under the business's header, its title naming the business. */
+    private function text(Tenant $tenant, string $titleKey, string $heading, string $text): View
+    {
+        $logo = $this->logoOf($tenant, $this->settings->read($tenant));
+        $title = $this->translator->get($titleKey, ['business' => $tenant->name]);
         $title = is_string($title) ? $title : $tenant->name;
 
         return $this->views->make('booking.terms', [
@@ -180,7 +203,8 @@ final readonly class BookingPage
             'logo' => $logo,
             'initial' => self::initialOf($tenant),
             'home' => $this->here('/'),
-            'terms' => $terms,
+            'heading' => $heading,
+            'text' => $text,
             ...$this->shared($tenant, $title, $title, $logo, false),
         ]);
     }

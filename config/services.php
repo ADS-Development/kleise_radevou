@@ -57,7 +57,9 @@ return [
 
     /*
      * Google Analytics: GA4 is the site's one tag, on the central host alone and behind consent,
-     * never on a tenant host, the embed, the admin or the console. While the measurement id is
+     * never on the embed, the admin or the console. This id is never on a tenant host either: a
+     * business page carries the business's own id where its owner saved one, behind the same
+     * consent, and takes only the script's address from here. While the measurement id is
      * unset there is no banner, no loader and no cookie-settings control, and nothing is asked.
      * The script's address is the consent script's to load once a visitor accepts, Google's
      * gtag/js unless the environment names another; the browser suite points it at the central

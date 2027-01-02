@@ -70,6 +70,12 @@
         .hosted-footer a { color: inherit; }
         .hosted-by { margin-left: auto; }
         .hosted-bar { display: none; }
+        .hosted-consent { position: fixed; right: 0; bottom: 0; left: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 24px; padding: 16px 24px; border-top: 1px solid #e5e7eb; color: #111827; background: #ffffff; box-shadow: 0 -6px 16px rgba(17, 24, 39, 0.1); font-size: 14px; line-height: 1.5; }
+        .hosted-consent[hidden] { display: none; }
+        .hosted-consent p { flex: 1 1 280px; max-width: 680px; margin: 0; }
+        .hosted-consent a { color: inherit; font-weight: 600; }
+        .hosted-consent div { display: grid; flex: 0 1 260px; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .hosted-consent button { min-height: 44px; padding: 0 16px; border: 1px solid #111827; border-radius: 999px; color: #111827; background: #ffffff; font: inherit; font-weight: 600; cursor: pointer; }
         .hosted-tagline { max-width: 680px; margin: 0; font-size: 18px; }
         .hosted-menu { display: flex; gap: 24px; margin-left: auto; }
         .hosted-menu a { color: #111827; font-size: 14px; font-weight: 600; white-space: nowrap; text-decoration: none; }

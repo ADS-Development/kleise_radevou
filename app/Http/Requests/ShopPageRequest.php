@@ -14,10 +14,38 @@ use App\Tenancy\ShopPage;
  * lengths. An offer's text or last day asks for its title, and a review or a question for both
  * its halves; the screen leaves a wholly empty row out before it sends. Every refusal is a line
  * of admin/page.php in the request's language.
+ *
+ * The contact fields are the profile's own, held to Settings' rules. A link may come without its
+ * https:// and a Search Console code inside the whole tag Google hands out: both are read before
+ * they are judged, as pasting them is how they arrive.
  */
 final class ShopPageRequest extends AdminWriteRequest
 {
     private const string LINES = 'admin/page.validation.';
+
+    /** The profile's columns this save carries beside the page. */
+    public const array CONTACT = ['phone', 'public_email', 'website', 'instagram', 'facebook', 'google_reviews_url'];
+
+    /** The contact fields that are links. */
+    private const array CONTACT_LINKS = ['website', 'instagram', 'facebook', 'google_reviews_url'];
+
+    protected function prepareForValidation(): void
+    {
+        $read = [];
+
+        foreach ([...self::CONTACT_LINKS, ...ShopPage::LINKS] as $field) {
+            $read[$field] = self::link($this->input($field));
+        }
+
+        $code = $this->input('search_console');
+        $id = $this->input('analytics');
+
+        if (is_string($code) && preg_match('/(?:content=["\']?|google-site-verification=)([A-Za-z0-9_-]+)/', $code, $found) === 1) {
+            $code = $found[1];
+        }
+
+        $this->merge([...$read, 'search_console' => $code, 'analytics' => is_string($id) ? strtoupper(trim($id)) : $id]);
+    }
 
     /**
      * @return array<string, list<string>>
@@ -42,6 +70,12 @@ final class ShopPageRequest extends AdminWriteRequest
             'faq.*.question' => $half(ShopPage::QUESTION_MAX),
             'faq.*.answer' => $half(ShopPage::ANSWER_MAX),
             'terms' => $text(ShopPage::TERMS_MAX),
+            'seo_title' => $text(ShopPage::DETAILS['seo_title']),
+            'seo_description' => $text(ShopPage::DETAILS['seo_description']),
+            'search_console' => ['present', 'nullable', 'string', 'regex:'.ShopPage::SEARCH_CONSOLE_PATTERN],
+            'analytics' => ['present', 'nullable', 'string', 'regex:'.ShopPage::ANALYTICS_PATTERN],
+            ...array_fill_keys(ShopPage::LINKS, [...$text(ShopPage::DETAILS['maps']), 'url:https']),
+            ...SettingsRequest::profileRulesOf(self::CONTACT),
         ];
     }
 
@@ -71,7 +105,34 @@ final class ShopPageRequest extends AdminWriteRequest
             'faq.*.answer.*' => $line('question'),
             'faq.*' => $line('faq', ShopPage::QUESTIONS),
             'terms.*' => $line('long', ShopPage::TERMS_MAX),
+            'seo_title.*' => $line('long', ShopPage::DETAILS['seo_title']),
+            'seo_description.*' => $line('long', ShopPage::DETAILS['seo_description']),
+            'search_console.*' => $line('search_console'),
+            'analytics.*' => $line('analytics'),
+            'tiktok.*' => $line('tiktok'),
+            'youtube.*' => $line('youtube'),
+            'linkedin.*' => $line('linkedin'),
+            'maps.*' => $line('maps'),
+            ...SettingsRequest::profileRefusalsOf(self::CONTACT),
         ];
+    }
+
+    /**
+     * The profile's columns as the save writes them.
+     *
+     * @return array<string, string|null>
+     */
+    public function contact(): array
+    {
+        return SettingsRequest::profileOf($this->validated(), self::CONTACT);
+    }
+
+    /** A link with its https:// in front where it was typed without one, every other value as it came. */
+    private static function link(mixed $value): mixed
+    {
+        $typed = is_string($value) ? trim($value) : '';
+
+        return $typed === '' || preg_match('~^[a-z][a-z0-9+.-]*:~i', $typed) === 1 ? $value : 'https://'.$typed;
     }
 
     /** The page the body describes, read as a stored one is, so what is saved is what will be read. */

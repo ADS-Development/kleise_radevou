@@ -4,6 +4,9 @@
  * is set, with the id and the tag's address on it and every sentence in it; this script holds
  * none.
  *
+ * A business page whose owner saved a Google Analytics id of their own carries the same banner with
+ * that id, and everything below holds on that host alone.
+ *
  * The choice is a first-party cookie of its own, granted or denied, host-only (no Domain), on
  * Path=/, SameSite=Lax, Secure where the host is, for 180 days, after which the banner asks
  * again. No server code reads it. A page load finding no choice shows the banner; one finding

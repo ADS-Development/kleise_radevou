@@ -1831,9 +1831,12 @@ export type PageStrings = {
     offer: { title: string; name: string; text: string; until: string; until_help: string };
     reviews: { title: string; help: string; text: string; name: string; add: string; remove: string; remove_of: string };
     faq: { title: string; help: string; question: string; answer: string; add: string; remove: string; remove_of: string };
+    contact: { title: string; help: string; phone: string; public_email: string; website: string; instagram: string; facebook: string; google_reviews_url: string; tiktok: string; youtube: string; linkedin: string; maps: string; maps_help: string };
+    google: { title: string; help: string; seo_title: string; seo_title_help: string; seo_description: string; seo_description_help: string; sample: string; search_console: string; search_console_help: string };
+    analytics: { title: string; label: string; help: string };
     terms: { title: string; label: string; help: string };
     save: { save: string; saving: string; wait: string; error: string };
-    validation: { design: string; parts: string; long: string; offer_title: string; offer_until: string; review: string; reviews: string; question: string; faq: string };
+    validation: { design: string; parts: string; long: string; offer_title: string; offer_until: string; review: string; reviews: string; question: string; faq: string; search_console: string; analytics: string; tiktok: string; youtube: string; linkedin: string; maps: string };
     flashes: { saved: string };
 };
 

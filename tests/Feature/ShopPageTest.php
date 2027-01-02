@@ -4,8 +4,10 @@ use App\Application\Clock;
 use App\Application\Notification\PlatformMessenger;
 use App\Http\Controllers\ShopMessageController;
 use App\Http\Requests\ShopMessageRequest;
+use App\Http\Requests\ShopPageRequest;
 use App\Infrastructure\Db\ShopPageRecords;
 use App\Models\User;
+use App\Site\SiteLanguage;
 use App\Tenancy\PageDesign;
 use App\Tenancy\ShopPage;
 use App\Tenancy\Tenant;
@@ -23,6 +25,8 @@ pest()->use(RefreshDatabase::class);
 /*
  * The owner's say over the business page: its layout, the parts turned on and off, and the texts
  * only it carries, saved on /admin/settings/page and read on GET /; the terms on GET /terms; the
+ * optional details, a search result's title and sentence, the links and the owner's Google codes,
+ * with the consent banner and GET /cookies an Analytics id brings; the
  * contact form on POST /message, mailed to the business; and the head a shared link's preview is
  * drawn from. A tenant that saved nothing has today's page.
  */
@@ -48,7 +52,8 @@ function shopPageBody(array $overrides = []): array
 {
     return [
         'design' => 'photo', 'parts' => [...ShopPage::startingParts(PageDesign::Photo), 'team' => false], 'tagline' => 'Cuts and colour',
-        'offer_title' => null, 'offer_text' => null, 'offer_until' => null, 'reviews' => [], 'faq' => [], 'terms' => null, ...$overrides,
+        'offer_title' => null, 'offer_text' => null, 'offer_until' => null, 'reviews' => [], 'faq' => [], 'terms' => null,
+        ...array_fill_keys([...array_keys(ShopPage::DETAILS), ...ShopPageRequest::CONTACT], null), ...$overrides,
     ];
 }
 
@@ -221,7 +226,7 @@ it('serves the screen with the page as saved, the starting parts and a link per 
     shopPageSave($this, $body)->assertRedirect()->assertSessionHas('flash.kind', 'success');
     $saved = app(ShopPageRecords::class)->read(Tenant::query()->where('slug', 'luna')->sole());
 
-    expect(['design' => $saved->design->value, ...$saved->stored()])->toEqual($body);
+    expect(['design' => $saved->design->value, ...$saved->stored(), ...array_fill_keys(ShopPageRequest::CONTACT, null)])->toEqual($body);
 });
 
 it('refuses a body it cannot keep with the field\'s sentence and writes nothing', function (array $wrong, string $field) {
@@ -236,6 +241,11 @@ it('refuses a body it cannot keep with the field\'s sentence and writes nothing'
     'a day that is none' => [['offer_title' => 'x', 'offer_until' => '2027-02-31'], 'offer_until'],
     'half a review' => [['reviews' => [['text' => 'Great', 'name' => '']]], 'reviews.0.name'],
     'too many questions' => [['faq' => array_fill(0, ShopPage::QUESTIONS + 1, ['question' => 'a', 'answer' => 'b'])], 'faq'],
+    'an Analytics id of another shape' => [['analytics' => 'UA-12345'], 'analytics'],
+    'a Search Console code with markup' => [['search_console' => '"><script>'], 'search_console'],
+    'a map that is no secure link' => [['maps' => 'http://maps.example'], 'maps'],
+    'a script as a link' => [['youtube' => 'javascript:alert(1)'], 'youtube'],
+    'a public email that is none' => [['public_email' => 'hello'], 'public_email'],
     'a line too long' => [['tagline' => str_repeat('a', ShopPage::TAGLINE_MAX + 1)], 'tagline'],
 ]);
 
@@ -244,4 +254,94 @@ it('keeps the screen and its save from a staff user', function () {
     shopPageSave($this, shopPageBody(), 'staff@luna.example')->assertForbidden();
 
     expect(settingsOf('luna')->value('page_design'))->toBe('classic');
+});
+
+it('prints the owner\'s own title, sentence and Search Console code in the head, and no cookie question without an Analytics id', function () {
+    $code = 'abcDEF_123-4567890abcdefghij';
+    shopPageIs(PageDesign::Classic, ['tagline' => 'The line', 'seo_title' => 'Luna, hair in Athens', 'seo_description' => 'Cuts and colour since 1998.', 'search_console' => $code]);
+    $xpath = shopXPath($this);
+
+    expect(shopAttributes($xpath, '//title'))->toBe(['Luna, hair in Athens'])
+        ->and(shopAttributes($xpath, '//meta[@property="og:title"]/@content'))->toBe(['Luna, hair in Athens'])
+        ->and(shopAttributes($xpath, '//meta[@name="description"]/@content'))->toBe(['Cuts and colour since 1998.'])
+        ->and(shopAttributes($xpath, '//meta[@name="google-site-verification"]/@content'))->toBe([$code])
+        ->and($xpath->query('//*[contains(@class, "site-consent")]'))->toHaveCount(0);
+
+    $this->get(tenantUrl('luna', '/cookies'))->assertNotFound();
+});
+
+it('links the phone, the email, the social pages and the owner\'s own map in every layout, and none with the contact part off', function (PageDesign $design) {
+    settingsOf('luna')->update(['phone' => '210 1234567', 'public_email' => 'hello@luna.example', 'address_line1' => 'Ermou 1', 'city' => 'Athens', 'instagram' => 'https://instagram.com/luna']);
+    $links = ['tiktok' => 'https://tiktok.com/@luna', 'youtube' => 'https://youtube.com/@luna', 'linkedin' => 'https://linkedin.com/company/luna', 'maps' => 'https://maps.app.goo.gl/luna'];
+    shopPageIs($design, $links);
+    $xpath = shopXPath($this);
+    $hrefs = shopAttributes($xpath, '//a/@href');
+    $data = json_decode(implode('', shopAttributes($xpath, '//script[@type="application/ld+json"]')), true);
+
+    expect($hrefs)->toContain('tel:2101234567', 'mailto:hello@luna.example', 'https://instagram.com/luna', ...array_values($links))
+        ->and(implode(' ', $hrefs))->not->toContain('google.com/maps')
+        ->and($data)->toHaveKey('hasMap', $links['maps'])
+        ->and(is_array($data) ? $data['sameAs'] : [])->toBe(['https://instagram.com/luna', $links['tiktok'], $links['youtube'], $links['linkedin']]);
+
+    shopPageIs($design, [...$links, 'parts' => ['contact' => false]]);
+    $off = shopAttributes(shopXPath($this), '//a/@href');
+
+    expect(array_intersect(['tel:2101234567', 'mailto:hello@luna.example', ...array_values($links)], $off))->toBe([]);
+})->with(PageDesign::cases());
+
+it('gives the map link a pill of its own where there is no address', function () {
+    settingsOf('luna')->update(['address_line1' => null, 'address_line2' => null, 'city' => null, 'postal_code' => null, 'country' => null]);
+    shopPageIs(PageDesign::Classic, ['maps' => 'https://maps.app.goo.gl/luna']);
+
+    expect(shopAttributes(shopXPath($this, '/en'), '//a[@href="https://maps.app.goo.gl/luna"]'))->toBe(['Find us on Google Maps']);
+});
+
+it('asks about cookies on the business page alone once an Analytics id is saved, loading nothing itself', function (PageDesign $design) {
+    shopPageIs($design, ['analytics' => 'G-ABC1234567', 'terms' => 'Be on time.']);
+    $xpath = shopXPath($this, '/en');
+
+    expect(shopAttributes($xpath, '//section[contains(@class, "site-consent")]/@data-measurement-id'))->toBe(['G-ABC1234567'])
+        ->and($xpath->query('//section[contains(@class, "site-consent")][@hidden]'))->toHaveCount(1)
+        ->and(shopAttributes($xpath, '//button/@data-consent-choice'))->toBe(['granted', 'denied'])
+        ->and(shopAttributes($xpath, '//footer//a[@class="site-consent-settings"]/@href'))->toHaveCount(1)
+        ->and(implode(' ', shopAttributes($xpath, '//script/@src')))->not->toContain('google')
+        ->and($xpath->query('//section[contains(@class, "site-consent")]'))->toHaveCount(1);
+
+    $name = Tenant::query()->where('slug', 'luna')->sole()->name;
+
+    foreach (SiteLanguage::cases() as $language) {
+        $this->get(tenantUrl('luna', '/'.$language->value.'/cookies'))->assertOk()
+            ->assertSee(pageSentence('pages.business.cookies.text', ['business' => $name], $language))->assertDontSee('data-measurement-id', false);
+    }
+
+    $this->get(tenantUrl('luna', '/terms'))->assertOk()->assertDontSee('data-measurement-id', false);
+    $this->get(tenantUrl('luna', '/my-bookings'))->assertDontSee('data-measurement-id', false);
+})->with(PageDesign::cases());
+
+it('runs no owner\'s code on the demo, whose admin is open to anyone', function () {
+    config(['site.demo_slug' => 'luna']);
+    shopPageIs(PageDesign::Classic, ['analytics' => 'G-ABC1234567', 'search_console' => 'abcDEF_123-4567890abcdefghij']);
+
+    $this->get(tenantUrl('luna', '/'))->assertOk()->assertDontSee('data-measurement-id', false)->assertDontSee('google-site-verification', false);
+    $this->get(tenantUrl('luna', '/cookies'))->assertNotFound();
+});
+
+it('reads the details as they are pasted, and shares the contact fields with Settings', function () {
+    shopPageSave($this, shopPageBody([
+        'search_console' => '<meta name="google-site-verification" content="abcDEF_123-4567890abcdefghij" />', 'analytics' => ' g-abc1234567 ',
+        'tiktok' => 'tiktok.com/@luna', 'instagram' => 'www.instagram.com/luna', 'phone' => '210 1234567', 'public_email' => 'hello@luna.example',
+    ]))->assertSessionHasNoErrors()->assertRedirect();
+
+    $row = settingsOf('luna')->first();
+    $page = app(ShopPageRecords::class)->read(Tenant::query()->where('slug', 'luna')->sole());
+
+    expect($page->details)->toBe(['search_console' => 'abcDEF_123-4567890abcdefghij', 'analytics' => 'G-ABC1234567', 'tiktok' => 'https://tiktok.com/@luna'])
+        ->and($row?->instagram)->toBe('https://www.instagram.com/luna')
+        ->and($row?->phone)->toBe('210 1234567')
+        ->and($row?->public_email)->toBe('hello@luna.example')
+        ->and($row?->facebook)->toBeNull();
+});
+
+it('leaves out a stored code or link of another shape', function () {
+    expect(ShopPage::of(PageDesign::Classic, ['analytics' => 'UA-1"><script>', 'search_console' => 'short', 'maps' => 'javascript:alert(1)', 'seo_title' => 'Kept'])->details)->toBe(['seo_title' => 'Kept']);
 });
