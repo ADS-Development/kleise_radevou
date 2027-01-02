@@ -13,6 +13,7 @@ use App\Http\CalendarPage;
 use App\Http\HomeActivity;
 use App\Http\HomePayload;
 use App\Http\HomeRangeFigures;
+use App\Http\OwnDomainOffer;
 use App\Http\Requests\HomeRequest;
 use App\Http\Setup\SetupWizard;
 use App\Infrastructure\Db\BookingRecords;
@@ -48,6 +49,9 @@ use Inertia\Response;
  * complete once, as it happens. The record is written as the prop is resolved, so only by an
  * answer that carries it: a partial reload asking for other props records nothing, and the whole
  * answer after it is the one that says so.
+ *
+ * `domain_offer`: the own-domain add-on's price, where OwnDomainOffer makes the viewer the offer and
+ * setup is over, so the two banners never stand together; absent otherwise.
  *
  * The three feeds: `next_up`, the next five live bookings from the same now by first start;
  * `awaiting`, the requests on a live hold, pendingCount's rows, the soonest to end first, up to
@@ -92,6 +96,7 @@ final readonly class HomeController
         private CalendarPage $page,
         private CalendarRoster $roster,
         private RangeFigureRecords $rangeFigures,
+        private OwnDomainOffer $offer,
     ) {}
 
     public function __invoke(HomeRequest $request): Response|RedirectResponse
@@ -146,6 +151,9 @@ final readonly class HomeController
         } elseif ($progress !== null) {
             AdminStrings::need(request(), ...$this->setup->sections($progress));
             $props['setup'] = fn (): array => $this->setup->payload($tenant, $progress, $request);
+        } elseif (($offer = $this->offer->to($tenant, $viewer)) !== null) {
+            AdminStrings::need(request(), OwnDomainController::SECTION);
+            $props['domain_offer'] = $offer;
         }
 
         return Inertia::render('Home', $props);

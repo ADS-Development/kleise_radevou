@@ -1,5 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { type ReactNode, useState } from 'react';
+import { DomainOffer, type DomainOfferProps } from '@/components/DomainOffer';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Button, buttonLook } from '@/components/ui/button';
 import { CheckField } from '@/components/ui/check-field';
@@ -13,7 +14,7 @@ import { clockOf } from '@/lib/format';
 import { useOneWrite } from '@/lib/one-write';
 import { type KeysOf, type Strings, stringsOf, useShell } from '@/lib/strings';
 import { cn } from '@/lib/utils';
-import type { PageStrings, SharedProps } from '@/types';
+import type { DomainStrings, PageStrings, SharedProps } from '@/types';
 
 /*
  * The Page look screen, under Settings: the business page's layout as three cards, each with a
@@ -71,13 +72,15 @@ export type DesignChoice = { value: Design; parts: Parts; href: string };
 type Limits = Record<'tagline' | 'offer_title' | 'offer_text' | 'reviews' | 'review' | 'reviewer' | 'questions' | 'question' | 'answer' | 'terms' | 'seo_title' | 'seo_description' | 'link' | 'maps' | 'phone', number>;
 
 type Props = SharedProps & {
-    strings: SharedProps['strings'] & { page: PageStrings };
+    strings: SharedProps['strings'] & { page: PageStrings; domain?: DomainStrings };
     page: Stored;
     hosted: string;
     /** The description a search engine gets where neither it nor the line under the name is written. */
     described: string;
     designs: DesignChoice[];
     limits: Limits;
+    /** The own-domain add-on's price, where the viewer is offered it. */
+    domain_offer?: DomainOfferProps['price'];
 };
 
 type PageWords = Strings<KeysOf<PageStrings>>;
@@ -251,6 +254,8 @@ export default function ShopPage() {
                         })}
                     </fieldset>
                 </Section>
+
+                <DomainOffer price={props.domain_offer} strings={props.strings.domain} size="card" />
 
                 <Section id="parts" title={words.text('parts.title')}>
                     <HelpLine className="@xl:col-span-2">{words.text('parts.help')}</HelpLine>

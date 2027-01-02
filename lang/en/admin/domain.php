@@ -18,6 +18,14 @@ return [
         'title' => 'Your address',
         'help' => 'This address is always yours and always works. Once your own domain is connected, it leads there.',
     ],
+    'offer' => [
+        'title' => 'Make this page your website',
+        'body' => 'Put it on your own domain, for :amount a month + VAT. You need no other website.',
+        'short' => 'Your page on your own domain, for :amount a month + VAT.',
+        'action' => 'See how',
+        'close' => 'Do not show this again',
+        'example' => 'yourshop.com',
+    ],
     'off' => [
         'title' => 'Own domain',
         'what' => 'Connecting your own domain is an extra that costs :amount a month + VAT.',

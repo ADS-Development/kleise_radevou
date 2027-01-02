@@ -472,6 +472,9 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     Route::post('/settings/domain', [OwnDomainController::class, 'store'])->middleware(['throttle:domain-checks', RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.domain.store');
     Route::post('/settings/domain/check', [OwnDomainController::class, 'check'])->middleware(['throttle:domain-checks', RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.domain.check');
     Route::delete('/settings/domain', [OwnDomainController::class, 'destroy'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.domain.destroy');
+    // The banner that offers the domain, closed for good: a word about a charge, so its payer's
+    // alone, and it configures nothing, so never behind the gate.
+    Route::post('/settings/domain/offer/close', [OwnDomainController::class, 'closeOffer'])->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.domain.offer.close');
     Route::get('/settings/export', TenantExportController::class)->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.export');
     Route::post('/settings/close', AccountCloseController::class)->middleware(['throttle:billing', RequiresPermission::of(Permission::ManageBilling)])->name('settings.close');
     Route::put('/settings', [SettingsController::class, 'update'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.update');
