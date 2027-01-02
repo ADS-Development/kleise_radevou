@@ -29,6 +29,7 @@ use App\Http\Controllers\Admin\MarkOutcomesController;
 use App\Http\Controllers\Admin\MoveReadController;
 use App\Http\Controllers\Admin\NewBookingController;
 use App\Http\Controllers\Admin\NotFoundController;
+use App\Http\Controllers\Admin\OwnDomainController;
 use App\Http\Controllers\Admin\PaymentsController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RetiredMyCalendarController;
@@ -465,6 +466,12 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     // The business page's layout, its parts and its own texts, a screen of its own under Settings.
     Route::get('/settings/page', [ShopPageController::class, 'show'])->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings.page');
     Route::put('/settings/page', [ShopPageController::class, 'update'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.page.update');
+    // The business's own domain: read and written under manageSettings, the writes behind the
+    // subscription, the two that call the provider and open the domain under a limit of their own.
+    Route::get('/settings/domain', [OwnDomainController::class, 'show'])->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings.domain');
+    Route::post('/settings/domain', [OwnDomainController::class, 'store'])->middleware(['throttle:domain-checks', RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.domain.store');
+    Route::post('/settings/domain/check', [OwnDomainController::class, 'check'])->middleware(['throttle:domain-checks', RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.domain.check');
+    Route::delete('/settings/domain', [OwnDomainController::class, 'destroy'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.domain.destroy');
     Route::get('/settings/export', TenantExportController::class)->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.export');
     Route::post('/settings/close', AccountCloseController::class)->middleware(['throttle:billing', RequiresPermission::of(Permission::ManageBilling)])->name('settings.close');
     Route::put('/settings', [SettingsController::class, 'update'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.update');

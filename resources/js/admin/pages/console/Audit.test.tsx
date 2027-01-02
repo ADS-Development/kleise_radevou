@@ -106,8 +106,8 @@ describe('the Audit screen', () => {
     });
 
     it('words every action of the vocabulary, one sentence each', () => {
-        expect(Object.keys(ACTION_WORDS)).toEqual(['sign_in', 'sign_out', 'tenant_suspended', 'tenant_resumed', 'tenant_created', 'features_changed', 'password_link_sent', 'support_opened', 'support_ended', 'contact_archived', 'tenant_closed', 'tenant_reopened', 'help_ticket_replied', 'help_ticket_closed', 'help_ticket_reopened']);
-        expect(new Set(Object.values(ACTION_WORDS)).size).toBe(15);
+        expect(Object.keys(ACTION_WORDS)).toEqual(['sign_in', 'sign_out', 'tenant_suspended', 'tenant_resumed', 'tenant_created', 'features_changed', 'password_link_sent', 'support_opened', 'support_ended', 'contact_archived', 'tenant_closed', 'tenant_reopened', 'help_ticket_replied', 'help_ticket_closed', 'help_ticket_reopened', 'own_domain_changed']);
+        expect(new Set(Object.values(ACTION_WORDS)).size).toBe(16);
         expect(ACTION_WORDS.sign_in).toBe('Signed in');
         expect(ACTION_WORDS.sign_out).toBe('Signed out');
         expect(ACTION_WORDS.contact_archived).toBe('Archived a contact message');

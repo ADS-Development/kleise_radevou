@@ -76,6 +76,10 @@ use App\Notifications\NagTheBusiness;
 use App\Notifications\RejectToTheCustomer;
 use App\Notifications\RemindTheCustomer;
 use App\Notifications\ThankTheCustomer;
+use App\OwnDomain\CloudflareHostnames;
+use App\OwnDomain\HostnameProvider;
+use App\OwnDomain\LocalHostnames;
+use App\OwnDomain\NoHostnames;
 use App\Platform\ConsoleTime;
 use App\Site\ChromeComposer;
 use App\Tenancy\CurrentTenant;
@@ -169,6 +173,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public const int PAYMENT_CHECK_REQUESTS_PER_MINUTE = 10;
 
+    /** The own domain's connect and check, counted across the two per address and tenant. */
+    public const int DOMAIN_CHECK_REQUESTS_PER_MINUTE = 6;
+
     /**
      * The My bookings link POST's own limit: five a minute per address asked for, on one
      * tenant's host. The host's other limits, the sign-in's, the public API's and the billing
@@ -229,6 +236,14 @@ class AppServiceProvider extends ServiceProvider
         // client, resolved per use so a test that binds its own is read.
         $this->app->bind(Geocoder::class, GoogleGeocoder::class);
         $this->app->bind(StaticMap::class, GoogleStaticMap::class);
+
+        // Who connects a business's own domain, named by configuration and resolved per use; the
+        // one that asks nobody is for a copy on one computer and never for production.
+        $this->app->bind(HostnameProvider::class, fn (Application $app): HostnameProvider => match ($app->make('config')->get('own_domains.provider')) {
+            'cloudflare' => $app->make(CloudflareHostnames::class),
+            'local' => $app->environment('production') ? new NoHostnames : new LocalHostnames,
+            default => new NoHostnames,
+        });
 
         // The payment providers a tenant may connect: every adapter config/payments.php names,
         // registered in that order, and the one the environment names beside them, which is the
@@ -441,6 +456,10 @@ class AppServiceProvider extends ServiceProvider
         // The billing writes' shape for the Payments section's two live calls: the address and the
         // host, past it the envelope at 429, which the section shows as the refusal's sentence.
         RateLimiter::for('payment-checks', fn (Request $request): Limit => Limit::perMinute(self::PAYMENT_CHECK_REQUESTS_PER_MINUTE)
+            ->by($request->ip().'|'.$request->getHost())
+            ->response(self::tooManyEnvelope(...)));
+        // The own domain's two writes that ask the provider and open the domain, in the same shape.
+        RateLimiter::for('domain-checks', fn (Request $request): Limit => Limit::perMinute(self::DOMAIN_CHECK_REQUESTS_PER_MINUTE)
             ->by($request->ip().'|'.$request->getHost())
             ->response(self::tooManyEnvelope(...)));
         // Keyed on the address the form asks for, lower-cased and trimmed as citext would compare

@@ -115,7 +115,7 @@ final class TenantPages
         // The query as it came, not as the framework normalises it, so the switch keeps its order.
         $query = $request->server->get('QUERY_STRING');
         $query = is_string($query) && $query !== '' ? $query : null;
-        $root = $request->getSchemeAndHttpHost();
+        $root = VisitedOrigin::of($request);
         $address = fn (SiteLanguage $one): string => $root.self::uri($bare, $one === $default ? null : $one);
         $alternates = [];
 

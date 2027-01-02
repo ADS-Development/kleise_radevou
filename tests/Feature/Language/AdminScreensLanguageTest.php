@@ -94,6 +94,7 @@ function aslRoutes(): array
         'a staff member\'s page' => ['/admin/staff/{staff}', ['strings.staff' => 'staff', 'strings.bookings' => 'bookings']],
         'the Settings page' => ['/admin/settings', ['strings.settings' => 'settings', 'strings.payments' => 'payments', 'strings.billing' => 'billing', 'strings.emails' => 'emails', 'strings.bookings' => 'bookings']],
         'the Page look screen' => ['/admin/settings/page', ['strings.page' => 'page']],
+        'the Own domain screen' => ['/admin/settings/domain', ['strings.domain' => 'domain']],
         'the Team screen' => ['/admin/team', ['strings.team' => 'team'], false, true],
         'the Billing screen' => ['/admin/billing', ['strings.billing' => 'billing'], false, true],
         'the Reports screen' => ['/admin/reports', ['strings.reports' => 'reports']],
@@ -289,7 +290,9 @@ it('reads every prop of every route in Greek for a user at el under lang el, and
         + 8 // Opening hours
         + 2 // Online payments
         + 5; // Booking link
-    expect($walked)->toBe(['rows' => 21, 'props' => 62, 'leaves' => 21 * 176 + 12 * 203 + 2 * 191 + $setup + 3 * 334 + 4 * 120 + 77 + 5 * 182 + 2 * 146 + 2 * 98 + 104 + 45 + 88 + 2 * 82 + 2 * 91 + 21 + 118]);
+    $domain = 176 + 64 // The Own domain screen: the shell and its own
+        + 2 * 2; // The two lines to it, in the settings section both readers of it carry
+    expect($walked)->toBe(['rows' => 22, 'props' => 64, 'leaves' => $domain + 21 * 176 + 12 * 203 + 2 * 191 + $setup + 3 * 334 + 4 * 120 + 77 + 5 * 182 + 2 * 146 + 2 * 98 + 104 + 45 + 88 + 2 * 82 + 2 * 91 + 21 + 118]);
 });
 
 it('reads the Calendar in Greek for a user at el under view=day, view=week and view=month, and for a Greek viewer who holds viewOwnCalendar without viewBookings, pinned to her own row', function () {

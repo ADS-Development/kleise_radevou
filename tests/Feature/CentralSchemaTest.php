@@ -433,10 +433,10 @@ it('spells in the action CHECK the vocabulary\'s cases and nothing else, a liter
     sort($vocabulary);
 
     expect($literals[1])->toBe($vocabulary)
-        ->and($vocabulary)->toHaveCount(15);
+        ->and($vocabulary)->toHaveCount(16);
 });
 
-it('refuses an action outside the vocabulary\'s fifteen', function () {
+it('refuses an action outside the vocabulary\'s sixteen', function () {
     expect(fn () => DB::table('platform_audit_log')->insert(['operator_id' => auditOperatorId(), 'action' => 'tenant_deleted']))
         ->toThrow(QueryException::class, 'platform_audit_log_action_check');
 });

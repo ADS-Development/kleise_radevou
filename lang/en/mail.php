@@ -105,6 +105,21 @@ return [
         'reason' => 'You received this email because you own :business, an account at :name.',
     ],
 
+    // The own domain's two notices: it opens the booking page now, or it stopped and the page is at
+    // its other address, each with what to do next. :domain is the address as a person reads it.
+    'domain_ready' => [
+        'subject' => 'Your domain is connected: :domain',
+        'what' => 'The booking page of :business now opens on your own domain:',
+        'next' => 'Your previous address still works and leads there, so you need not change any links you have already shared.',
+        'reason' => 'You received this email because you own :business, an account at :name.',
+    ],
+    'domain_stopped' => [
+        'subject' => 'Your domain has stopped opening your page: :domain',
+        'what' => 'The domain :domain no longer opens the booking page of :business. Your customers can keep booking here:',
+        'next' => 'See what is missing and how to fix it on this page. Once it is fixed, the domain opens your page again on its own.',
+        'reason' => 'You received this email because you own :business, an account at :name.',
+    ],
+
     // The resumption's notice: the business and the instant the pause ended in the tenant's clock,
     // and the booking page's address, with the zone named once at the foot.
     'resumption' => [

@@ -17,7 +17,7 @@ return [
 
     'reserved_slugs' => [
         // The labels the platform and its common services need.
-        'www', 'api', 'app', 'admin', 'mail', 'smtp', 'static', 'cdn', 'assets', 'status',
+        'www', 'api', 'app', 'admin', 'mail', 'smtp', 'static', 'cdn', 'assets', 'status', 'connect',
         'help', 'docs', 'support', 'billing', 'blog', 'dashboard', 'login', 'auth', 'webhook',
         'webhooks',
 

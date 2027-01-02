@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\BeatCommand;
+use App\Console\Commands\CheckDomainsCommand;
 use App\Console\Commands\LapseGraceCommand;
 use App\Console\Commands\NotifyTrialsCommand;
 use App\Console\Commands\ResetDemoCommand;
@@ -58,6 +59,13 @@ Schedule::command(SweepSignupsCommand::class)->hourly();
  * statement that stamps it, so two schedulers overlapping send each once.
  */
 Schedule::command(NotifyTrialsCommand::class)->hourly();
+
+/*
+ * The businesses' own domains. Every five minutes: a new one goes live soon after its DNS record is
+ * seen, and one that stops answering hands its visitors back to the subdomain within a quarter of
+ * an hour. Without overlapping, since each check opens a domain from outside.
+ */
+Schedule::command(CheckDomainsCommand::class)->everyFiveMinutes()->withoutOverlapping(30);
 
 /*
  * The demo tenant's rebuild. Nightly at 04:00 on the demo's own clock, Athens, the quietest

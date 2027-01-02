@@ -1364,6 +1364,8 @@ export type SettingsStrings = {
         language_help: string;
     };
     booking_page: {
+        domain: string;
+        domain_help: string;
         look: string;
         look_help: string;
         theme: string;
@@ -1838,6 +1840,25 @@ export type PageStrings = {
     save: { save: string; saving: string; wait: string; error: string };
     validation: { design: string; parts: string; long: string; offer_title: string; offer_until: string; review: string; reviews: string; question: string; faq: string; search_console: string; analytics: string; tiktok: string; youtube: string; linkedin: string; maps: string };
     flashes: { saved: string };
+};
+
+/**
+ * The Own domain screen's section, lang/en/admin/domain.php: the business's address, the form, where
+ * the domain stands and why, its DNS record, the removal, and the server's refusals and flashes.
+ */
+export type DomainStrings = {
+    page: { title: string; back: string; lead: string };
+    address: { title: string; help: string };
+    off: { title: string; what: string; next: string; stopped: string; inactive: string };
+    closed: { what: string; next: string };
+    form: { title: string; price: string; label: string; help: string; site: string; connect: string; connecting: string; wait: string };
+    status: { title: string; live: string; pending: string; failing: string; checked: string; open: string; check: string; checking: string; check_wait: string };
+    problems: { record: string; certificate: string; forbidden: string; refused: string; unreachable: string; unknown: string };
+    record: { title: string; help: string; type: string; name: string; target: string; copy_target: string; cloudflare: string; bare: string; share: string; instructions: string; copied: string; copy_failed: string };
+    remove: { title: string; help: string; button: string; ask: string; warning: string; removing: string; wait: string };
+    validation: { host: string };
+    refusals: { closed: string; not_bought: string; holds_one: string; taken: string };
+    flashes: { added: string; live: string; checked: string; failing: string; removed: string };
 };
 
 /**

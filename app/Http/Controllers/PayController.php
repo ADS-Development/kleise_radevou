@@ -39,7 +39,8 @@ final class PayController extends Controller
         $token = $managed->token()?->plain;
         $slug = Slug::of($tenant->slug);
         $prefix = TenantPages::prefixOf($request->path());
-        $back = $token === null ? $urls->myBookings($slug, $prefix) : $urls->manageLink($slug, $booking->uuid, $token, $prefix);
+        $here = $urls->forVisitor($request);
+        $back = $token === null ? $here->myBookings($slug, $prefix) : $here->manageLink($slug, $booking->uuid, $token, $prefix);
 
         return $hop->for($tenant, $booking, $back, $token);
     }
