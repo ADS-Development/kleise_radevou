@@ -1,92 +1,48 @@
-# Δοκιμή Δ1: ένα δικό σας domain πάνω στην πλατφόρμα
+# Σύνδεση domain καταστημάτων: αλλαγές σε Cloudflare και server
 
-Κατάσταση 28/12/2026. Έγιναν τα βήματα 1 έως 4, που μόνο κοιτάζουν. Δεν έχει αλλάξει καμία ρύθμιση, και καμία δεν αλλάζει χωρίς να το εγκρίνετε πρώτα. Οι οδηγίες της Cloudflare και του RunCloud ελέγχθηκαν την ίδια μέρα.
+Κατάσταση 2/1/2027. **Τα βήματα 1 ως 5 έγιναν στο Cloudflare**, με έγκριση. Από το βήμα 3 λείπει μόνο το μυστικό: ως τότε ο Worker απαντά «Not available» σε ξένα domains. Τα βήματα 6 ως 8 δεν έχουν γίνει και θέλουν δική τους έγκριση. Το κείμενο αντικαθιστά τη δοκιμή της 28/12/2026, που ζητούσε ρύθμιση στον server για κάθε domain.
 
-## Με δυο λόγια
+## Πώς δουλεύει
 
-Συνδέουμε ένα δοκιμαστικό domain στο Cloudflare και βλέπουμε αν φτάνει στην εφαρμογή με σωστό πιστοποιητικό. Δεν αλλάζει κώδικας, και τα σημερινά καταστήματα μένουν όπως είναι.
+1. Το κατάστημα βάζει μία εγγραφή: CNAME, όνομα `www`, τιμή `connect.kleiseradevou.gr`.
+2. Το Cloudflare βγάζει μόνο του το πιστοποιητικό για το `www.oldowl.gr`.
+3. Ένα μικρό πρόγραμμα στο Cloudflare (Worker) ζητά τη σελίδα από το `connect.kleiseradevou.gr`. Ο server έχει ήδη πιστοποιητικό για αυτό το όνομα, άρα δεν θέλει τίποτα ανά domain και το Full (strict) μένει όπως είναι.
+4. Η εφαρμογή βρίσκει το κατάστημα από το domain και η διεύθυνση μένει ίδια σε όλη την κράτηση.
 
-**Τι θα δείτε στο τέλος:** το εικονίδιό μας ανοίγει στο δικό σας domain, αλλά η αρχική του γράφει «404 Not Found». Αυτό είναι επιτυχία. Η σελίδα κράτησης θα ανοίξει εκεί μόνο μετά την εργασία Δ2, που αλλάζει την εφαρμογή.
+Το wildcard `*.kleiseradevou.gr` υπάρχει ήδη, μαζί με το πιστοποιητικό του. Τα subdomain δεν χρειάζονται τίποτα.
 
-## Τι χρειάζεται πριν
+## Τι υπήρχε πριν από τις αλλαγές
 
-| Τι | Ποιος |
-| --- | --- |
-| Πρόσβαση στον λογαριασμό Cloudflare του `kleiseradevou.gr` | Εσείς |
-| Κάρτα πληρωμής στο Cloudflare. [Τη ζητά για την ενεργοποίηση](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/enable/), εκτός από το πακέτο Enterprise. Τα [πρώτα 100 domains είναι δωρεάν](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/plans/) | Εσείς |
-| Πρόσβαση στο RunCloud, όπου γίνεται η διαχείριση του server | Εσείς, υπάρχει |
-| Ένα domain δικό σας, με πρόσβαση στις εγγραφές του | Εσείς |
+Πακέτο Free. SSL σε Full (strict). Καμία εγγραφή `connect`, κανένας Worker. Η σελίδα Custom Hostnames είναι άδεια και ζητά πρώτα Fallback Origin. Ο server δέχεται ήδη όλα τα `*.kleiseradevou.gr`.
 
-Παρακάτω γράφω `rantevou-test.domain.gr`. Βάλτε το δικό σας domain, με ένα όνομα μπροστά που **δεν χρησιμοποιείται ήδη**. Έτσι η ιστοσελίδα και το email του domain δεν επηρεάζονται.
+## Οι αλλαγές, με αυτή τη σειρά
 
-## Α. Μόνο κοιτάζουμε
-
-Δεν αλλάζει τίποτα, άρα δεν υπάρχει αναίρεση. Σημειώστε τις απαντήσεις.
-
-| # | Πού | Τι κοιτάμε | Γιατί |
+| # | Πού | Τι | Αναίρεση |
 | --- | --- | --- | --- |
-| 1 | Cloudflare, αρχική του `kleiseradevou.gr` | Ποιο πακέτο έχει | Καθορίζει τις δυνατότητες |
-| 2 | Cloudflare, SSL/TLS, Overview | Ποια λειτουργία γράφει: Full, Full (strict) ή άλλη | Από αυτήν εξαρτάται το βήμα 7 |
-| 3 | Cloudflare, DNS | Πού δείχνει το `kleiseradevou.gr`, και ότι δεν υπάρχει ήδη εγγραφή `app` | Το χρειάζεται το βήμα 5 |
-| 4 | RunCloud, η εφαρμογή, Domains και SSL | Ποια domains έχει, και αν το SSL είναι Basic ή Advanced | Εκεί προστίθεται το δοκιμαστικό domain |
+| 1 | Cloudflare, DNS | Νέα εγγραφή `connect`, ίδιου τύπου και προορισμού με το `kleiseradevou.gr`, Proxied | Διαγραφή της εγγραφής |
+| 2 | Cloudflare, SSL/TLS, Custom Hostnames | Fallback Origin: `connect.kleiseradevou.gr`. Έγινε, είναι Active και δεν ζητήθηκε κάρτα πληρωμής | Αφαίρεση του Fallback Origin |
+| 3 | Cloudflare, Workers | Νέος Worker `own-domains` από το `cloudflare/own-domains-worker.js`, με PLATFORM_HOST `kleiseradevou.gr`, ORIGIN_HOST `connect.kleiseradevou.gr` και το μυστικό OWN_DOMAINS_WORKER_SECRET, που το βάζετε εσείς | Διαγραφή του Worker |
+| 4 | Cloudflare, Workers Routes | **Πρώτα** οι εξαιρέσεις `kleiseradevou.gr/*` και `*.kleiseradevou.gr/*` με Worker None | Διαγραφή των δύο routes, τελευταίες |
+| 5 | Cloudflare, Workers Routes | **Μετά** το `*/*` στον Worker, με Fail closed | Διαγραφή του route, πρώτο |
+| 6 | Cloudflare, API Tokens | Token μόνο για τη ζώνη `kleiseradevou.gr`, με δικαίωμα SSL and Certificates: Edit. Το φτιάχνετε εσείς | Διαγραφή του token |
+| 7 | Server | Αντίγραφο ασφαλείας της βάσης, ανέβασμα του κώδικα, migration | Επαναφορά της προηγούμενης έκδοσης. Οι νέες στήλες δεν ενοχλούν την παλιά |
+| 8 | Server, περιβάλλον | OWN_DOMAINS_PROVIDER=cloudflare, CLOUDFLARE_ZONE_ID, CLOUDFLARE_TOKEN, OWN_DOMAINS_WORKER_SECRET. Τα βάζετε εσείς | OWN_DOMAINS_PROVIDER κενό: η σύνδεση κλείνει για νέα domains |
 
-**Αποτέλεσμα των 1 έως 3:** δεν υπάρχει εγγραφή `app`, η νέα θα είναι τύπου A όπως του `kleiseradevou.gr`, και το βήμα 7 **χρειάζεται**. Η σελίδα Custom Hostnames ανοίγει ήδη χωρίς κουμπί Enable και είναι άδεια. Δεν φάνηκε πεδίο Fallback Origin, άρα το βήμα 6 θα το επιβεβαιώσει.
+Μετά τα βήματα 1, 4 και 5 ανοίγουμε το `kleiseradevou.gr`, ένα κατάστημα και την κονσόλα. Αν κάτι δεν ανοίγει, αναιρούμε αμέσως το τελευταίο βήμα. Στις 2/1/2027 άνοιξαν όλα και μετά το βήμα 5.
 
-**Αποτέλεσμα του 4:** η εφαρμογή έχει ένα domain, το `kleiseradevou.gr`, με όλα τα subdomains του, και πιστοποιητικό που ανέβηκε με το χέρι. Άρα το δοκιμαστικό domain πρέπει να προστεθεί με το βήμα 8, και τα βήματα 7 και 8 μένουν όπως είναι. Δεν άνοιξα τη σελίδα του πιστοποιητικού, γιατί μπορεί να δείχνει το ιδιωτικό κλειδί. Άρα δεν ξέρω αν το SSL είναι Basic ή Advanced ούτε πότε λήγει.
+Σειρά αναίρεσης για όλα: 5, 4, 3, 2, 1.
 
-Αν το βήμα 2 γράφει **Flexible** ή **Off**, σταματάμε εκεί και το κοιτάμε πρώτα χωριστά.
+## Δοκιμή
 
-## Β. Οι αλλαγές, με αυτή τη σειρά
+Με ένα domain δικό σας, σε όνομα που δεν χρησιμοποιείται: σύνδεση από τις Ρυθμίσεις, το CNAME, μία κράτηση ως το τέλος, αποσύνδεση. Η διεύθυνση πρέπει να μένει ίδια και το subdomain να στέλνει εκεί μόνο όσο το domain είναι συνδεδεμένο.
 
-| # | Πού | Τι κάνουμε | Αναίρεση |
-| --- | --- | --- | --- |
-| 5 | Cloudflare, DNS | Νέα εγγραφή `app`, ίδιου τύπου και με ίδιο προορισμό όπως το `kleiseradevou.gr`, με **πορτοκαλί σύννεφο** (Proxied) | Διαγραφή της εγγραφής |
-| 6 | Cloudflare, SSL/TLS, Custom Hostnames | Enable και στοιχεία πληρωμής. Στο Fallback Origin γράφουμε `app.kleiseradevou.gr` και περιμένουμε να γίνει **Active** | Αφαίρεση του Fallback Origin. Οδηγία για πλήρη απενεργοποίηση δεν βρήκα. Χωρίς domains μέσα δεν υπάρχει τι να χρεωθεί |
-| 7 | Cloudflare, Rules, Configuration Rules | **Μόνο αν το βήμα 2 έγραφε Full (strict).** Κανόνας: Hostname ίσο με `rantevou-test.domain.gr`, SSL **Full** | Διαγραφή του κανόνα |
-| 8 | RunCloud, η εφαρμογή, Domains | [Add New Domain](https://runcloud.io/docs/updating-a-web-applications-domain), τύπος **Alias**, `rantevou-test.domain.gr`, χωρίς www. **Όχι** Primary και όχι Redirect | «...» δίπλα στο domain, Delete Domain |
-| 9 | Cloudflare, SSL/TLS, Custom Hostnames | Add Custom Hostname, `rantevou-test.domain.gr`, επικύρωση **HTTP**, χωρίς Custom Origin | Επιλογή του domain, Delete |
-| 10 | Εκεί που είναι οι εγγραφές του δοκιμαστικού domain | CNAME, όνομα `rantevou-test`, προορισμός `app.kleiseradevou.gr`. Αν και αυτό είναι στο Cloudflare, με **γκρι σύννεφο** (DNS only) | Διαγραφή της εγγραφής |
-| 11 | Cloudflare, Custom Hostnames | Περιμένουμε να γράψει **Active** και στο Hostname status και στο Certificate status | Δεν χρειάζεται |
+## Όρια
 
-Μετά το 5 και μετά το 8 ανοίγουμε το `kleiseradevou.gr` και ένα κατάστημα. Αν κάτι δεν ανοίγει, αναιρούμε αμέσως το τελευταίο βήμα.
-
-### Γιατί υπάρχει το βήμα 7
-
-Στο Full (strict) ο server πρέπει να δείχνει [πιστοποιητικό με το ίδιο όνομα](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/) που ζήτησε ο επισκέπτης. Ο server έχει μόνο για το `kleiseradevou.gr`, άρα το δοκιμαστικό domain θα έβγαζε σφάλμα 526. Ο κανόνας χαλαρώνει αυτόν τον έλεγχο **μόνο για το δοκιμαστικό domain**. Η σύνδεση μένει κρυπτογραφημένη. **Μην αλλάξετε τη γενική ρύθμιση**, γιατί αφορά όλα τα καταστήματα.
-
-## Γ. Πέρασε ή όχι
-
-| Ανοίγουμε | Περιμένουμε | Τι σημαίνει |
-| --- | --- | --- |
-| `https://rantevou-test.domain.gr/favicon.svg` | Το εικονίδιό μας, χωρίς προειδοποίηση ασφαλείας | Το πιστοποιητικό και ο server δουλεύουν |
-| `https://rantevou-test.domain.gr/` | Λευκή σελίδα «404 Not Found» | Η εφαρμογή απάντησε και, σωστά, δεν ξέρει ακόμη το domain |
-| `https://kleiseradevou.gr` και ένα κατάστημα | Όπως πριν | Δεν επηρεάστηκε τίποτα |
-
-Αν δεν πετύχει:
-
-| Βλέπουμε | Πιθανή αιτία |
-| --- | --- |
-| Σφάλμα 526 | Λείπει ή δεν ταιριάζει ο κανόνας του βήματος 7 |
-| Σφάλμα 525 | Ο server δεν δέχεται ασφαλή σύνδεση για αυτό το όνομα. Θέλει δικό του πιστοποιητικό στο RunCloud |
-| Σφάλμα 1014 | Υπάρχει το CNAME αλλά λείπει το domain από τα Custom Hostnames |
-| Άλλη σελίδα ή άλλο εικονίδιο | Ο server δεν ξέρει το domain. Κοιτάμε το βήμα 8 |
-| Μένει σε Pending | Λάθος CNAME, ή η εγγραφή CAA του domain δεν επιτρέπει την έκδοση |
-
-## Δ. Πλήρης αναίρεση
-
-Με αυτή τη σειρά: **10, 9, 8, 7, 6, 5**. Πρώτα φεύγει το CNAME, αλλιώς το δοκιμαστικό domain δείχνει σφάλμα όσο υπάρχει. Αν η δοκιμή πετύχει, κρατάμε τα 5 και 6 για το Δ2 και αναιρούμε τα υπόλοιπα.
-
-## Τι θα αποφασίσουμε από το αποτέλεσμα
-
-1. **Κάθε domain χωριστά στο RunCloud ή όλα μαζί;** Αν χρειάζεται το βήμα 8 για κάθε κατάστημα, το αυτοματοποιούμε ή ρυθμίζουμε τον server να δέχεται κάθε domain που του στέλνει το Cloudflare.
-2. **Πιστοποιητικό στον server.** Είτε ένας κανόνας Full για τα domains των καταστημάτων, που είναι απλός αλλά με λιγότερο έλεγχο, είτε πιστοποιητικό ανά domain, που είναι πιο αυστηρό αλλά θέλει αυτοματισμό. Προτείνω το δεύτερο, αν το RunCloud το κάνει αξιόπιστα.
-3. **Το όνομα που θα γράφουν τα καταστήματα στο CNAME.** Δεν αλλάζει εύκολα μετά. Το `app` το διάλεξα για τη δοκιμή, επειδή κανένα κατάστημα δεν μπορεί να το πάρει. Για τα κανονικά προτείνω `connect.kleiseradevou.gr`, που πρέπει πρώτα να δεσμευτεί στην εφαρμογή.
-
-## Τι δεν γνωρίζω ακόμη
-
-Στον server είδα μόνο ό,τι δείχνει το RunCloud. Τον μοιράζονται και άλλα site, άρα μετά το βήμα 8 ελέγχουμε και ένα από αυτά. Τα ονόματα των μενού μπορεί να διαφέρουν λίγο.
+- Τα πρώτα 100 domains είναι δωρεάν, μετά 0,10 $ το καθένα τον μήνα. [Τιμές](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/plans/)
+- Ο δωρεάν Worker αντέχει 100.000 αιτήματα την ημέρα, για όλα τα domains μαζί. Μετά βγάζει σφάλμα ως την επόμενη ημέρα. [Όρια](https://developers.cloudflare.com/workers/platform/limits/)
+- Η σελίδα ανοίγει στο `www.oldowl.gr`. Το σκέτο `oldowl.gr` προωθείται στο www από εκεί που αγοράστηκε. [Γιατί](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/apex-proxying/)
+- Το ακριβές όνομα του δικαιώματος στο βήμα 6 και η λειτουργία με αληθινό πιστοποιητικό δεν έχουν δοκιμαστεί.
 
 ## Πηγές
 
-- Cloudflare: [ξεκίνημα](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/getting-started/), [ενεργοποίηση](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/enable/), [επικύρωση HTTP](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/security/certificate-management/issue-and-validate/validate-certificates/http/), [σύνδεση με τον server](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/custom-origin/), [λειτουργία Full](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full/), [αφαίρεση domain](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/domain-support/remove-custom-hostnames/), [προτεραιότητα και σφάλμα 1014](https://developers.cloudflare.com/ssl/reference/certificate-and-hostname-priority/)
-- RunCloud: [domains](https://runcloud.io/docs/updating-a-web-applications-domain), [πιστοποιητικά](https://runcloud.io/docs/ssl-tls-certificate)
+[Ξεκίνημα](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/getting-started/), [κάρτα πληρωμής](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/enable/), [Worker ως προορισμός](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/worker-as-origin/)
