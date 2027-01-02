@@ -1828,7 +1828,7 @@ export type TeamStrings = {
 export type PageStrings = {
     page: { title: string; back: string; lead: string; view: string };
     designs: { title: string; label: string; help: string; classic: string; classic_help: string; photo: string; photo_help: string; side: string; side_help: string; preview: string };
-    parts: { title: string; help: string; menu: string; offer: string; prices: string; team: string; about: string; photos: string; reviews: string; faq: string; hours: string; contact: string; form: string; form_help: string };
+    parts: { title: string; help: string; menu: string; offer: string; prices: string; team: string; about: string; photos: string; reviews: string; faq: string; hours: string; contact: string; form: string; share: string; share_help: string; card: string; card_help: string; buttons: string; buttons_help: string; form_help: string };
     texts: { title: string; tagline: string; tagline_help: string };
     offer: { title: string; name: string; text: string; until: string; until_help: string };
     reviews: { title: string; help: string; text: string; name: string; add: string; remove: string; remove_of: string };

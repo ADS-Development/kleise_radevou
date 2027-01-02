@@ -48,6 +48,12 @@ return [
         'reviews' => 'Read our reviews',
         'photo' => 'Photo :n of :count',
         'map' => 'Map of our location, opening directions',
+        // The share button, what it says once the link is copied, and what stands before the link
+        // where the browser cannot copy it; and the button on a row of the price list.
+        'share' => 'Share',
+        'share_copied' => 'Link copied.',
+        'share_by_hand' => 'Copy the link:',
+        'book_service' => 'Book',
         // What the owner may add to the page: the menu's name and its short links, the call button, the price list, an offer's last day, :day spelled in full, the
         // customers' words, the questions, the terms with their page's title, the description a
         // search engine shows where the owner wrote none, and the contact form with its refusals.

@@ -17,13 +17,17 @@ namespace App\Tenancy;
  *
  * A part with no content renders nothing whether it is on or off. A tenant that never saved its
  * choice has the parts its layout starts with: everything the page always showed, and the menu
- * and the price list on the two layouts that are not today's, so an existing page changes by
- * nothing until its owner acts. The contact form starts off everywhere, since it sends mail.
+ * and the price list on the two layouts that are not today's, so an existing page gains the share
+ * button alone until its owner acts. The contact form starts off everywhere, since it sends mail.
+ *
+ * Three of the parts are how another one behaves: share is the button beside the name, card keeps
+ * the side layout's card in view while the page scrolls, and buttons draws a button on each row of
+ * the price list. Each says nothing where what it belongs to is not on the page.
  */
 final readonly class ShopPage
 {
     /** The parts an owner turns on and off, in the order the admin lists them. */
-    public const array PARTS = ['menu', 'offer', 'prices', 'team', 'about', 'photos', 'reviews', 'faq', 'hours', 'contact', 'form'];
+    public const array PARTS = ['menu', 'share', 'card', 'offer', 'prices', 'buttons', 'team', 'about', 'photos', 'reviews', 'faq', 'hours', 'contact', 'form'];
 
     public const int TAGLINE_MAX = 140;
 
