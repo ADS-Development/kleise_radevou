@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Domain\Enum\BookingStatus;
-use App\Http\ClosureChoice;
 use App\Infrastructure\Db\BlackoutRecords;
 use Illuminate\Contracts\Validation\Validator;
 
@@ -28,6 +27,8 @@ use Illuminate\Contracts\Validation\Validator;
  */
 final class BlackoutRequest extends AdminWriteRequest
 {
+    use AnswersBookings;
+
     public const string WINDOW_ORDER = 'admin/staff.validation.closure_order';
 
     /** Until: a date, on or after Date, and on an add at most MOST_DAYS days of closure. */
@@ -48,18 +49,8 @@ final class BlackoutRequest extends AdminWriteRequest
     /** The most dates one add writes, Date and Until counted: about two months. */
     public const int MOST_DAYS = 62;
 
-    /** Every refusal's key by the field and the rule it answers, one sentence for the window. */
-    public const array MESSAGES = [
-        'date.required' => 'admin/staff.validation.closure_date',
-        'date.date_format' => 'admin/staff.validation.closure_date',
-        'start_time.required_with' => 'admin/staff.validation.closure_window',
-        'start_time.string' => 'admin/staff.validation.closure_window',
-        'start_time.regex' => 'admin/staff.validation.closure_window',
-        'end_time.required_with' => 'admin/staff.validation.closure_window',
-        'end_time.string' => 'admin/staff.validation.closure_window',
-        'end_time.regex' => 'admin/staff.validation.closure_window',
-        'reason.string' => 'admin/staff.validation.closure_reason',
-        'until.date_format' => self::UNTIL_DATE,
+    /** The refusals of a choice and of a list seen, which every write carrying them shares. */
+    public const array ANSWERS = [
         'choice.string' => self::CHOICE,
         'choice.in' => self::CHOICE,
         'seen.present_with' => self::SEEN,
@@ -73,10 +64,23 @@ final class BlackoutRequest extends AdminWriteRequest
         'seen.*.status.in' => self::SEEN,
     ];
 
+    /** Every refusal's key by the field and the rule it answers, one sentence for the window. */
+    public const array MESSAGES = [
+        'date.required' => 'admin/staff.validation.closure_date',
+        'date.date_format' => 'admin/staff.validation.closure_date',
+        'start_time.required_with' => 'admin/staff.validation.closure_window',
+        'start_time.string' => 'admin/staff.validation.closure_window',
+        'start_time.regex' => 'admin/staff.validation.closure_window',
+        'end_time.required_with' => 'admin/staff.validation.closure_window',
+        'end_time.string' => 'admin/staff.validation.closure_window',
+        'end_time.regex' => 'admin/staff.validation.closure_window',
+        'reason.string' => 'admin/staff.validation.closure_reason',
+        'until.date_format' => self::UNTIL_DATE,
+        ...self::ANSWERS,
+    ];
+
     /**
-     * The choice is ruled on an add alone, and seen only beside a choice that is filled: a body
-     * with no choice, or with one that is null or empty, is the plain add, and whatever it holds
-     * under seen is neither asked for nor read.
+     * The choice and what was seen are ruled on an add alone (AnswersBookings).
      *
      * @return array<string, list<string>>
      */
@@ -94,19 +98,7 @@ final class BlackoutRequest extends AdminWriteRequest
             return $rules;
         }
 
-        $rules['choice'] = ['sometimes', 'nullable', 'string', 'in:'.implode(',', array_map(fn (ClosureChoice $choice): string => $choice->value, ClosureChoice::cases()))];
-
-        if (! $this->filled('choice')) {
-            return $rules;
-        }
-
-        return [
-            ...$rules,
-            'seen' => ['present_with:choice', 'array'],
-            'seen.*' => ['array'],
-            'seen.*.uuid' => ['required', 'string', 'uuid'],
-            'seen.*.status' => ['required', 'string', 'in:'.implode(',', array_map(fn (BookingStatus $status): string => $status->value, self::SEEN_STATUSES))],
-        ];
+        return [...$rules, ...$this->answerRules()];
     }
 
     /**
@@ -173,38 +165,6 @@ final class BlackoutRequest extends AdminWriteRequest
         $until = $this->validated('until');
 
         return is_string($until) ? $until : null;
-    }
-
-    /** The choice over the bookings inside the closure, or null where none was made. */
-    public function choice(): ?ClosureChoice
-    {
-        $choice = $this->validated('choice');
-
-        return is_string($choice) ? ClosureChoice::from($choice) : null;
-    }
-
-    /**
-     * The bookings the admin's list showed, each by its uuid and its status; none where the body
-     * carries no list, or no choice to read one beside. A uuid is answered in lower case, as the
-     * database spells one, so a list that names a booking in upper case still names it.
-     *
-     * @return list<array{uuid: string, status: string}>
-     */
-    public function seen(): array
-    {
-        $seen = $this->validated('seen');
-        $bookings = [];
-
-        foreach (is_array($seen) ? $seen : [] as $booking) {
-            $uuid = is_array($booking) ? $booking['uuid'] ?? null : null;
-            $status = is_array($booking) ? $booking['status'] ?? null : null;
-
-            if (is_string($uuid) && is_string($status)) {
-                $bookings[] = ['uuid' => strtolower($uuid), 'status' => $status];
-            }
-        }
-
-        return $bookings;
     }
 
     public function reason(): ?string

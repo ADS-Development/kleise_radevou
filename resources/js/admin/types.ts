@@ -140,6 +140,7 @@ export type ShellStrings = {
             moved: string;
             done: string;
         };
+        deactivation: { title: string; keep: string; move: string; cancel: string; adding: string; note: string };
     };
     validation: {
         login: { email_required: string; email_string: string; password_required: string; password_string: string };
@@ -524,6 +525,9 @@ export type BookingsStrings = {
         group_marked: string;
         loading: string;
         none: string;
+        none_today: string;
+        next: string;
+        beyond: string;
         unreadable: string;
         save: string;
         save_why: string;
@@ -1090,12 +1094,15 @@ export type StaffStrings = {
         referenced: string;
         implicit: string;
         bookings_inside: string;
+        holds_bookings: string;
+        holds_changed: string;
         bookings_changed: string;
     };
     flashes: {
         created: string;
         saved: string;
         deactivated: string;
+        deactivated_cancelled: string;
         reactivated: string;
         deleted: string;
         closure_added: string;

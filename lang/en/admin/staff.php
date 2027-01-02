@@ -77,6 +77,7 @@
  * the client, and their Greek keeps the choice syntax: table.count by the rows shown,
  * form.bio_count by the characters written, and form.photo_help by the megabytes. Three more are
  * read as choices on the server, by the count of bookings: refusals.bookings_inside,
+ * refusals.holds_bookings, flashes.deactivated_cancelled,
  * flashes.closure_cancelled and flashes.closure_skipped. Every other key is read as plain text.
  */
 
@@ -263,12 +264,15 @@ return [
         'referenced' => 'This staff member is still named by existing bookings and cannot be deleted.',
         'implicit' => 'This staff member stands for the business itself and cannot be deleted.',
         'bookings_inside' => '{1} :count booking falls inside this closure.|[2,*] :count bookings fall inside this closure.',
+        'holds_bookings' => '{1} :count coming booking is with this member. Choose what happens to it.|[2,*] :count coming bookings are with this member. Choose what happens to them.',
+        'holds_changed' => 'This member\'s bookings changed meanwhile. Here they are as they stand now.',
         'bookings_changed' => 'The bookings inside this closure changed meanwhile. Here they are as they stand now.',
     ],
     'flashes' => [
         'created' => 'Staff member added.',
         'saved' => 'Staff member saved.',
         'deactivated' => 'Staff member deactivated.',
+        'deactivated_cancelled' => '{1} Staff member deactivated, and :count booking cancelled.|[2,*] Staff member deactivated, and :count bookings cancelled.',
         'reactivated' => 'Staff member reactivated.',
         'deleted' => 'Staff member deleted.',
         'closure_added' => 'Closure added.',

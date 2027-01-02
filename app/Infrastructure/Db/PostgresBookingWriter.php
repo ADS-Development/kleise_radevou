@@ -123,6 +123,23 @@ final class PostgresBookingWriter implements BookingWriter
         return $overlaps;
     }
 
+    public function activeStaff(array $staffIds): array
+    {
+        $shape = RowShape::of('staff', $this->tenant);
+        $active = [];
+
+        // Every row is locked in id order, and read as the lock finds it.
+        foreach ($this->connection->select(self::activeStaffSql(), [self::bigintArray($staffIds)], false) as $row) {
+            $row = $shape->row($row);
+
+            if ($shape->string($row->status ?? null) === 'active') {
+                $active[] = $shape->int($row->id ?? null);
+            }
+        }
+
+        return $active;
+    }
+
     public function availability(): AvailabilityRepository
     {
         return $this->locked();
@@ -353,6 +370,15 @@ final class PostgresBookingWriter implements BookingWriter
     public static function insertMetaSql(): string
     {
         return 'insert into booking_meta (booking_id, key, value) values (?, ?, ?)';
+    }
+
+    /**
+     * The members of a write with their status, each row held by a key share, as an item insert
+     * will hold it, in id order.
+     */
+    public static function activeStaffSql(): string
+    {
+        return 'select id, status from staff where id = any(?::bigint[]) order by id for key share';
     }
 
     /**

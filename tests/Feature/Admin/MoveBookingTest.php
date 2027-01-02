@@ -2,7 +2,9 @@
 
 use App\Application\ChainUnavailable;
 use App\Application\Clock;
+use App\Application\QueryBusinessMove;
 use App\Domain\Audit\Actor;
+use App\Domain\Availability\CalendarDay;
 use App\Http\AdminSession;
 use App\Http\Controllers\Admin\BookingActionController;
 use App\Infrastructure\BookingTransitionFactory;
@@ -465,6 +467,30 @@ it('marks a closure as a closure and reads the day for another member with the o
         ->and($nikoss['16:00'])->toBe(['closure'])
         ->and($nikoss['18:15'])->toBe([])
         ->and($nikoss['09:00'])->toBe(['hours']);
+});
+
+it('names the next free start where a day has none, nearest the booking\'s own time of day on the first day that has one, and names none where the day has one or the two weeks after it do not', function () {
+    $uuid = adminMoveConfirmed();
+    $nikos = LunaFixture::id('staff', 'Nikos Georgiou');
+    $read = fn (string $date): TestResponse => adminMoveRead($this, adminMoveOwner(), $uuid, ['date' => $date, 'staff' => [0 => $nikos]]);
+    $away = fn (string $date): bool => DB::table('tenant_luna.blackouts')->insert(['staff_id' => $nikos, 'date' => $date, 'start_time' => null, 'end_time' => null, 'reason' => null]);
+
+    expect($read('2026-11-03')->assertOk()->json())->not->toHaveKey('next');
+
+    $away('2026-11-03');
+    DB::table('tenant_luna.blackouts')->insert(['staff_id' => $nikos, 'date' => '2026-11-04', 'start_time' => '09:00', 'end_time' => '12:00', 'reason' => null]);
+
+    // The morning after is closed until noon, so noon is the nearest he has to ten.
+    expect($read('2026-11-03')->json('next'))->toBe(adminMoveAt('2026-11-04 12:00'))
+        ->and(adminMoveCandidates($read('2026-11-03')))->not->toBeEmpty()->each->not->toBe([]);
+
+    for ($ahead = 1; $ahead <= QueryBusinessMove::DAYS_AHEAD; $ahead++) {
+        $date = CalendarDay::plusDays('2026-11-03', $ahead);
+        DB::table('tenant_luna.blackouts')->where('date', $date)->delete();
+        $away($date);
+    }
+
+    expect($read('2026-11-03')->assertOk()->json())->not->toHaveKey('next');
 });
 
 it('names what is in the way of each crossing: a closure\'s whole run, its window and reason, the hours that day, or why there are none', function () {
