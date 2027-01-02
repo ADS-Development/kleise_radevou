@@ -205,6 +205,7 @@ final readonly class BookingPage
             'home' => $this->here('/'),
             'heading' => $heading,
             'text' => $text,
+            'settings' => $heading === BusinessPage::COOKIES ? $this->here('/').'#cookies' : null,
             ...$this->shared($tenant, $title, $title, $logo, false),
         ]);
     }

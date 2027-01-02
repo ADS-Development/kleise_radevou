@@ -41,6 +41,9 @@ const LINKS = ['website', 'instagram', 'facebook', 'google_reviews_url', 'tiktok
 /** The optional one-line texts, which the form holds as strings and the save sends as null when blank. */
 const OPTIONAL = ['tagline', 'offer_title', 'offer_text', 'offer_until', 'terms', 'phone', 'public_email', ...LINKS, 'seo_title', 'seo_description', 'search_console', 'analytics'] as const;
 
+/** The contact fields the Settings screen writes too: a save names what each was when the screen opened. */
+const SHARED = ['phone', 'public_email', 'website', 'instagram', 'facebook', 'google_reviews_url'] as const;
+
 type Optional = (typeof OPTIONAL)[number];
 
 /** About the most of a description a search result shows, and the most its sample here does. */
@@ -65,7 +68,7 @@ type Form = { [K in keyof Stored]: NonNullable<Stored[K]> };
 
 export type DesignChoice = { value: Design; parts: Parts; href: string };
 
-type Limits = Record<'tagline' | 'offer_title' | 'offer_text' | 'reviews' | 'review' | 'reviewer' | 'questions' | 'question' | 'answer' | 'terms' | 'seo_title' | 'seo_description' | 'link' | 'phone', number>;
+type Limits = Record<'tagline' | 'offer_title' | 'offer_text' | 'reviews' | 'review' | 'reviewer' | 'questions' | 'question' | 'answer' | 'terms' | 'seo_title' | 'seo_description' | 'link' | 'maps' | 'phone', number>;
 
 type Props = SharedProps & {
     strings: SharedProps['strings'] & { page: PageStrings };
@@ -82,6 +85,18 @@ type PageWords = Strings<KeysOf<PageStrings>>;
 /** The parts after a change of layout: one the owner left at the old layout's start follows to the new one's. */
 export function partsUnder(parts: Parts, from: Parts, to: Parts): Parts {
     return Object.fromEntries(PARTS.map((part) => [part, parts[part] === from[part] ? to[part] : parts[part]])) as Parts;
+}
+
+/** The page as the form holds it: an unwritten text as an empty string. */
+function formOf(page: Stored): Form {
+    return { ...page, ...(Object.fromEntries(OPTIONAL.map((key) => [key, page[key] ?? ''])) as Record<Optional, string>) };
+}
+
+/** The form after a save: each text as the server kept it, but one typed in again since it was sent. */
+function landed(held: Form, sent: Form, page: Stored): Form {
+    const kept = formOf(page);
+
+    return { ...held, ...(Object.fromEntries(OPTIONAL.map((key) => [key, held[key] === sent[key] ? kept[key] : held[key]])) as Record<Optional, string>) };
 }
 
 /** A text as typed, trimmed, or null while it is blank. */
@@ -150,10 +165,17 @@ export default function ShopPage() {
     const words: PageWords = stringsOf<PageStrings>(props.strings.page, shell.language);
     const { page, designs, limits } = props;
     const write = useOneWrite<'save'>({ save: words.text('save.wait') });
-    const [form, setForm] = useState<Form>({
-        ...page,
-        ...(Object.fromEntries(OPTIONAL.map((key) => [key, page[key] ?? ''])) as Record<Optional, string>),
-    });
+    const [form, setForm] = useState<Form>(() => formOf(page));
+    // The page the fields were last seeded from, the saves landed, and the form the last one sent.
+    const [opened, setOpened] = useState(page);
+    const [saves, setSaves] = useState({ landed: 0, seeded: 0 });
+    const [sent, setSent] = useState(form);
+
+    if (saves.landed !== saves.seeded) {
+        setSaves({ ...saves, seeded: saves.landed });
+        setOpened(page);
+        setForm(landed(form, sent, page));
+    }
     const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm({ ...form, [key]: value });
 
     const untitled = form.offer_title.trim() === '' && (form.offer_text.trim() !== '' || form.offer_until !== '') ? words.text('validation.offer_title') : null;
@@ -169,11 +191,12 @@ export default function ShopPage() {
 
     const save = () => {
         if (problem === null) {
+            setSent(form);
             write.visit(
                 'save',
                 (failure) => failure.sentence ?? words.text('save.error'),
-                () => undefined,
-                (options) => router.put(PATH, bodyOf(form), options),
+                () => setSaves((held) => ({ ...held, landed: held.landed + 1 })),
+                (options) => router.put(PATH, { ...bodyOf(form), was: Object.fromEntries(SHARED.map((key) => [key, opened[key]])) }, options),
             );
         }
     };
@@ -252,7 +275,7 @@ export default function ShopPage() {
                     </Field>
                     {LINKS.map((link) => (
                         <Field key={link} id={`page-${link}`} label={words.text(`contact.${link}`)} help={link === 'maps' ? words.text('contact.maps_help') : undefined}>
-                            {(control) => <TextInput {...control} inputMode="url" placeholder="https://" value={form[link]} maxLength={limits.link} autoComplete="off" onChange={(event) => set(link, event.target.value)} />}
+                            {(control) => <TextInput {...control} inputMode="url" placeholder="https://" value={form[link]} maxLength={link === 'maps' ? limits.maps : limits.link} autoComplete="off" onChange={(event) => set(link, event.target.value)} />}
                         </Field>
                     ))}
                 </Section>

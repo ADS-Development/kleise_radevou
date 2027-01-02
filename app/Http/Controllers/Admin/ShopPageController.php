@@ -69,7 +69,7 @@ final readonly class ShopPageController
                 'tagline' => ShopPage::TAGLINE_MAX, 'offer_title' => ShopPage::OFFER_TITLE_MAX, 'offer_text' => ShopPage::OFFER_TEXT_MAX,
                 'reviews' => ShopPage::REVIEWS, 'review' => ShopPage::REVIEW_MAX, 'reviewer' => ShopPage::REVIEWER_MAX,
                 'questions' => ShopPage::QUESTIONS, 'question' => ShopPage::QUESTION_MAX, 'answer' => ShopPage::ANSWER_MAX, 'terms' => ShopPage::TERMS_MAX,
-                'seo_title' => ShopPage::DETAILS['seo_title'], 'seo_description' => ShopPage::DETAILS['seo_description'], 'link' => ShopPage::DETAILS['maps'], 'phone' => SettingsRequest::PHONE_MAX,
+                'seo_title' => ShopPage::DETAILS['seo_title'], 'seo_description' => ShopPage::DETAILS['seo_description'], 'link' => ShopPage::DETAILS['tiktok'], 'maps' => ShopPage::DETAILS['maps'], 'phone' => SettingsRequest::PHONE_MAX,
             ],
         ]);
     }

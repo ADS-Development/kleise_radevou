@@ -76,7 +76,7 @@ return [
             'accept' => 'Accept',
             'reject' => 'Reject',
             'settings' => 'Cookie settings',
-            'text' => "This page uses two kinds of cookies.\n\nNecessary ones. They keep the booking and the forms working and remember your answer about cookies. They need no consent.\n\nGoogle Analytics, only if you accept. Its cookies are _ga and one that starts with _ga_. They last up to two years and show :business how many people open this page and what they read. Google processes this data. No name, phone or email you type in a booking is sent to Google Analytics.\n\nYou can change your mind at any time from Cookie settings at the bottom of the page. Your answer is kept for 180 days.",
+            'text' => "This page uses two kinds of cookies.\n\nNecessary ones. They keep the booking and the forms working and remember your answer about cookies. They need no consent.\n\nGoogle Analytics, only if you accept. Its cookies are _ga and one that starts with _ga_. They last up to two years and show :business how many people open this page and what they read. Google processes this data. We do not send Google Analytics the name, phone or email you type in a booking.\n\nYou can change your mind at any time from Cookie settings at the bottom of the booking page. Your answer is kept for 180 days.",
         ],
         'form' => [
             'title' => 'Send us a message',

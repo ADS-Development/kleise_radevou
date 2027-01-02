@@ -112,6 +112,7 @@
         .hosted-trap { position: absolute; left: -9999px; }
         .hosted-terms-title { margin: 0; font-size: 28px; line-height: 1.2; }
         .hosted-terms { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+        .hosted-terms-link { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 600; }
         @media (max-width: 1320px) {
             .hosted-with-menu .hosted-header { flex-wrap: wrap; row-gap: 0; height: auto; min-height: 72px; }
             .hosted-with-menu .hosted-brand { flex: 1; min-height: 64px; }

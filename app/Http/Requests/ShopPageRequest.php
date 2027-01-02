@@ -15,7 +15,8 @@ use App\Tenancy\ShopPage;
  * its halves; the screen leaves a wholly empty row out before it sends. Every refusal is a line
  * of admin/page.php in the request's language.
  *
- * The contact fields are the profile's own, held to Settings' rules. A link may come without its
+ * The contact fields are the profile's own, held to Settings' rules, and only the ones moved since
+ * the screen was opened are written. A link may come without its
  * https:// and a Search Console code inside the whole tag Google hands out: both are read before
  * they are judged, as pasting them is how they arrive.
  */
@@ -34,7 +35,7 @@ final class ShopPageRequest extends AdminWriteRequest
         $read = [];
 
         foreach ([...self::CONTACT_LINKS, ...ShopPage::LINKS] as $field) {
-            $read[$field] = self::link($this->input($field));
+            $read[$field] = self::link($this->input($field), $field !== 'website');
         }
 
         $code = $this->input('search_console');
@@ -74,7 +75,9 @@ final class ShopPageRequest extends AdminWriteRequest
             'seo_description' => $text(ShopPage::DETAILS['seo_description']),
             'search_console' => ['present', 'nullable', 'string', 'regex:'.ShopPage::SEARCH_CONSOLE_PATTERN],
             'analytics' => ['present', 'nullable', 'string', 'regex:'.ShopPage::ANALYTICS_PATTERN],
-            ...array_fill_keys(ShopPage::LINKS, [...$text(ShopPage::DETAILS['maps']), 'url:https']),
+            ...array_fill_keys(ShopPage::LINKS, [...$text(ShopPage::DETAILS['tiktok']), 'url:https']),
+            'maps' => [...$text(ShopPage::DETAILS['maps']), 'url:https'],
+            'was' => ['sometimes', 'array'],
             ...SettingsRequest::profileRulesOf(self::CONTACT),
         ];
     }
@@ -112,27 +115,39 @@ final class ShopPageRequest extends AdminWriteRequest
             'tiktok.*' => $line('tiktok'),
             'youtube.*' => $line('youtube'),
             'linkedin.*' => $line('linkedin'),
+            'maps.max' => $line('long', ShopPage::DETAILS['maps']),
             'maps.*' => $line('maps'),
             ...SettingsRequest::profileRefusalsOf(self::CONTACT),
         ];
     }
 
     /**
-     * The profile's columns as the save writes them.
+     * The profile's columns the save moved, as it writes them.
      *
      * @return array<string, string|null>
      */
     public function contact(): array
     {
-        return SettingsRequest::profileOf($this->validated(), self::CONTACT);
+        $body = $this->validated();
+
+        return SettingsRequest::changedSince(SettingsRequest::profileOf($body, self::CONTACT), $body['was'] ?? null);
     }
 
-    /** A link with its https:// in front where it was typed without one, every other value as it came. */
-    private static function link(mixed $value): mixed
+    /**
+     * A link with https:// in front where an address was typed without one, and its https:// in
+     * small letters where a phone's keyboard wrote a capital. An http:// becomes https:// where the
+     * service is known to answer it, every link but the shop's own website. A handle or an email
+     * is no address and stays as it came, to be refused.
+     */
+    private static function link(mixed $value, bool $secured): mixed
     {
         $typed = is_string($value) ? trim($value) : '';
 
-        return $typed === '' || preg_match('~^[a-z][a-z0-9+.-]*:~i', $typed) === 1 ? $value : 'https://'.$typed;
+        return match (true) {
+            preg_match($secured ? '~^https?://~i' : '~^https://~i', $typed, $scheme) === 1 => 'https://'.substr($typed, strlen($scheme[0])),
+            preg_match('~^[^\s/@?#:]+\.[^\s/@?#:.]+([/?#].*)?$~', $typed) === 1 => 'https://'.$typed,
+            default => $value,
+        };
     }
 
     /** The page the body describes, read as a stored one is, so what is saved is what will be read. */

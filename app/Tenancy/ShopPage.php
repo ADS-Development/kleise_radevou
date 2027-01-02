@@ -48,11 +48,11 @@ final readonly class ShopPage
     /**
      * The optional details by key, each the longest it may be: the title and the sentence a search
      * engine shows, Search Console's verification code, the owner's Google Analytics id, and the
-     * links beside the profile's.
+     * links beside the profile's, the map's longer, as Google Maps' own addresses are.
      */
     public const array DETAILS = [
         'seo_title' => 70, 'seo_description' => 200, 'search_console' => 100, 'analytics' => 24,
-        'tiktok' => 500, 'youtube' => 500, 'linkedin' => 500, 'maps' => 500,
+        'tiktok' => 500, 'youtube' => 500, 'linkedin' => 500, 'maps' => 2000,
     ];
 
     /** The details that are links, each over HTTPS. */

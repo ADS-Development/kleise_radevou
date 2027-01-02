@@ -70,6 +70,8 @@ const q = (selector: string) => document.querySelector<HTMLInputElement>(selecto
 
 const sent = () => inertia.put.mock.calls.at(-1)?.[1] as Record<string, unknown>;
 
+const WAS = { phone: null, public_email: null, website: null, instagram: null, facebook: null, google_reviews_url: null };
+
 describe('the Page look screen', () => {
     let view: Mounted;
 
@@ -84,7 +86,7 @@ describe('the Page look screen', () => {
             hosted: 'https://luna.test/',
             described: 'Book at Luna.',
             designs: DESIGNS,
-            limits: { tagline: 140, offer_title: 80, offer_text: 300, reviews: 2, review: 500, reviewer: 60, questions: 12, question: 150, answer: 1000, terms: 20000, seo_title: 70, seo_description: 200, link: 500, phone: 40 },
+            limits: { tagline: 140, offer_title: 80, offer_text: 300, reviews: 2, review: 500, reviewer: 60, questions: 12, question: 150, answer: 1000, terms: 20000, seo_title: 70, seo_description: 200, link: 500, maps: 2000, phone: 40 },
         };
         view = mount();
         view.render(
@@ -125,7 +127,7 @@ describe('the Page look screen', () => {
         type('#faq-0-answer', 'Yes');
         save();
 
-        expect(sent()).toEqual({ ...STORED, tagline: 'Cuts', faq: [{ question: 'Parking?', answer: 'Yes' }] });
+        expect(sent()).toEqual({ ...STORED, tagline: 'Cuts', faq: [{ question: 'Parking?', answer: 'Yes' }], was: WAS });
     });
 
     it('holds the save for half a review and for an offer with no title, saying why', () => {
@@ -149,7 +151,28 @@ describe('the Page look screen', () => {
         type('#page-maps', ' ');
         save();
 
-        expect(sent()).toEqual({ ...STORED, instagram: 'instagram.com/luna', analytics: 'G-ABC1234567' });
+        expect(sent()).toEqual({ ...STORED, instagram: 'instagram.com/luna', analytics: 'G-ABC1234567', was: WAS });
+    });
+
+    it('shows each text as the server kept it once the save lands, but one typed in again since', () => {
+        type('#page-tiktok', 'tiktok.com/@luna');
+        type('#page-phone', '1');
+        save();
+        type('#page-phone', '12');
+        inertia.props = { ...inertia.props, page: { ...STORED, tiktok: 'https://tiktok.com/@luna', phone: '1' } };
+        act(() => {
+            const options = inertia.put.mock.calls.at(-1)?.[2] as Record<'onStart' | 'onSuccess' | 'onFinish', (value?: unknown) => void>;
+
+            options.onStart();
+            options.onSuccess({ props: {} });
+            options.onFinish({});
+        });
+
+        expect(q('#page-tiktok')?.value).toBe('https://tiktok.com/@luna');
+        expect(q('#page-phone')?.value).toBe('12');
+
+        save();
+        expect(sent()).toMatchObject({ phone: '12', was: { ...WAS, phone: '1' } });
     });
 
     it('samples the search result: the name and the page sentence until the owner writes their own', () => {

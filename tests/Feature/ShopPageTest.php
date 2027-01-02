@@ -9,6 +9,7 @@ use App\Infrastructure\Db\ShopPageRecords;
 use App\Models\User;
 use App\Site\SiteLanguage;
 use App\Tenancy\PageDesign;
+use App\Tenancy\Profile;
 use App\Tenancy\ShopPage;
 use App\Tenancy\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -243,7 +244,11 @@ it('refuses a body it cannot keep with the field\'s sentence and writes nothing'
     'too many questions' => [['faq' => array_fill(0, ShopPage::QUESTIONS + 1, ['question' => 'a', 'answer' => 'b'])], 'faq'],
     'an Analytics id of another shape' => [['analytics' => 'UA-12345'], 'analytics'],
     'a Search Console code with markup' => [['search_console' => '"><script>'], 'search_console'],
-    'a map that is no secure link' => [['maps' => 'http://maps.example'], 'maps'],
+    'a map that is no secure link' => [['maps' => 'ftp://maps.example'], 'maps'],
+    'a map past its length' => [['maps' => 'https://maps.example/'.str_repeat('a', ShopPage::DETAILS['maps'])], 'maps'],
+    'a handle for a link' => [['youtube' => 'luna_hair'], 'youtube'],
+    'an email for a link' => [['instagram' => 'hello@luna.example'], 'instagram'],
+    'a website with no secure address' => [['website' => 'http://luna.example'], 'website'],
     'a script as a link' => [['youtube' => 'javascript:alert(1)'], 'youtube'],
     'a public email that is none' => [['public_email' => 'hello'], 'public_email'],
     'a line too long' => [['tagline' => str_repeat('a', ShopPage::TAGLINE_MAX + 1)], 'tagline'],
@@ -329,13 +334,13 @@ it('runs no owner\'s code on the demo, whose admin is open to anyone', function 
 it('reads the details as they are pasted, and shares the contact fields with Settings', function () {
     shopPageSave($this, shopPageBody([
         'search_console' => '<meta name="google-site-verification" content="abcDEF_123-4567890abcdefghij" />', 'analytics' => ' g-abc1234567 ',
-        'tiktok' => 'tiktok.com/@luna', 'instagram' => 'www.instagram.com/luna', 'phone' => '210 1234567', 'public_email' => 'hello@luna.example',
+        'tiktok' => 'tiktok.com/@luna', 'youtube' => 'Https://youtube.com/@luna', 'linkedin' => 'HTTP://linkedin.com/company/luna', 'instagram' => 'www.instagram.com/luna', 'phone' => '210 1234567', 'public_email' => 'hello@luna.example',
     ]))->assertSessionHasNoErrors()->assertRedirect();
 
     $row = settingsOf('luna')->first();
     $page = app(ShopPageRecords::class)->read(Tenant::query()->where('slug', 'luna')->sole());
 
-    expect($page->details)->toBe(['search_console' => 'abcDEF_123-4567890abcdefghij', 'analytics' => 'G-ABC1234567', 'tiktok' => 'https://tiktok.com/@luna'])
+    expect($page->details)->toBe(['search_console' => 'abcDEF_123-4567890abcdefghij', 'analytics' => 'G-ABC1234567', 'tiktok' => 'https://tiktok.com/@luna', 'youtube' => 'https://youtube.com/@luna', 'linkedin' => 'https://linkedin.com/company/luna'])
         ->and($row?->instagram)->toBe('https://www.instagram.com/luna')
         ->and($row?->phone)->toBe('210 1234567')
         ->and($row?->public_email)->toBe('hello@luna.example')
@@ -344,4 +349,20 @@ it('reads the details as they are pasted, and shares the contact fields with Set
 
 it('leaves out a stored code or link of another shape', function () {
     expect(ShopPage::of(PageDesign::Classic, ['analytics' => 'UA-1"><script>', 'search_console' => 'short', 'maps' => 'javascript:alert(1)', 'seo_title' => 'Kept'])->details)->toBe(['seo_title' => 'Kept']);
+});
+
+it('writes a contact field only where the save moved it, so neither screen undoes what the other saved', function () {
+    settingsOf('luna')->update(['phone' => '1', 'instagram' => 'https://instagram.com/old']);
+    $was = ['phone' => '1', 'instagram' => 'https://instagram.com/old'];
+    settingsOf('luna')->update(['phone' => '2']);
+
+    shopPageSave($this, shopPageBody([...$was, 'instagram' => null, 'was' => $was]))->assertSessionHasNoErrors();
+    expect(settingsOf('luna')->value('phone'))->toBe('2')->and(settingsOf('luna')->value('instagram'))->toBeNull();
+
+    $body = [
+        'currency' => 'EUR', 'theme' => 'violet', 'checkout_ttl_min' => 15, 'approval_ttl_hours' => 48, 'payment_ttl_hours' => 24, 'reminder_lead_hours' => 24, 'start_interval_min' => 15, 'emails_off' => [],
+        ...array_fill_keys(Profile::FIELDS, null), 'phone' => '1', 'about' => 'New', 'was' => [...array_fill_keys(Profile::FIELDS, null), 'phone' => '1'],
+    ];
+    $this->actingAs(User::query()->where('email', 'owner@luna.example')->sole())->put(tenantUrl('luna', '/admin/settings'), $body)->assertSessionHasNoErrors();
+    expect(settingsOf('luna')->value('phone'))->toBe('2')->and(settingsOf('luna')->value('about'))->toBe('New');
 });

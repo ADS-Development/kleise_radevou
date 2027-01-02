@@ -117,7 +117,7 @@
         <span>{{ $tenant->name }}</span>
         @if ($myBookings !== null)<a href="{{ $myBookings }}">{{ __(BusinessPage::MY_BOOKINGS) }}</a>@endif
         @if ($business['terms'])<a href="{{ $termsHref }}">{{ __(BusinessPage::TERMS) }}</a>@endif
-        @if ($consent !== null)<a class="site-consent-settings" href="{{ $consent->notice }}">{{ $consent->settings }}</a>@endif
+        @if ($consent !== null)<a id="cookies" class="site-consent-settings" href="{{ $consent->notice }}">{{ $consent->settings }}</a>@endif
         <span class="hosted-by">{{ __(BusinessPage::BOOKING_BY, ['name' => $business['site']]) }}</span>
     </footer>
     <nav class="hosted-bar"><a href="#book">{{ __(BusinessPage::BOOK_NOW) }}</a></nav>
