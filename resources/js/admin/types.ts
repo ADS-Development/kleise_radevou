@@ -530,6 +530,7 @@ export type BookingsStrings = {
         confirm: {
             title: string;
             from_to: string;
+            same_time: string;
             member: string;
             member_unnamed: string;
             hours: string;

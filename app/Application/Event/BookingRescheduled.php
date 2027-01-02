@@ -40,6 +40,10 @@ use DateTimeImmutable;
  * Whether the customer is told rides as the mover chose it: true for every move by the customer
  * and by default for the business, false where the business moved it and left the customer
  * untold. The listener decides on it; the record does not send anything.
+ *
+ * Whether a service went to another member rides because the two instants may be one: a booking
+ * handed to a colleague at its own time has moved nowhere on the clock, and the messages then say
+ * that the member changed and the time did not.
  */
 final readonly class BookingRescheduled implements TransitionEvent
 {
@@ -52,5 +56,6 @@ final readonly class BookingRescheduled implements TransitionEvent
         public DateTimeImmutable $movedTo,
         public ?string $session = null,
         public bool $tellCustomer = true,
+        public bool $staffChanged = false,
     ) {}
 }

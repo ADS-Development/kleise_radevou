@@ -1,5 +1,5 @@
 import type { DateSelectArg, DayHeaderContentArg, EventClickArg, EventContentArg, EventDropArg, EventInput, EventMountArg, NowIndicatorContentArg, SlotLabelContentArg } from '@fullcalendar/core';
-import type { EventDragStartArg, EventLeaveArg, EventReceiveArg } from '@fullcalendar/interaction';
+import type { EventDragStartArg, EventDragStopArg, EventLeaveArg, EventReceiveArg } from '@fullcalendar/interaction';
 import interactionPlugin from '@fullcalendar/interaction';
 import FullCalendar from '@fullcalendar/react';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -67,7 +67,11 @@ import { useCalendarWords, useClosureWords } from './words';
  * hand the drop with the new wall clock and no member; Day's columns hand a drop inside a column
  * the same way, and a drop onto another member's column with that member, the library's leave on
  * the one instance and receive on the other. The column of the other bookings gives a block away
- * but takes none. Every drop is put back at once, in each instance it touched: the grid draws what
+ * but takes none. Which column a block was let go over is read from the page and not from the library
+ * (useLanding): the library tells two places apart by their date and hour alone, so a block
+ * carried straight across to a colleague's column, its hour the same, counts for it as never
+ * moved, and one carried up or down first is given to the column where its hour last changed.
+ * Every drop is put back at once, in each instance it touched: the grid draws what
  * the events prop says, so a block moves only when the server's answer, re-read, says it has.
  */
 
@@ -518,6 +522,86 @@ function useHeldScroll(row: RefObject<HTMLDivElement | null>): { start: (arg: Ev
     return { start, stop };
 }
 
+/** Where a held block was let go: the column's key as its element carries it, and its member, null on the other bookings' column. */
+type Landing = { column: string; staffId: number | null };
+
+/** The column whose slots lie at a point of the window, or null where none does, a point over the heads included. */
+function landingAt(x: number, y: number): Landing | null {
+    const column = document.elementFromPoint(x, y)?.closest('.admin-calendar-column__body')?.closest<HTMLElement>('.admin-calendar-column') ?? null;
+    const staffId = column?.dataset['staffId'];
+
+    return column === null ? null : { column: column.dataset['column'] ?? '', staffId: staffId === undefined ? null : Number(staffId) };
+}
+
+/**
+ * The column a held block is let go over, by the block's own middle as the library reads a place,
+ * so that a wide block pressed at its edge lands where most of it lies. It is read as the pointer
+ * is let go, before a later scroll could move the columns under it. Null until a press ends, and
+ * where the block was let go over no column's slots.
+ */
+function useLanding(row: RefObject<HTMLDivElement | null>): RefObject<Landing | null> {
+    const landing = useRef<Landing | null>(null);
+
+    useEffect(() => {
+        const scroller = row.current;
+
+        if (scroller === null) {
+            return undefined;
+        }
+
+        // How far the block's middle stands to the right of the pointer, and the pointer's last place; null while no block is pressed.
+        let held: { middle: number; x: number; y: number } | null = null;
+
+        const press = (event: PointerEvent) => {
+            const block = event.target instanceof Element ? event.target.closest(PRESSED_BLOCK) : null;
+            landing.current = null;
+
+            if (block === null) {
+                held = null;
+
+                return;
+            }
+
+            const box = block.getBoundingClientRect();
+            held = { middle: box.left + box.width / 2 - event.clientX, x: event.clientX, y: event.clientY };
+        };
+        const track = (point: { clientX: number; clientY: number } | undefined) => {
+            if (held !== null && point !== undefined) {
+                held = { ...held, x: point.clientX, y: point.clientY };
+            }
+        };
+        const mouse = (event: MouseEvent) => track(event);
+        const touch = (event: TouchEvent) => track(event.touches[0]);
+        const release = () => {
+            landing.current = held === null ? null : landingAt(held.x + held.middle, held.y);
+            held = null;
+        };
+        const letGo = (event: MouseEvent) => {
+            track(event);
+            release();
+        };
+
+        // Heard in the capture phase, ahead of the library's own listeners on the document.
+        scroller.addEventListener('pointerdown', press, true);
+        document.addEventListener('mousemove', mouse, true);
+        document.addEventListener('touchmove', touch, { passive: true, capture: true });
+        document.addEventListener('mouseup', letGo, true);
+        document.addEventListener('touchend', release, true);
+        document.addEventListener('touchcancel', release, true);
+
+        return () => {
+            scroller.removeEventListener('pointerdown', press, true);
+            document.removeEventListener('mousemove', mouse, true);
+            document.removeEventListener('touchmove', touch, true);
+            document.removeEventListener('mouseup', letGo, true);
+            document.removeEventListener('touchend', release, true);
+            document.removeEventListener('touchcancel', release, true);
+        };
+    }, [row]);
+
+    return landing;
+}
+
 type DayColumnsProps = {
     onDrop?: (drop: Drop) => void;
     columns: readonly DayColumn[];
@@ -545,6 +629,9 @@ function DayColumns({ columns, date, colouring, clock, shared, scrollTime, scale
     const leaving = useRef<(() => void) | null>(null);
     const row = useRef<HTMLDivElement>(null);
     const held = useHeldScroll(row);
+    const landing = useLanding(row);
+    // Whether the library has handed the drag just ended as a drop.
+    const handed = useRef(false);
 
     // The row opens at the scroll time: the last slot of the first column at or before it is
     // brought up under the heads, or the row stays at the axis's start where the time is earlier.
@@ -569,16 +656,62 @@ function DayColumns({ columns, date, colouring, clock, shared, scrollTime, scale
         scroller.scrollTop -= Math.ceil(labelRiseOf(lanes.slice(at), line));
     }, [scrollTime, date]);
 
-    /** A drop onto another member's column: put back in both instances, then handed with the member. */
+    /**
+     * Hands a drop with the member of the column the block was let go over, the library's own
+     * answer standing only where the page names no column; on the other bookings' column, which
+     * takes none, nothing is handed.
+     */
+    const hand = (block: Block, start: string, answered: number | null) => {
+        const landed = landing.current;
+
+        if (landed === null) {
+            onDrop?.({ block, start, staffId: answered });
+        } else if (landed.staffId !== null) {
+            onDrop?.({ block, start, staffId: landed.staffId === block.staffId ? null : landed.staffId });
+        }
+    };
+
+    /** A drop the library reads as inside one column: put back, then handed. */
+    const dropped = (arg: EventDropArg) => {
+        handed.current = true;
+        arg.revert();
+        const painted = blockOf(arg);
+
+        if (painted !== null && arg.event.start !== null) {
+            hand(painted.block, wallOfDate(arg.event.start), null);
+        }
+    };
+
+    /** A drop the library reads as onto another column: put back in both instances, then handed. */
     const received = (member: DayColumn['member']) => (arg: EventReceiveArg) => {
+        handed.current = true;
         arg.revert();
         leaving.current?.();
         leaving.current = null;
         const painted = blockOf(arg);
 
         if (member !== null && painted !== null && arg.event.start !== null) {
-            onDrop?.({ block: painted.block, start: wallOfDate(arg.event.start), staffId: member.id });
+            hand(painted.block, wallOfDate(arg.event.start), member.id);
         }
+    };
+
+    /**
+     * A drag ended. The library says so first and hands the drop, where it sees one, straight
+     * after in the same turn; so once the turn is over, a drag it handed nowhere that was let go
+     * over another member's column kept its hour, and is handed here at the start it had.
+     */
+    const stopped = (arg: EventDragStopArg) => {
+        held.stop();
+        handed.current = false;
+        const painted = blockOf(arg);
+
+        queueMicrotask(() => {
+            const landed = landing.current;
+
+            if (!handed.current && painted !== null && landed !== null && landed.staffId !== null && landed.staffId !== painted.block.staffId) {
+                onDrop?.({ block: painted.block, start: painted.block.start, staffId: landed.staffId });
+            }
+        });
     };
 
     return (
@@ -623,7 +756,12 @@ function DayColumns({ columns, date, colouring, clock, shared, scrollTime, scale
                                     }}
                                     eventReceive={received(member)}
                                     eventDragStart={held.start}
-                                    eventDragStop={held.stop}
+                                    eventDragStop={stopped}
+                                    // The library would glide a block whose hour is unchanged back
+                                    // and say the drag ended only once the glide had, never where
+                                    // motion is off; a straight drop is answered at once instead.
+                                    dragRevertDuration={0}
+                                    eventDrop={dropped}
                                     selectable={onSlot !== undefined && member !== null}
                                     select={(arg: DateSelectArg) => {
                                         if (member !== null) {

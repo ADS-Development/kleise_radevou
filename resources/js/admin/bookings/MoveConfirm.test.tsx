@@ -44,7 +44,7 @@ beforeEach(() => {
 
 afterEach(() => view.unmount());
 
-function show(options: { booking?: Booking; changes?: MemberChange[]; crossings?: NamedCrossing[]; open?: boolean; within?: (children: ReactNode) => ReactNode } = {}) {
+function show(options: { booking?: Booking; to?: string; changes?: MemberChange[]; crossings?: NamedCrossing[]; open?: boolean; within?: (children: ReactNode) => ReactNode } = {}) {
     const within = options.within ?? ((children: ReactNode) => <WithBookings>{children}</WithBookings>);
 
     view.render(
@@ -52,7 +52,7 @@ function show(options: { booking?: Booking; changes?: MemberChange[]; crossings?
             <MoveConfirm
                 open={options.open ?? true}
                 booking={options.booking ?? BOOKING}
-                to="2026-11-04T09:30:00+00:00"
+                to={options.to ?? '2026-11-04T09:30:00+00:00'}
                 changes={options.changes ?? []}
                 crossings={options.crossings ?? []}
                 clock={CLOCK}
@@ -84,6 +84,13 @@ function hours(date: string, facts: Partial<CrossingFacts>): NamedCrossing {
 }
 
 describe('the move confirmation', () => {
+    it('says the time stays as it is where only the member changes', () => {
+        show({ to: '2026-11-03T08:00:00+00:00', changes: [{ segment: 0, service: 'Haircut', from: 'Elena Papadaki', to: 'Nikos Georgiou' }] });
+
+        expect(one('.admin-move-confirm__from-to')?.textContent).toBe(words.text('move.confirm.same_time', { start: '03/11/2026 10:00' }));
+        expect(one('.admin-move-confirm__change')?.textContent).toBe(words.text('move.confirm.member', { service: 'Haircut', from: 'Elena Papadaki', to: 'Nikos Georgiou' }));
+    });
+
     it('says from where to where in the tenant time, each member change, no warning where nothing crosses, and the tick box ticked', () => {
         show({ changes: [{ segment: 0, service: 'Haircut', from: 'Elena Papadaki', to: 'Nikos Georgiou' }] });
 
