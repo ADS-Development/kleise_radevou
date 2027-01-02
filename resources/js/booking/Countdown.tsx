@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Notice } from './api';
-import { formatRemaining, milestoneOf, remainingSeconds, untilNextTick } from './countdown';
+import { formatRemaining, milestoneOf, remainingSeconds, untilNextTick } from './countdown-time';
 import { NoticeRegion } from './NoticeRegion';
 import { useWords, type LineKey } from './words';
 

@@ -10,7 +10,7 @@ import { useConfirm, type Confirm } from './confirm';
 import { BUSY_LABEL, DetailsStep } from './DetailsStep';
 import { DoneStep, headingFor } from './DoneStep';
 import { CONTINUE_LABEL, Estimate, PICK_A_TIME_LABEL, type Proceed } from './Estimate';
-import { afterService, anySegmentListsStaff, initialFlowState, onStrip, preselectionVoid, reduce, restartOffered, underReview, type FlowEvent, type FlowState, type Step, type StripName } from './flow';
+import { afterService, anySegmentListsStaff, initialFlowState, onStrip, preselectionVoid, reduce, restartOffered, underReview, type FlowEvent, type FlowState, type Step, type StripName } from './flow-state';
 import { Frame } from './Frame';
 import { holdBody, useHold } from './hold';
 import { useRecovery } from './recovery';

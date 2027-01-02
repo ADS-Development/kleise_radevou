@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } 
 import { classify, type Notice } from './api';
 import { categoryGroups, OTHER_HEADING, serviceById, type Catalog, type CatalogService } from './catalog';
 import { formatDuration } from './duration';
-import type { Segment } from './flow';
+import type { Segment } from './flow-state';
 import { CheckIcon, PlusIcon } from './icons';
 import { formatMoney } from './money';
 import { NoticeRegion } from './NoticeRegion';
