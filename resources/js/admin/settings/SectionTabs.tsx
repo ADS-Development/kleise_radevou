@@ -50,7 +50,7 @@ function topsOf(ids: string[]) {
     return ids.flatMap((id) => {
         const card = document.getElementById(`section-${id}`)?.closest('section');
 
-        return card ? [{ id, top: card.getBoundingClientRect().top }] : [];
+        return card ? [{ id, top: Math.round(card.getBoundingClientRect().top) }] : [];
     });
 }
 

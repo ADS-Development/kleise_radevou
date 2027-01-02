@@ -79,6 +79,8 @@ return [
         'language_help' => 'The booking page, the embed where a visitor names no language, and the emails follow it. A booking keeps the language it was made in.',
     ],
     'booking_page' => [
+        'look' => 'Page look',
+        'look_help' => 'Choose a layout, which parts show, an offer, reviews, questions and terms.',
         'theme' => 'Theme',
         'theme_help' => 'Colours the admin, the booking page and the embed together.',
         'themes' => [

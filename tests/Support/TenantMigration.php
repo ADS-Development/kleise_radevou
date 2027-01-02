@@ -61,6 +61,9 @@ final class TenantMigration
     /** Migration 000045, the addresses a joined customer is also known by. */
     public const string OTHER_EMAILS = '0001_01_01_000045_add_other_emails_to_customers';
 
+    /** Migration 000050, the business page's layout and the texts and switches only it carries. */
+    public const string PAGE_DESIGN = '0001_01_01_000050_add_page_design_to_settings';
+
     public static function takeBack(string $schema, string $name): void
     {
         $migration = require TenantMigrator::path().'/'.$name.'.php';

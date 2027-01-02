@@ -87,6 +87,7 @@ const FREEZE_CONFIGURATION_WRITES = [
     'admin.shifts.pattern',
     'admin.shifts.days.update',
     'admin.shifts.days.destroy',
+    'admin.settings.page.update',
     'admin.settings.update',
     'admin.settings.colour-by',
     'admin.opening-hours.update',

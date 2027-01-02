@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Enum\Decision;
+use App\Http\BookingPage;
 use App\Http\Controllers\Admin\AccountCloseController;
 use App\Http\Controllers\Admin\BillingController;
 use App\Http\Controllers\Admin\BlackoutController;
@@ -36,6 +37,7 @@ use App\Http\Controllers\Admin\SetPasswordController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SetupController;
 use App\Http\Controllers\Admin\ShiftsController;
+use App\Http\Controllers\Admin\ShopPageController;
 use App\Http\Controllers\Admin\StaffColourController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\StaffPhotoController;
@@ -64,6 +66,8 @@ use App\Http\Controllers\MyBookingsController;
 use App\Http\Controllers\PayController;
 use App\Http\Controllers\PayLinkController;
 use App\Http\Controllers\ProbeController;
+use App\Http\Controllers\ShopMessageController;
+use App\Http\Controllers\ShopTermsController;
 use App\Http\Controllers\TenantImageController;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\PublicRoute;
@@ -138,6 +142,14 @@ Route::get('/probe', ProbeController::class)->middleware(PublicRoute::NAME)->nam
 
 TenantPages::register(function (): void {
     Route::get('/', HostedPageController::class)->middleware(PublicRoute::NAME)->name('hosted');
+});
+
+// The business page's own two: the tenant's terms, a page that exists while it wrote some, and the
+// contact form's post, answered while the form is on, under a limit of its own; public like the
+// page.
+TenantPages::register(function (): void {
+    Route::get(BookingPage::TERMS_PATH, ShopTermsController::class)->middleware(PublicRoute::NAME)->name('terms');
+    Route::post(BookingPage::MESSAGE_PATH, ShopMessageController::class)->middleware(['throttle:shop-message', PublicRoute::NAME])->name('message');
 });
 
 Route::get('/embed.js', EmbedScriptController::class)->middleware(PublicRoute::NAME)->name('embed');
@@ -447,6 +459,9 @@ Route::prefix('admin')->name('admin.')->middleware(HandleInertiaRequests::class)
     // patch, the implicit member's week under a route naming no member, and the logo's, the cover's
     // and the gallery's upload and removal each under manageSettings plus the gate.
     Route::get('/settings', [SettingsController::class, 'show'])->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings');
+    // The business page's layout, its parts and its own texts, a screen of its own under Settings.
+    Route::get('/settings/page', [ShopPageController::class, 'show'])->middleware(RequiresPermission::of(Permission::ManageSettings))->name('settings.page');
+    Route::put('/settings/page', [ShopPageController::class, 'update'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.page.update');
     Route::get('/settings/export', TenantExportController::class)->middleware(RequiresPermission::of(Permission::ManageBilling))->name('settings.export');
     Route::post('/settings/close', AccountCloseController::class)->middleware(['throttle:billing', RequiresPermission::of(Permission::ManageBilling)])->name('settings.close');
     Route::put('/settings', [SettingsController::class, 'update'])->middleware([RequiresPermission::of(Permission::ManageSettings), RequiresActiveSubscription::NAME])->name('settings.update');

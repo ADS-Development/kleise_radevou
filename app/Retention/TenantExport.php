@@ -171,7 +171,7 @@ final readonly class TenantExport
             'settings' => '(select '.self::object([
                 ...self::same(['checkout_ttl_min', 'approval_ttl_hours', 'payment_ttl_hours', 'reminder_lead_hours', 'granularity_min', 'start_interval_min', 'start_of_week', 'date_format', 'time_format', 'emails_off']),
                 ...self::same(['brand_logo_path', 'about', 'address_line1', 'address_line2', 'city', 'postal_code', 'country', 'phone', 'public_email', 'website', 'instagram', 'facebook', 'google_reviews_url', 'important_info']),
-                ...self::same(['cover_path', 'gallery_paths', 'lat', 'lng', 'map_path', 'map_state', 'language', 'colour_by', 'theme']),
+                ...self::same(['cover_path', 'gallery_paths', 'lat', 'lng', 'map_path', 'map_state', 'language', 'colour_by', 'theme', 'page_design', 'page']),
                 'hours_confirmed_at' => self::instant('r.hours_confirmed_at'), 'link_copied_at' => self::instant('r.link_copied_at'),
                 ...array_combine(self::SETUP, array_map(fn (string $column): string => self::instant('r.'.$column), self::SETUP)),
                 ...self::stamps('r'),

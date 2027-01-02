@@ -45,6 +45,39 @@ return [
         'reviews' => 'Διαβάστε τις κριτικές μας',
         'photo' => 'Φωτογραφία :n από :count',
         'map' => 'Χάρτης με την τοποθεσία μας, ανοίγει τις οδηγίες μετάβασης',
+        // What the owner may add to the page: the menu's name and its short links, the call button, the price list, an offer's last day, :day spelled in full, the
+        // customers' words, the questions, the terms with their page's title, the description a
+        // search engine shows where the owner wrote none, and the contact form with its refusals.
+        'menu' => 'Ενότητες της σελίδας',
+        'menu_prices' => 'Υπηρεσίες',
+        'menu_team' => 'Ομάδα',
+        'menu_praise' => 'Κριτικές',
+        'menu_faq' => 'Ερωτήσεις',
+        'menu_contact' => 'Επικοινωνία',
+        'call' => 'Καλέστε μας',
+        'prices' => 'Υπηρεσίες και τιμές',
+        'offer_until' => 'Ισχύει έως :day.',
+        'praise' => 'Τι λένε οι πελάτες μας',
+        'faq' => 'Συχνές ερωτήσεις',
+        'terms' => 'Όροι χρήσης',
+        'terms_title' => 'Όροι χρήσης - :business',
+        'description' => 'Κλείστε ραντεβού online: :business.',
+        'form' => [
+            'title' => 'Στείλτε μας μήνυμα',
+            'name' => 'Το όνομά σας',
+            'contact' => 'Τηλέφωνο ή email',
+            'message' => 'Το μήνυμά σας',
+            'trap' => 'Αφήστε αυτό το πεδίο κενό',
+            'send' => 'Αποστολή',
+            'sent' => 'Το μήνυμά σας στάλθηκε. Θα επικοινωνήσουμε μαζί σας στα στοιχεία που γράψατε.',
+            'too_many' => 'Το μήνυμα δεν στάλθηκε, γιατί έχουν σταλεί πολλά από τη σύνδεσή σας. Δοκιμάστε ξανά σε μία ώρα ή καλέστε μας.',
+            'errors' => [
+                'name' => 'Γράψτε το όνομά σας.',
+                'contact' => 'Γράψτε ένα τηλέφωνο ή email για να σας απαντήσουμε.',
+                'message' => 'Γράψτε το μήνυμά σας.',
+                'long' => 'Γράψτε έως :max χαρακτήρες.',
+            ],
+        ],
     ],
 
     // The mount element's only child on the hosted page, for a browser that runs no script.

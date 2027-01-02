@@ -36,6 +36,7 @@ return [
         'heading' => 'Start your booking page',
         'slug' => 'Your booking page address',
         'slug_example' => 'your-business',
+        'slug_final' => 'Choose it carefully: it cannot be changed after you sign up.',
         'name' => 'Business name',
         'category' => 'Kind of business',
         'category_placeholder' => 'Choose a kind of business',

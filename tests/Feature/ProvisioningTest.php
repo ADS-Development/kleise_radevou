@@ -127,6 +127,7 @@ it('creates the schema named from the slug and runs every tenant migration insid
             '0001_01_01_000043_create_customers' => 1,
             '0001_01_01_000044_create_customer_imports' => 1,
             '0001_01_01_000045_add_other_emails_to_customers' => 1,
+            '0001_01_01_000050_add_page_design_to_settings' => 1,
         ])
         ->and(DB::table('migrations')->where('migration', 'like', '%settings%')->exists())->toBeFalse();
 });
@@ -292,7 +293,7 @@ it('finishes a tenant a failed run left in provisioning', function () {
         ->and($retried->created)->toBeFalse()
         ->and($retried->tenant->status)->toBe(TenantStatus::Active)
         ->and(schemaExists('tenant_acme'))->toBeTrue()
-        ->and(DB::table('tenant_acme.migrations')->count())->toBe(42)
+        ->and(DB::table('tenant_acme.migrations')->count())->toBe(43)
         ->and(DB::table('tenant_acme.staff')->count())->toBe(1)
         ->and(implicitWeek('tenant_acme')[3] ?? null)->toHaveCount(5)
         ->and(DB::table('tenant_acme.settings')->count())->toBe(1)
@@ -367,7 +368,7 @@ it('gives two tenants in one database separate schemas that see only their own r
     expect(tenantSchemas())->toBe(['tenant_acme', 'tenant_bravo'])
         ->and(DB::table('tenant_acme.staff')->pluck('name')->all())->toBe(['Acme Salon'])
         ->and(DB::table('tenant_bravo.staff')->pluck('name')->all())->toBe(['Bravo Studio'])
-        ->and(DB::table('tenant_bravo.migrations')->count())->toBe(42)
+        ->and(DB::table('tenant_bravo.migrations')->count())->toBe(43)
         ->and(DB::table('users')->count())->toBe(2)
         ->and(DB::table('pg_tables')->where('schemaname', 'public')->whereIn('tablename', ['settings', 'staff', 'staff_days', 'bookings', 'booking_items'])->exists())->toBeFalse();
 });

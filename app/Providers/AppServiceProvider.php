@@ -38,6 +38,7 @@ use App\Http\Controllers\Central\SignupController;
 use App\Http\Controllers\Console\LoginController as ConsoleLoginController;
 use App\Http\Controllers\Console\SecondStepController;
 use App\Http\Controllers\MyBookingsController;
+use App\Http\Controllers\ShopMessageController;
 use App\Http\Controllers\Site\ContactController;
 use App\Http\ErrorEnvelope;
 use App\Http\ErrorPage;
@@ -409,6 +410,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('contact', fn (Request $request): Limit => Limit::perHour(self::CONTACT_MESSAGES_PER_HOUR)
             ->by((string) $request->ip())
             ->response(ContactController::tooMany(...)));
+        // A business's contact form: five messages an hour from one address to one business, whose
+        // mailbox each of them reaches. Past it the page again with its refusal above the form.
+        RateLimiter::for('shop-message', fn (Request $request): Limit => Limit::perHour(self::CONTACT_MESSAGES_PER_HOUR)
+            ->by($request->ip().'|'.$request->getHost())
+            ->response(ShopMessageController::tooMany(...)));
         // The API's limits answer the envelope at 429 in the request's language, which
         // tooManyEnvelope reads before tenant resolution has run.
         RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute(self::API_REQUESTS_PER_MINUTE)->by((string) $request->ip())

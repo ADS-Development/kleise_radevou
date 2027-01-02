@@ -1364,6 +1364,8 @@ export type SettingsStrings = {
         language_help: string;
     };
     booking_page: {
+        look: string;
+        look_help: string;
         theme: string;
         theme_help: string;
         themes: {
@@ -1817,6 +1819,25 @@ export type TeamStrings = {
 };
 
 /**
+ * The Page look screen's section, lang/en/admin/page.php: the title, the layouts, the parts, each
+ * text's fields, the save, and the server's refusals and flash. Every key the file holds is typed
+ * here and nothing else, which the page's test holds to the file.
+ */
+export type PageStrings = {
+    page: { title: string; back: string; lead: string; view: string };
+    designs: { title: string; label: string; help: string; classic: string; classic_help: string; photo: string; photo_help: string; side: string; side_help: string; preview: string };
+    parts: { title: string; help: string; menu: string; offer: string; prices: string; team: string; about: string; photos: string; reviews: string; faq: string; hours: string; contact: string; form: string; form_help: string };
+    texts: { title: string; tagline: string; tagline_help: string };
+    offer: { title: string; name: string; text: string; until: string; until_help: string };
+    reviews: { title: string; help: string; text: string; name: string; add: string; remove: string; remove_of: string };
+    faq: { title: string; help: string; question: string; answer: string; add: string; remove: string; remove_of: string };
+    terms: { title: string; label: string; help: string };
+    save: { save: string; saving: string; wait: string; error: string };
+    validation: { design: string; parts: string; long: string; offer_title: string; offer_until: string; review: string; reviews: string; question: string; faq: string };
+    flashes: { saved: string };
+};
+
+/**
  * auth.user: a signed-in user's id, name and role, or for support acting in a session no id, the
  * operator named as "Support (name)" in the page's language and the role "support". The client
  * reads permissions, never the role. language is the language the page is answered in, en or el:
@@ -1864,6 +1885,7 @@ export type SignupStrings = {
         heading: string;
         slug: string;
         slug_example: string;
+        slug_final: string;
         name: string;
         category: string;
         category_placeholder: string;

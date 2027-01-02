@@ -177,4 +177,16 @@ return [
         'open' => 'Ανοίξτε το αίτημα στο διαχειριστικό σας για να διαβάσετε όλη τη συζήτηση και να απαντήσετε:',
         'reason' => 'Λάβατε αυτό το email επειδή γράψατε σε αυτό το αίτημα υποστήριξης της επιχείρησης :business στο :name.',
     ],
+
+    // A message a visitor sent through a business's contact form, to the business: who wrote and how
+    // to answer them, the message itself as its own paragraph, and how to reply, by an address or not.
+    'shop_message' => [
+        'subject' => 'Νέο μήνυμα από τη σελίδα σας',
+        'arrived' => 'Ένας επισκέπτης έστειλε μήνυμα από τη σελίδα της επιχείρησης :business.',
+        'from' => 'Όνομα: :visitor',
+        'contact' => 'Τηλέφωνο ή email: :contact',
+        'reply' => 'Για να απαντήσετε, απαντήστε σε αυτό το email.',
+        'answer' => 'Για να απαντήσετε, χρησιμοποιήστε τα στοιχεία που έγραψε ο επισκέπτης. Μην απαντήσετε σε αυτό το email.',
+        'reason' => 'Λάβατε αυτό το email επειδή η φόρμα επικοινωνίας είναι ανοιχτή στη σελίδα της επιχείρησης :business.',
+    ],
 ];

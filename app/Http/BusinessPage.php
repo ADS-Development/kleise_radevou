@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace App\Http;
 
 use App\Application\Clock;
+use App\Application\Dto\CatalogService;
 use App\Application\Map\Coordinates;
 use App\Infrastructure\Db\CatalogReader;
 use App\Infrastructure\Db\StaffRecords;
 use App\Infrastructure\Storage\TenantImages;
+use App\Notifications\TenantTime;
 use App\Site\SiteLanguage;
+use App\Site\SiteMoney;
 use App\Tenancy\MapState;
 use App\Tenancy\Profile;
 use App\Tenancy\Settings;
+use App\Tenancy\ShopPage;
 use App\Tenancy\Slug;
 use App\Tenancy\Tenant;
 use App\Tenancy\TenantUrls;
@@ -76,6 +80,13 @@ use RuntimeException;
  * gallery photo taking the cover's cell where no cover is set; the count of the whole gallery
  * rides beside it where the grid shows fewer photos than the gallery holds, for the link to the
  * full gallery further down.
+ *
+ * ShopPage is the owner's say over all of it: the layout, which the view reads, and the parts
+ * turned off, which are left out here, before anything is built, as if they were empty. The hours
+ * off take the open state and the structured data's hours with them, and the contact off takes the
+ * address, the map, the phone and the links out of both. The rest it brings is the line under the
+ * name, the offer until its last day on the tenant's clock, the price list, the reviews, the
+ * questions and the contact form; the menu links to the parts that came out holding something.
  */
 final readonly class BusinessPage
 {
@@ -138,6 +149,48 @@ final readonly class BusinessPage
     /** The map image's alternative text, the image being a link to directions. */
     public const string MAP = 'pages.business.map';
 
+    public const string MENU = 'pages.business.menu';
+
+    private const string MENU_PRICES = 'pages.business.menu_prices';
+
+    private const string MENU_TEAM = 'pages.business.menu_team';
+
+    private const string MENU_PRAISE = 'pages.business.menu_praise';
+
+    private const string MENU_FAQ = 'pages.business.menu_faq';
+
+    private const string MENU_CONTACT = 'pages.business.menu_contact';
+
+    public const string CALL = 'pages.business.call';
+
+    public const string PRICES = 'pages.business.prices';
+
+    /** The price list's heading over the services under no category, the booking step's own. */
+    private const string OTHER_SERVICES = 'booking.service.other';
+
+    private const string MINUTES = 'booking.duration.minutes';
+
+    private const string HOURS_ALONE = 'booking.duration.hours';
+
+    private const string HOURS_MINUTES = 'booking.duration.hours_minutes';
+
+    public const string OFFER_UNTIL = 'pages.business.offer_until';
+
+    public const string PRAISE = 'pages.business.praise';
+
+    public const string FAQ = 'pages.business.faq';
+
+    public const string TERMS = 'pages.business.terms';
+
+    /** The contact form's words: its heading, its three fields, the trap's and the button. */
+    public const string FORM = 'pages.business.form.';
+
+    /** The head's description where the owner wrote neither a line under the name nor About. */
+    private const string DESCRIPTION = 'pages.business.description';
+
+    /** The most characters of the head's description, past which a search result cuts it. */
+    private const int DESCRIPTION_MAX = 160;
+
     /** A maps search by the address text, where no map is ready. */
     private const string MAPS_SEARCH = 'https://www.google.com/maps/search/?api=1&query=';
 
@@ -172,20 +225,21 @@ final readonly class BusinessPage
 
     /**
      * What the view renders around the flow, and the structured data as the script element's text,
-     * the words this class spells in the language given, the request's.
+     * the words this class spells in the language given, the request's. $channel is the link tag
+     * the page was opened with, which the price list's links carry on.
      *
-     * @return array{meta: list<array{text: string, href: string|null, open: bool|null}>, grid: list<array{photo: string, place: int|null}>, more: int|null, gallery: list<string>, about: string|null, address: list<string>, map: string|null, directions: string|null, phone: string|null, tel: string|null, email: string|null, hours: list<array{day: string, times: string, open: bool, today: bool}>, team: list<array{name: string, title: string|null, photo: string|null, initials: string}>, links: list<array{label: string, href: string}>, site: string, jsonLd: string}
+     * @return array{design: string, stack: list<string>, menu: list<array{label: string, href: string}>, tagline: string|null, description: string, image: string|null, offer: array{title: string, text: string|null, until: string|null}|null, prices: list<array{category: string|null, services: list<array{name: string, duration: string, price: string, href: string}>}>, reviews: list<array{text: string, name: string}>, faq: list<array{question: string, answer: string}>, form: bool, terms: bool, meta: list<array{text: string, href: string|null, open: bool|null}>, grid: list<array{photo: string, place: int|null}>, more: int|null, gallery: list<string>, about: string|null, address: list<string>, map: string|null, directions: string|null, phone: string|null, tel: string|null, email: string|null, hours: list<array{day: string, times: string, open: bool, today: bool}>, team: list<array{name: string, title: string|null, photo: string|null, initials: string}>, links: list<array{label: string, href: string}>, site: string, jsonLd: string}
      */
-    public function for(Tenant $tenant, Settings $settings, SiteLanguage $language): array
+    public function for(Tenant $tenant, Settings $settings, SiteLanguage $language, ShopPage $page, ?string $channel = null): array
     {
-        $profile = $settings->profile;
+        $profile = $page->shows('contact') ? $settings->profile : new Profile(about: $settings->profile->about);
         $members = $this->staff->all($tenant);
         $now = $this->clock->now()->setTimezone($tenant->zone());
-        $week = $this->opening->of($members, $now->format('Y-m-d'));
+        $week = $page->shows('hours') ? $this->opening->of($members, $now->format('Y-m-d')) : [];
         $address = $profile->addressLines();
         $slug = Slug::of($tenant->slug);
         $cover = $settings->coverPath === null ? null : $this->urls->image($slug, TenantImages::fileOf($settings->coverPath));
-        $gallery = array_map(fn (string $path): string => $this->urls->image($slug, TenantImages::fileOf($path)), $settings->galleryPaths);
+        $gallery = $page->shows('photos') ? array_map(fn (string $path): string => $this->urls->image($slug, TenantImages::fileOf($path)), $settings->galleryPaths) : [];
         $mapPath = $settings->mapPath;
         $point = $address === [] || $mapPath === null ? null : self::readyPoint($settings);
         $map = $point === null ? null : $this->urls->image($slug, TenantImages::fileOf($mapPath));
@@ -196,13 +250,25 @@ final readonly class BusinessPage
         };
         $grid = self::grid($cover, $gallery);
         $shown = count(array_filter($grid, fn (array $cell): bool => $cell['place'] !== null));
+        $services = $this->catalog->activeServices($tenant);
 
-        return [
+        $parts = [
+            'design' => $page->design->value,
+            'stack' => $page->design->stack(),
+            'tagline' => $page->tagline,
+            'description' => $this->description($tenant, $page, $settings->profile, $language),
+            'image' => $cover ?? $gallery[0] ?? null,
+            'offer' => $page->offers($now->format('Y-m-d')) ? $this->offer($page, $language) : null,
+            'prices' => $page->shows('prices') ? $this->prices($services, $channel, $language) : [],
+            'reviews' => $page->shows('reviews') ? $page->reviews : [],
+            'faq' => $page->shows('faq') ? $page->faq : [],
+            'form' => $page->shows('form'),
+            'terms' => $page->terms !== null,
             'meta' => $this->meta($this->openState($week, $now, $settings, $language), $profile, $directions, $language),
             'grid' => $grid,
             'more' => count($gallery) > $shown ? count($gallery) : null,
             'gallery' => $gallery,
-            'about' => $profile->about,
+            'about' => $page->shows('about') ? $profile->about : null,
             'address' => $profile->displayLines($this->countries->in($language)),
             'map' => $map,
             'directions' => $directions,
@@ -210,11 +276,119 @@ final readonly class BusinessPage
             'tel' => $profile->phone === null ? null : 'tel:'.preg_replace('/[^0-9+]/', '', $profile->phone),
             'email' => $profile->publicEmail,
             'hours' => $this->hoursTable($week, $settings, (int) $now->format('N'), $language),
-            'team' => $this->team($members, $slug),
+            'team' => $page->shows('team') ? $this->team($members, $slug) : [],
             'links' => $this->links($profile, $language),
             'site' => $this->siteName,
-            'jsonLd' => $this->jsonLd($tenant, $profile, $week, $cover, $point),
+            'jsonLd' => $this->jsonLd($tenant, $profile, $week, $cover, $point, $services),
         ];
+
+        return ['menu' => $page->shows('menu') ? $this->menu($parts, $language) : [], ...$parts];
+    }
+
+    /**
+     * The menu: one link per part that came out holding something, in one order whatever the
+     * layout, to the part's own id on the page.
+     *
+     * @param  array<string, mixed>  $parts
+     * @return list<array{label: string, href: string}>
+     */
+    private function menu(array $parts, SiteLanguage $language): array
+    {
+        $visit = array_filter([$parts['hours'], $parts['address'], $parts['phone'], $parts['email'], $parts['links']]) !== [];
+        $links = [
+            [self::MENU_PRICES, '#prices', $parts['prices'] !== []],
+            [self::MENU_TEAM, '#team', $parts['team'] !== []],
+            [self::PHOTOS, '#photos', $parts['gallery'] !== []],
+            [self::MENU_PRAISE, '#reviews', $parts['reviews'] !== []],
+            [self::MENU_FAQ, '#faq', $parts['faq'] !== []],
+            [self::MENU_CONTACT, $visit ? '#visit' : '#message', $visit || $parts['form'] === true],
+        ];
+
+        return array_values(array_map(
+            fn (array $link): array => ['label' => $this->line($link[0], $language), 'href' => $link[1]],
+            array_filter($links, fn (array $link): bool => $link[2]),
+        ));
+    }
+
+    /**
+     * The head's description, which a search result and a shared link's preview print: the line
+     * under the name, else About's first words on one line, else a sentence naming the business.
+     */
+    private function description(Tenant $tenant, ShopPage $page, Profile $profile, SiteLanguage $language): string
+    {
+        $about = trim(preg_replace('/\s+/u', ' ', $profile->about ?? '') ?? '');
+
+        return match (true) {
+            $page->tagline !== null => $page->tagline,
+            $about === '' => $this->line(self::DESCRIPTION, $language, ['business' => $tenant->name]),
+            mb_strlen($about) <= self::DESCRIPTION_MAX => $about,
+            default => rtrim(mb_substr($about, 0, self::DESCRIPTION_MAX - 3)).'...',
+        };
+    }
+
+    /**
+     * @return array{title: string, text: string|null, until: string|null}
+     */
+    private function offer(ShopPage $page, SiteLanguage $language): array
+    {
+        $zone = new DateTimeZone('UTC');
+        $last = $page->offerUntil === null ? false : DateTimeImmutable::createFromFormat('!Y-m-d', $page->offerUntil, $zone);
+
+        return [
+            'title' => (string) $page->offerTitle,
+            'text' => $page->offerText,
+            'until' => $last === false ? null : $this->line(self::OFFER_UNTIL, $language, ['day' => TenantTime::spelledIn($last, $zone, $language)['date']]),
+        ];
+    }
+
+    /**
+     * The services offered online by their categories, in the order the booking step lists them:
+     * each category where its first service stands, and the services under none last, headed only
+     * where a category stands before them. Each service links to the flow with itself chosen, on
+     * the address the page was opened at, so the link holds under a prefix and on any host.
+     *
+     * @param  list<CatalogService>  $services
+     * @return list<array{category: string|null, services: list<array{name: string, duration: string, price: string, href: string}>}>
+     */
+    private function prices(array $services, ?string $channel, SiteLanguage $language): array
+    {
+        $groups = [];
+
+        foreach ($services as $service) {
+            $groups[$service->category ?? ''][] = [
+                'name' => $service->name,
+                'duration' => $this->duration($service->durationMin, $language),
+                'price' => SiteMoney::format($service->price, $language),
+                'href' => '?'.http_build_query([LinkKind::Service->value => $service->id, ...($channel === null ? [] : ['ch' => $channel])]).'#book',
+            ];
+        }
+
+        $uncategorised = $groups[''] ?? [];
+        unset($groups['']);
+        $list = [];
+
+        foreach ($groups as $category => $rows) {
+            $list[] = ['category' => (string) $category, 'services' => $rows];
+        }
+
+        if ($uncategorised !== []) {
+            $list[] = ['category' => $list === [] ? null : $this->line(self::OTHER_SERVICES, $language), 'services' => $uncategorised];
+        }
+
+        return $list;
+    }
+
+    /** A service's length in hours and minutes, by the booking flow's own lines. */
+    private function duration(int $minutes, SiteLanguage $language): string
+    {
+        $hours = intdiv($minutes, 60);
+        $rest = $minutes % 60;
+
+        return match (true) {
+            $hours === 0 => $this->translator->choice(self::MINUTES, $minutes, [], $language->value),
+            $rest === 0 => $this->translator->choice(self::HOURS_ALONE, $hours, [], $language->value),
+            default => $this->translator->choice(self::HOURS_MINUTES, $hours, ['minutes' => (string) $rest], $language->value),
+        };
     }
 
     /**
@@ -439,8 +613,9 @@ final readonly class BusinessPage
      * angle bracket, ampersand and quote is written as a JSON escape.
      *
      * @param  array<int, list<array{0: string, 1: string}>>  $week
+     * @param  list<CatalogService>  $services
      */
-    private function jsonLd(Tenant $tenant, Profile $profile, array $week, ?string $cover, ?Coordinates $point): string
+    private function jsonLd(Tenant $tenant, Profile $profile, array $week, ?string $cover, ?Coordinates $point, array $services): string
     {
         $slug = Slug::of($tenant->slug);
         $data = ['@context' => 'https://schema.org', '@type' => 'LocalBusiness', 'name' => $tenant->name, 'url' => $this->urls->hostedPage($slug)];
@@ -488,7 +663,7 @@ final readonly class BusinessPage
 
         $offers = [];
 
-        foreach ($this->catalog->activeServices($tenant) as $service) {
+        foreach ($services as $service) {
             $offers[] = [
                 '@type' => 'Offer',
                 'name' => $service->name,

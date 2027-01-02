@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Application\Clock;
 use App\Http\BookingPage;
+use App\Http\CustomerNotice;
 use App\Http\MyBookingsCookie;
 use App\Infrastructure\Db\BookingReader;
 use App\Infrastructure\Db\CustomerAccess;
@@ -39,22 +40,25 @@ use Illuminate\Http\Response;
  * link POST mints nothing, so none can be open. The answer is not no-store, since the sample is
  * nobody's and the page carries no person.
  *
+ * The contact form's post comes back here with one flashed sentence, its thank-you or the
+ * limit's refusal, which the page shows above the form.
+ *
  * Public by design: no key and no token on the read surface.
  */
 final class HostedPageController extends Controller
 {
-    public function __invoke(Request $request, CurrentTenant $current, BookingPage $page, CustomerAccess $access, BookingReader $bookings, Clock $clock, Demo $demo): Response
+    public function __invoke(Request $request, CurrentTenant $current, BookingPage $page, CustomerAccess $access, BookingReader $bookings, Clock $clock, Demo $demo, CustomerNotice $notice): Response
     {
         $tenant = $current->get();
 
         if ($demo->is($tenant)) {
-            return new Response($page->business($tenant, $request->query(), $demo->sample())->render(), Response::HTTP_OK);
+            return new Response($page->business($tenant, $request->query(), $demo->sample(), $notice->read())->render(), Response::HTTP_OK);
         }
 
         $secret = MyBookingsCookie::read($request);
         $email = $secret === null ? null : $access->sessionAddress($tenant, $secret, $clock->now());
         $customer = $email === null ? null : $bookings->latestCustomerOf($tenant, $email);
-        $view = $page->business($tenant, $request->query(), $customer)->render();
+        $view = $page->business($tenant, $request->query(), $customer, $notice->read())->render();
 
         // A page carrying a customer's name, address and phone is kept out of every cache.
         return new Response($view, Response::HTTP_OK, $customer === null ? [] : ['Cache-Control' => 'no-store']);

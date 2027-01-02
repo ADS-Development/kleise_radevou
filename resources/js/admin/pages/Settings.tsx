@@ -1,7 +1,7 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { type ReactNode, useState } from 'react';
 import { BookingsProvider, bookingsWordsOf } from '@/bookings/words';
-import { Button } from '@/components/ui/button';
+import { Button, buttonLook } from '@/components/ui/button';
 import { CHECK_BOX } from '@/components/ui/check-field';
 import { Field, type FieldControl, HelpLine } from '@/components/ui/field';
 import { TextInput, Textarea } from '@/components/ui/input';
@@ -405,6 +405,12 @@ function Editor({ seed, initial, settings, urls, links, limits, countries, langu
             </Section>
 
             <Section id="booking-page" title={words.text('sections.booking_page')}>
+                <div className="admin-settings-look flex flex-col items-start gap-1.5 @xl:col-span-2">
+                    <Link href="/admin/settings/page" className={buttonLook()} aria-describedby="settings-look-help">
+                        {words.text('booking_page.look')}
+                    </Link>
+                    <HelpLine id="settings-look-help">{words.text('booking_page.look_help')}</HelpLine>
+                </div>
                 <ThemePicker value={form.theme} onChange={set('theme')} />
                 <Field id="settings-logo" label={words.text('booking_page.logo')} help={words.choice(LOGO_HELP, limits.logo.megabytes, { n: limits.logo.spelled })} className="@xl:col-span-2">
                     {logo}

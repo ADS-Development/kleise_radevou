@@ -69,6 +69,8 @@ use App\Http\Requests\SettingsRequest;
 use App\Http\Requests\SetupProfileRequest;
 use App\Http\Requests\ShiftDayRequest;
 use App\Http\Requests\ShiftPatternRequest;
+use App\Http\Requests\ShopMessageRequest;
+use App\Http\Requests\ShopPageRequest;
 use App\Http\Requests\SignupRequest;
 use App\Http\Requests\StaffColourRequest;
 use App\Http\Requests\StaffPhotoRequest;
@@ -169,6 +171,12 @@ it('names the public surface, the routes behind the manage token and the pages b
         'hosted' => [PublicRoute::NAME],
         'en.hosted' => [PublicRoute::NAME],
         'el.hosted' => [PublicRoute::NAME],
+        'terms' => [PublicRoute::NAME],
+        'message' => [PublicRoute::NAME],
+        'en.terms' => [PublicRoute::NAME],
+        'en.message' => [PublicRoute::NAME],
+        'el.terms' => [PublicRoute::NAME],
+        'el.message' => [PublicRoute::NAME],
         'embed' => [PublicRoute::NAME],
         'logo' => [PublicRoute::NAME],
         'images' => [PublicRoute::NAME],
@@ -293,6 +301,8 @@ it('names the public surface, the routes behind the manage token and the pages b
         'admin.team.destroy' => ['permission:manageBilling'],
         'admin.team.link' => ['permission:manageBilling'],
         'admin.settings' => ['permission:manageSettings'],
+        'admin.settings.page' => ['permission:manageSettings'],
+        'admin.settings.page.update' => ['permission:manageSettings'],
         'admin.settings.export' => ['permission:manageBilling'],
         'admin.settings.close' => ['permission:manageBilling'],
         'admin.settings.update' => ['permission:manageSettings'],
@@ -437,7 +447,7 @@ it('gates every configuration write of the catalog by the subscription, each und
         'admin.staff.store' => ['POST'], 'admin.staff.update' => ['PUT'], 'admin.staff.destroy' => ['DELETE'], 'admin.staff.photo.store' => ['POST'], 'admin.staff.photo.destroy' => ['DELETE'], 'admin.staff.colour' => ['PUT'],
         'admin.staff.blackouts.store' => ['POST'], 'admin.staff.blackouts.destroy' => ['DELETE'], 'admin.blackouts.store' => ['POST'], 'admin.blackouts.destroy' => ['DELETE'],
         'admin.shifts.pattern' => ['PUT'], 'admin.shifts.days.update' => ['PUT'], 'admin.shifts.days.destroy' => ['DELETE'],
-        'admin.settings.update' => ['PUT'], 'admin.settings.colour-by' => ['PUT'], 'admin.opening-hours.update' => ['PUT'], 'admin.settings.logo.store' => ['POST'], 'admin.settings.logo.destroy' => ['DELETE'],
+        'admin.settings.page.update' => ['PUT'], 'admin.settings.update' => ['PUT'], 'admin.settings.colour-by' => ['PUT'], 'admin.opening-hours.update' => ['PUT'], 'admin.settings.logo.store' => ['POST'], 'admin.settings.logo.destroy' => ['DELETE'],
         'admin.settings.cover.store' => ['POST'], 'admin.settings.cover.destroy' => ['DELETE'], 'admin.settings.gallery.store' => ['POST'], 'admin.settings.gallery.destroy' => ['DELETE'],
         'admin.settings.payments.store' => ['POST'], 'admin.settings.payments.platform' => ['POST'], 'admin.settings.payments.platform.resume' => ['POST'], 'admin.settings.payments.test' => ['POST'], 'admin.settings.payments.rotate' => ['POST'],
         'admin.settings.payments.disable' => ['POST'], 'admin.settings.payments.enable' => ['POST'], 'admin.settings.payments.destroy' => ['DELETE'],
@@ -625,6 +635,9 @@ it('spells the admin surface under the prefix, verb by path: the door, the forgo
         'DELETE /admin/team/{id}' => adminAccess('permission:manageBilling'),
         'POST /admin/team/{id}/link' => adminAccess('permission:manageBilling'),
         'GET /admin/settings' => adminAccess('permission:manageSettings'),
+        // The business page's layout, parts and texts, a screen of its own.
+        'GET /admin/settings/page' => adminAccess('permission:manageSettings'),
+        'PUT /admin/settings/page' => $configures,
         // The Danger zone's export of everything the tenant holds: a data right and no
         // configuration, so never behind the gate.
         'GET /admin/settings/export' => adminAccess('permission:manageBilling'),
@@ -719,13 +732,19 @@ function tenantRouteLimits(): array
     return $limits;
 }
 
-it('counts every API route under a limit and counts one page alone, the My bookings link POST, under a limit of its own', function () {
+it('counts every API route under a limit and counts two posts of the pages alone, the My bookings link and the business page\'s message, each under a limit of its own', function () {
     expect(tenantRouteLimits())->toBe([
         'probe' => [],
-        // A page's twins under /en and /el carry its bare route's limit, the link POST's alone.
+        // A page's twins under /en and /el carry its bare route's limit, the link POST's and the message's alone.
         'hosted' => [],
         'en.hosted' => [],
         'el.hosted' => [],
+        'terms' => [],
+        'message' => ['throttle:shop-message'],
+        'en.terms' => [],
+        'en.message' => ['throttle:shop-message'],
+        'el.terms' => [],
+        'el.message' => ['throttle:shop-message'],
         'embed' => [],
         'logo' => [],
         'images' => [],
@@ -850,6 +869,8 @@ it('counts every API route under a limit and counts one page alone, the My booki
         'admin.team.destroy' => [],
         'admin.team.link' => [],
         'admin.settings' => [],
+        'admin.settings.page' => [],
+        'admin.settings.page.update' => [],
         'admin.settings.export' => [],
         'admin.settings.close' => ['throttle:billing'],
         'admin.settings.update' => [],
@@ -987,6 +1008,7 @@ it('takes every admin write\'s form request from the house\'s admin write reques
             'admin.customers.block' => [CustomerBlockRequest::class],
             'admin.team.store' => [TeamInviteRequest::class],
             'admin.team.update' => [TeamRoleRequest::class],
+            'admin.settings.page.update' => [ShopPageRequest::class],
             'admin.settings.close' => [CloseAccountRequest::class],
             'admin.settings.update' => [SettingsRequest::class],
             'admin.settings.colour-by' => [ColourByRequest::class],
@@ -1024,6 +1046,7 @@ const SURFACE_PLAIN_REQUESTS = [
     MyBookingsLinkRequest::class,
     NewHoldRequest::class,
     RescheduleRequest::class,
+    ShopMessageRequest::class,
     // The admin's reads, which read their query tolerantly and refuse nothing.
     BookingListRequest::class,
     CalendarRequest::class,
@@ -1141,7 +1164,7 @@ it('submits a decision, the payment link\'s act and the three My bookings POSTs 
 });
 
 it('submits every POST twin under /en and /el through the same cross-site guard as its bare route, each in the web group and on no exempt path', function () {
-    $posts = ['my-bookings.link' => '/my-bookings/link', 'my-bookings.sign-out' => '/my-bookings/sign-out', 'my-bookings.open.act' => '/my-bookings/'.str_repeat('ab', 32), 'pay.link.act' => '/pay/7b7f0e5a-0000-4000-8000-000000000001/link', 'decision.decide' => '/decide/7b7f0e5a-0000-4000-8000-000000000001/approve'];
+    $posts = ['message' => '/message', 'my-bookings.link' => '/my-bookings/link', 'my-bookings.sign-out' => '/my-bookings/sign-out', 'my-bookings.open.act' => '/my-bookings/'.str_repeat('ab', 32), 'pay.link.act' => '/pay/7b7f0e5a-0000-4000-8000-000000000001/link', 'decision.decide' => '/decide/7b7f0e5a-0000-4000-8000-000000000001/approve'];
 
     foreach ($posts as $page => $path) {
         foreach (SiteLanguage::cases() as $language) {

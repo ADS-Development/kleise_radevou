@@ -44,6 +44,39 @@ return [
         'reviews' => 'Read our reviews',
         'photo' => 'Photo :n of :count',
         'map' => 'Map of our location, opening directions',
+        // What the owner may add to the page: the menu's name and its short links, the call button, the price list, an offer's last day, :day spelled in full, the
+        // customers' words, the questions, the terms with their page's title, the description a
+        // search engine shows where the owner wrote none, and the contact form with its refusals.
+        'menu' => 'Sections of this page',
+        'menu_prices' => 'Services',
+        'menu_team' => 'Team',
+        'menu_praise' => 'Reviews',
+        'menu_faq' => 'Questions',
+        'menu_contact' => 'Contact',
+        'call' => 'Call us',
+        'prices' => 'Services and prices',
+        'offer_until' => 'Valid until :day.',
+        'praise' => 'What our customers say',
+        'faq' => 'Questions and answers',
+        'terms' => 'Terms of use',
+        'terms_title' => 'Terms of use - :business',
+        'description' => 'Book an appointment online: :business.',
+        'form' => [
+            'title' => 'Send us a message',
+            'name' => 'Your name',
+            'contact' => 'Phone or email',
+            'message' => 'Your message',
+            'trap' => 'Leave this field empty',
+            'send' => 'Send',
+            'sent' => 'Your message has been sent. We will reply to the phone or email you gave.',
+            'too_many' => 'Your message was not sent, because too many came from your connection. Try again in an hour, or call us.',
+            'errors' => [
+                'name' => 'Enter your name.',
+                'contact' => 'Enter a phone number or email so we can reply.',
+                'message' => 'Write your message.',
+                'long' => 'Use up to :max characters.',
+            ],
+        ],
     ],
 
     // The mount element's only child on the hosted page, for a browser that runs no script.

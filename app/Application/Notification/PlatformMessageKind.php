@@ -17,7 +17,8 @@ namespace App\Application\Notification;
  * beside them, the two a suspension sends the owners, the set-password link the console sends a
  * user, the contact form's message to the support mailbox, the welcome email the building click
  * sends the owner, the reopen the console tells the owners of, and the two a help ticket sends: a
- * business's message to the support mailbox and an operator's reply to the business's writers.
+ * business's message to the support mailbox and an operator's reply to the business's writers, and
+ * the message a visitor sends a business through its page's contact form.
  */
 enum PlatformMessageKind: string
 {
@@ -68,4 +69,10 @@ enum PlatformMessageKind: string
 
     /** An operator's reply on a help ticket, to each of the business's users who wrote in it. */
     case HelpReply = 'help_reply';
+
+    /**
+     * A message a visitor sent through a business's contact form, to the business, with the
+     * visitor's address as its reply-to where they gave one.
+     */
+    case ShopMessage = 'shop_message';
 }

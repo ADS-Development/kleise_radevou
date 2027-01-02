@@ -88,6 +88,7 @@ const inertia = vi.hoisted(() => ({
 
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
+    Link: ({ href, children }: { href: string; children: unknown }) => <a href={href}>{children as string}</a>,
     usePage: () => ({ props: inertia.props }),
     router: {
         get: inertia.get,

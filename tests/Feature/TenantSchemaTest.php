@@ -11,6 +11,7 @@ use App\Domain\Enum\HoldClass;
 use App\Domain\Enum\PaymentMode;
 use App\Infrastructure\Db\TextArray;
 use App\Tenancy\MapState;
+use App\Tenancy\PageDesign;
 use App\Tenancy\StaffColour;
 use App\Tenancy\TenantMigrator;
 use App\Tenancy\Theme;
@@ -1640,4 +1641,21 @@ it('drops both tables on the way down', function () {
     TenantMigration::takeBack('tenant_acme', TenantMigration::CUSTOMER_PROFILES);
 
     expect(schemaTables('tenant_acme'))->not->toContain('customer_profiles')->not->toContain('customer_notes');
+});
+
+it('lands 000050 on a schema built before it through tenant:migrate, every shop on the classic layout with nothing chosen, and holds both columns to their checks', function () {
+    TenantMigration::takeBack('tenant_acme', TenantMigration::PAGE_DESIGN);
+
+    expect(schemaColumn('tenant_acme', 'settings', 'page_design'))->toBeNull()
+        ->and(schemaColumn('tenant_acme', 'settings', 'page'))->toBeNull();
+
+    $code = Artisan::call('tenant:migrate', ['--slug' => 'acme']);
+    $refused = fn (string $column, string $value): Closure => fn () => DB::transaction(fn (): int => DB::table('tenant_acme.settings')->update([$column => $value]));
+
+    expect($code)->toBe(0)
+        ->and(trim(Artisan::output()))->toBe('tenant_acme: ran '.TenantMigration::PAGE_DESIGN)
+        ->and(DB::table('tenant_acme.settings')->first(['page_design', 'page']))->toEqual((object) ['page_design' => 'classic', 'page' => '{}'])
+        ->and(checkedValues('settings', 'settings_page_design_check'))->toEqualCanonicalizing(PageDesign::words())
+        ->and($refused('page_design', 'neon'))->toThrow(QueryException::class, '23514')
+        ->and($refused('page', '[]'))->toThrow(QueryException::class, '23514');
 });

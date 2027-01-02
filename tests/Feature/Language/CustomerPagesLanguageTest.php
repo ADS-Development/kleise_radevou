@@ -7,6 +7,7 @@ use App\Http\BusinessPage;
 use App\Http\Controllers\MyBookingsController;
 use App\Http\CustomerNotice;
 use App\Http\PayHopAnswer;
+use App\Http\Requests\ShopMessageRequest;
 use App\Infrastructure\BookingTransitionFactory;
 use App\Infrastructure\Db\CustomerAccess;
 use App\Infrastructure\Db\TextArray;
@@ -335,8 +336,8 @@ const CPL_ABOUT = 'Luna Hair Studio, since 1998.';
 
 /**
  * luna's profile with every field the business page renders: the address, the contact pills, an
- * about text, a cover and five gallery photos, so the grid shows fewer than the gallery holds, and
- * a ready map.
+ * about text, a cover and five gallery photos, so the grid shows fewer than the gallery holds, a
+ * ready map, and every part of the page on with something in it.
  */
 function cplFullProfile(): void
 {
@@ -358,6 +359,11 @@ function cplFullProfile(): void
         'lng' => 23.7323814,
         'map_path' => 'tenants/luna/map-0123456789abcdef.png',
         'map_state' => 'ready',
+        'page' => json_encode([
+            'parts' => ['menu' => true, 'prices' => true, 'form' => true],
+            'offer_title' => '-20%', 'offer_until' => '2026-11-30',
+            'reviews' => [['text' => '5/5', 'name' => 'Ada']], 'faq' => [['question' => 'Wi-Fi?', 'answer' => 'Wi-Fi.']], 'terms' => '24h.',
+        ]),
     ]);
 }
 
@@ -419,8 +425,30 @@ it('walks the business page in Greek by the keys of pages.php: every business ke
         $shown = [...$shown, ...$walk['greek']];
     }
 
+    // The photo layout's own button, the terms' page, and the form's refusal and its two flashes.
+    $greek = fn (string $path): string => tenantUrl('luna', ($greekDefault ? '' : '/el').$path);
+    $form = ['name' => 'Ada', 'contact' => '-', 'message' => 'x'];
+    $others = [
+        fn (): TestResponse => $this->get($address.'?design=photo'),
+        fn (): TestResponse => $this->get($greek('/terms')),
+        fn (): TestResponse => $this->followingRedirects()->post($greek('/message')),
+        fn (): TestResponse => $this->followingRedirects()->post($greek('/message'), [...$form, 'name' => str_repeat('x', 201)]),
+        fn (): TestResponse => $this->followingRedirects()->post($greek('/message'), [...$form, ShopMessageRequest::TRAP => 'x']),
+        ...array_fill(0, 3, fn (): TestResponse => $this->followingRedirects()->post($greek('/message'), [...$form, ShopMessageRequest::TRAP => 'x'])),
+    ];
+
+    foreach ($others as $place => $open) {
+        $walk = cplWalk($open()->assertOk());
+
+        expect($walk['lang'])->toBe('el', (string) $place)
+            ->and($walk['english'])->toBe([], (string) $place)
+            ->and($walk['unfilled'])->toBe([], (string) $place);
+        $shown = [...$shown, ...$walk['greek']];
+    }
+
     $business = array_map(fn (string $key): string => 'business.'.$key, array_keys(Arr::dot((array) __('pages.business', [], 'en'))));
-    $shared = ['business.instagram', 'business.facebook'];
+    // Two brand names spelled alike in both, and the head's sentence, which ShopPageTest reads.
+    $shared = ['business.instagram', 'business.facebook', 'business.description'];
 
     expect(array_values(array_diff([...$business, 'noscript'], $shared, $shown)))->toBe([])
         ->and(array_values(array_diff($shown, [...$business, 'noscript'])))->toBe([])

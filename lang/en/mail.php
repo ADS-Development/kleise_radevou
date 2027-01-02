@@ -170,4 +170,16 @@ return [
         'open' => 'Open the ticket in your admin to read the whole thread and answer:',
         'reason' => 'You received this email because you wrote in this help ticket of :business at :name.',
     ],
+
+    // A message a visitor sent through a business's contact form, to the business: who wrote and how
+    // to answer them, the message itself as its own paragraph, and how to reply, by an address or not.
+    'shop_message' => [
+        'subject' => 'A new message from your page',
+        'arrived' => 'A visitor sent a message from the page of :business.',
+        'from' => 'Name: :visitor',
+        'contact' => 'Phone or email: :contact',
+        'reply' => 'To answer, reply to this email.',
+        'answer' => 'To answer, use the details the visitor gave. Do not reply to this email.',
+        'reason' => 'You received this email because the contact form is on for the page of :business.',
+    ],
 ];

@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Route;
  * a twin is the page it twins.
  *
  * addresses() computes, for a request, where the language switch leads, the hreflang pair and the
- * canonical, on the site's precedent (ChromeComposer); nothing renders them yet.
+ * canonical, on the site's precedent (ChromeComposer); the business page and the terms print the pair and the canonical.
  */
 final class TenantPages
 {

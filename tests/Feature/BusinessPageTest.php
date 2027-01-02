@@ -423,7 +423,8 @@ it('carries Book now in the sticky header and the phone bar, both to the flow un
 
     $style = implode('', textsAt($xpath, '//style'));
 
-    expect(substr_count($style, '@media'))->toBe(1)
+    // The phone's layout, and the menu's line of its own under the header where the window is narrow.
+    expect(substr_count($style, '@media'))->toBe(2)
         ->and($style)->toContain('@media (max-width: 640px)')
         ->and($style)->toContain('position: sticky')
         ->and($style)->toContain('position: fixed')

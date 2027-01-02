@@ -1,0 +1,247 @@
+<?php
+
+use App\Application\Clock;
+use App\Application\Notification\PlatformMessenger;
+use App\Http\Controllers\ShopMessageController;
+use App\Http\Requests\ShopMessageRequest;
+use App\Infrastructure\Db\ShopPageRecords;
+use App\Models\User;
+use App\Tenancy\PageDesign;
+use App\Tenancy\ShopPage;
+use App\Tenancy\Tenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia as Assert;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\FixedClock;
+use Tests\Support\RecordingPlatformMessages;
+use Tests\TestCase;
+
+pest()->use(RefreshDatabase::class);
+
+/*
+ * The owner's say over the business page: its layout, the parts turned on and off, and the texts
+ * only it carries, saved on /admin/settings/page and read on GET /; the terms on GET /terms; the
+ * contact form on POST /message, mailed to the business; and the head a shared link's preview is
+ * drawn from. A tenant that saved nothing has today's page.
+ */
+
+beforeEach(function () {
+    $this->withoutVite();
+    seedDemo();
+    $this->seam = new RecordingPlatformMessages;
+    app()->instance(PlatformMessenger::class, $this->seam);
+});
+
+/** @param  array<string, mixed>  $stored */
+function shopPageIs(PageDesign $design, array $stored = []): void
+{
+    settingsOf('luna')->update(['page_design' => $design->value, 'page' => json_encode($stored)]);
+}
+
+/**
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function shopPageBody(array $overrides = []): array
+{
+    return [
+        'design' => 'photo', 'parts' => [...ShopPage::startingParts(PageDesign::Photo), 'team' => false], 'tagline' => 'Cuts and colour',
+        'offer_title' => null, 'offer_text' => null, 'offer_until' => null, 'reviews' => [], 'faq' => [], 'terms' => null, ...$overrides,
+    ];
+}
+
+/**
+ * @param  array<string, mixed>  $body
+ * @return TestResponse<Response>
+ */
+function shopPageSave(TestCase $test, array $body, string $email = 'owner@luna.example'): TestResponse
+{
+    return $test->actingAs(User::query()->where('email', $email)->sole())->from(tenantUrl('luna', '/admin/settings/page'))
+        ->json('PUT', tenantUrl('luna', '/admin/settings/page'), $body, ['X-Inertia' => 'true']);
+}
+
+function shopXPath(TestCase $test, string $path = '/'): DOMXPath
+{
+    return new DOMXPath(documentOf($test->get(tenantUrl('luna', $path))->assertOk()));
+}
+
+/** @return list<string> */
+function shopAttributes(DOMXPath $xpath, string $query): array
+{
+    $values = [];
+
+    foreach ($xpath->query($query) ?: [] as $node) {
+        $values[] = (string) $node->nodeValue;
+    }
+
+    return $values;
+}
+
+it('shows a tenant that saved nothing today\'s page: the title block first, no menu, no price list, no form, and no terms', function () {
+    $xpath = shopXPath($this);
+
+    expect(shopAttributes($xpath, '//main/*[1]/@class'))->toBe(['hosted-intro'])
+        ->and($xpath->query('//*[contains(@class, "hosted-menu") or contains(@class, "hosted-hero") or contains(@class, "hosted-card") or @id="prices" or @id="message" or @id="faq" or @id="reviews"]'))->toHaveCount(0)
+        ->and($xpath->query('//footer//a[contains(@href, "/terms")]'))->toHaveCount(0);
+
+    $this->get(tenantUrl('luna', '/terms'))->assertNotFound();
+});
+
+it('draws each layout with one h1, one booking flow and the same services, and lists the prices by a link that chooses the service and keeps the channel', function (PageDesign $design) {
+    shopPageIs($design, ['parts' => ['prices' => true, 'menu' => true]]);
+    $xpath = shopXPath($this, '/en?ch=instagram');
+    $id = DB::table('tenant_luna.services')->where('online', true)->orderBy('sort')->orderBy('id')->pluck('id')->map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0)->first();
+
+    expect($xpath->query('//h1'))->toHaveCount(1)
+        ->and($xpath->query('//div[@class="kr-booking"]'))->toHaveCount(1)
+        ->and(shopAttributes($xpath, '//section[@id="prices"]//a/@href'))->toContain('?service='.$id.'&ch=instagram#book')
+        ->and(shopAttributes($xpath, '//nav[@class="hosted-menu"]/a/@href'))->toContain('#prices');
+
+    foreach (shopAttributes($xpath, '//nav[@class="hosted-menu"]/a/@href') as $href) {
+        expect($xpath->query('//*[@id="'.substr($href, 1).'"]'))->toHaveCount(1);
+    }
+})->with(PageDesign::cases());
+
+it('leaves a part turned off out of the page and out of the structured data, and never the flow', function () {
+    settingsOf('luna')->update(['phone' => '210 1234567', 'city' => 'Athens', 'about' => 'Since 1998.']);
+    shopPageIs(PageDesign::Photo, ['parts' => array_fill_keys(ShopPage::PARTS, false)]);
+    $xpath = shopXPath($this);
+    $data = json_decode(implode('', shopAttributes($xpath, '//script[@type="application/ld+json"]')), true);
+
+    expect($xpath->query('//main/*'))->toHaveCount(1)
+        ->and(shopAttributes($xpath, '//main/*/@class'))->toBe(['hosted-flow'])
+        ->and($data)->not->toHaveKeys(['telephone', 'address', 'openingHoursSpecification'])
+        ->and($xpath->query('//*[contains(@class, "hosted-hero-acts")]/a'))->toHaveCount(1);
+});
+
+it('shows a layout asked for in the address without saving it, and the saved one for a word that is none', function () {
+    expect(shopXPath($this, '/?design=side')->query('//aside[@class="hosted-card"]'))->toHaveCount(1)
+        ->and(shopXPath($this, '/?design=side')->query('//section[@id="prices"]'))->toHaveCount(1)
+        ->and(shopXPath($this, '/?design=neon')->query('//section[@class="hosted-intro"]'))->toHaveCount(1)
+        ->and(shopXPath($this, '/?design[]=side')->query('//section[@class="hosted-intro"]'))->toHaveCount(1)
+        ->and(settingsOf('luna')->value('page_design'))->toBe('classic');
+});
+
+it('keeps an offer through its last day on the tenant\'s clock and drops it the day after', function (string $now, int $shown) {
+    app()->instance(Clock::class, new FixedClock(new DateTimeImmutable($now, new DateTimeZone('UTC'))));
+    shopPageIs(PageDesign::Classic, ['offer_title' => 'Two for one', 'offer_until' => '2027-01-31']);
+
+    expect(shopXPath($this)->query('//section[@class="hosted-offer"]'))->toHaveCount($shown);
+})->with([
+    'its last evening in Athens' => ['2027-01-31T21:30:00Z', 1],
+    'past midnight in Athens, still the 31st in UTC' => ['2027-01-31T22:30:00Z', 0],
+]);
+
+it('prints what the owner typed as text, never as markup', function () {
+    $typed = '<script>alert(1)</script>';
+    shopPageIs(PageDesign::Classic, ['tagline' => $typed, 'offer_title' => $typed, 'reviews' => [['text' => $typed, 'name' => $typed]], 'faq' => [['question' => $typed, 'answer' => $typed]], 'terms' => $typed]);
+
+    foreach (['/', '/terms'] as $path) {
+        $this->get(tenantUrl('luna', $path))->assertOk()->assertDontSee($typed, false)->assertSee($typed);
+    }
+});
+
+it('describes the page to a search engine and a shared link: the owner\'s line, the picture, its address and its two languages\', and keeps the customer\'s own pages out', function () {
+    settingsOf('luna')->update(['cover_path' => 'tenants/luna/cover-1.jpg']);
+    shopPageIs(PageDesign::Classic, ['tagline' => 'Cuts & colour', 'terms' => 'Be on time.']);
+    $xpath = shopXPath($this, '/el?design=side&ch=instagram');
+
+    expect(shopAttributes($xpath, '//meta[@name="description"]/@content'))->toBe(['Cuts & colour'])
+        ->and(shopAttributes($xpath, '//meta[@property="og:description"]/@content'))->toBe(['Cuts & colour'])
+        ->and(shopAttributes($xpath, '//meta[@property="og:image"]/@content'))->toBe([tenantUrl('luna', '/images/cover-1.jpg')])
+        ->and(shopAttributes($xpath, '//link[@rel="canonical"]/@href'))->toBe([tenantUrl('luna', '/el')])
+        ->and(shopAttributes($xpath, '//link[@rel="alternate"]/@hreflang'))->toBe(['en', 'el'])
+        ->and(shopAttributes($xpath, '//meta[@name="robots"]/@content'))->toBe([])
+        ->and(shopAttributes(shopXPath($this, '/my-bookings'), '//meta[@name="robots"]/@content'))->toBe(['noindex'])
+        ->and(shopAttributes(shopXPath($this, '/my-bookings'), '//meta[starts-with(@property, "og:")]/@content'))->toBe([])
+        ->and(shopAttributes(shopXPath($this, '/el'), '//footer//a[contains(@href, "/terms")]/@href'))->toBe(['/el/terms'])
+        ->and(shopAttributes(shopXPath($this, '/el/terms'), '//header/a/@href'))->toBe(['/el', '/el#book']);
+});
+
+it('describes a page whose owner wrote nothing by its name, and by About\'s first words where there is one', function () {
+    expect(shopAttributes(shopXPath($this, '/en'), '//meta[@name="description"]/@content'))->toBe(['Book an appointment online: Luna Hair Studio.'])
+        ->and(shopAttributes(shopXPath($this, '/el'), '//meta[@name="description"]/@content'))->toBe([__('pages.business.description', ['business' => 'Luna Hair Studio'], 'el')]);
+
+    settingsOf('luna')->update(['about' => str_repeat("Long\nwords ", 40)]);
+    $description = shopAttributes(shopXPath($this, '/en'), '//meta[@name="description"]/@content')[0];
+
+    expect($description)->toStartWith('Long words Long')->toEndWith('...')->and(mb_strlen($description))->toBeLessThanOrEqual(160);
+});
+
+it('mails a visitor\'s message to the public email with their address as the reply-to, and thanks them on the page in its language', function () {
+    settingsOf('luna')->update(['public_email' => 'hello@luna.example']);
+    shopPageIs(PageDesign::Classic, ['parts' => ['form' => true]]);
+
+    $this->from(tenantUrl('luna', '/en'))->post(tenantUrl('luna', '/en/message'), ['name' => "Ada\nSubject: x", 'contact' => 'ada@example.test', 'message' => "Hello\nthere"])
+        ->assertRedirect(tenantUrl('luna', '/en').'#message');
+    $this->get(tenantUrl('luna', '/en'))->assertSee(__(ShopMessageController::SENT, [], 'en'));
+
+    expect($this->seam->sent)->toHaveCount(1)
+        ->and($this->seam->sent[0]->toAddress)->toBe('hello@luna.example')
+        ->and($this->seam->sent[0]->replyTo)->toBe('ada@example.test')
+        ->and($this->seam->sent[0]->body)->toContain('Ada Subject: x')->toContain("Hello\nthere");
+});
+
+it('mails every owner where there is no public email, and a phone makes no reply-to', function () {
+    shopPageIs(PageDesign::Classic, ['parts' => ['form' => true]]);
+    $this->post(tenantUrl('luna', '/message'), ['name' => 'Ada', 'contact' => '6900000000', 'message' => 'Hello'])->assertRedirect();
+
+    expect(array_column($this->seam->sent, 'toAddress'))->toBe(['owner@luna.example'])->and($this->seam->sent[0]->replyTo)->toBeNull();
+});
+
+it('sends nothing for a form that is off, a filled trap, a field left empty, or past the limit', function () {
+    $good = ['name' => 'Ada', 'contact' => 'ada@example.test', 'message' => 'Hello'];
+    $this->post(tenantUrl('luna', '/message'), $good)->assertNotFound();
+
+    shopPageIs(PageDesign::Classic, ['parts' => ['form' => true]]);
+    $this->post(tenantUrl('luna', '/message'), [...$good, ShopMessageRequest::TRAP => 'x'])->assertSessionHas('flash.message', ShopMessageController::SENT);
+    $this->post(tenantUrl('luna', '/en/message'), [...$good, 'contact' => ' '])
+        ->assertRedirect(tenantUrl('luna', '/en').'#message')->assertSessionHasErrors(['contact' => __('pages.business.form.errors.contact', [], 'en')]);
+    $this->followingRedirects()->post(tenantUrl('luna', '/en/message'), [...$good, 'contact' => ' '])->assertSee('value="Ada"', false)->assertSee('id="message-contact-error"', false);
+
+    expect($this->seam->sent)->toBe([]);
+
+    // The four posts above spent four of the hour's five.
+    $this->post(tenantUrl('luna', '/message'), $good);
+    $this->post(tenantUrl('luna', '/message'), $good)->assertSessionHas('flash.message', ShopMessageController::TOO_MANY);
+
+    expect($this->seam->sent)->toHaveCount(1);
+});
+
+it('serves the screen with the page as saved, the starting parts and a link per layout, and saves the whole choice', function () {
+    $owner = User::query()->where('email', 'owner@luna.example')->sole();
+    $this->actingAs($owner)->get(tenantUrl('luna', '/admin/settings/page'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('ShopPage')->has('strings.page')
+            ->where('page.design', 'classic')->where('page.parts', ShopPage::startingParts(PageDesign::Classic))
+            ->where('designs.1', ['value' => 'photo', 'parts' => ShopPage::startingParts(PageDesign::Photo), 'href' => tenantUrl('luna', '/?design=photo')]));
+
+    $body = shopPageBody(['offer_title' => 'Two for one', 'offer_until' => '2027-01-31', 'reviews' => [['text' => 'Great', 'name' => 'Ada']], 'faq' => [['question' => 'Parking?', 'answer' => 'Yes.']], 'terms' => "One.\n\nTwo."]);
+    shopPageSave($this, $body)->assertRedirect()->assertSessionHas('flash.kind', 'success');
+    $saved = app(ShopPageRecords::class)->read(Tenant::query()->where('slug', 'luna')->sole());
+
+    expect(['design' => $saved->design->value, ...$saved->stored()])->toEqual($body);
+});
+
+it('refuses a body it cannot keep with the field\'s sentence and writes nothing', function (array $wrong, string $field) {
+    /** @var array<string, mixed> $wrong */
+    shopPageSave($this, shopPageBody($wrong))->assertStatus(400)->assertJsonPath('data.field', $field);
+
+    expect(settingsOf('luna')->value('page'))->toBe('{}');
+})->with([
+    'an unknown layout' => [['design' => 'neon'], 'design'],
+    'a part missing' => [['parts' => ['menu' => true]], 'parts.offer'],
+    'an offer with a day and no title' => [['offer_until' => '2027-01-31'], 'offer_title'],
+    'a day that is none' => [['offer_title' => 'x', 'offer_until' => '2027-02-31'], 'offer_until'],
+    'half a review' => [['reviews' => [['text' => 'Great', 'name' => '']]], 'reviews.0.name'],
+    'too many questions' => [['faq' => array_fill(0, ShopPage::QUESTIONS + 1, ['question' => 'a', 'answer' => 'b'])], 'faq'],
+    'a line too long' => [['tagline' => str_repeat('a', ShopPage::TAGLINE_MAX + 1)], 'tagline'],
+]);
+
+it('keeps the screen and its save from a staff user', function () {
+    addTenantUser('staff@luna.example', 'staff');
+    shopPageSave($this, shopPageBody(), 'staff@luna.example')->assertForbidden();
+
+    expect(settingsOf('luna')->value('page_design'))->toBe('classic');
+});

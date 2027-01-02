@@ -67,6 +67,7 @@ const strings: SignupStrings = {
         heading: 'Start your booking page',
         slug: 'Your address',
         slug_example: 'your-name',
+        slug_final: 'It cannot change',
         name: 'Business name',
         category: 'Kind of business',
         category_placeholder: 'Choose a kind of business',

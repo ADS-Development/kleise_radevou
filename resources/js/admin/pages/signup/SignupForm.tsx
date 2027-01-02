@@ -104,7 +104,7 @@ export function SignupForm({ data, strings, categories, timezones, centralHost, 
 
     return (
         <form ref={form} className="flex flex-col gap-4" onSubmit={submit} noValidate>
-            <Field id="signup-slug" label={labels.slug} help={`${data.slug.trim().toLowerCase() || labels.slug_example}.${centralHost}`} error={errors.slug}>
+            <Field id="signup-slug" label={labels.slug} help={`${data.slug.trim().toLowerCase() || labels.slug_example}.${centralHost}. ${labels.slug_final}`} error={errors.slug}>
                 {(control) => <TextInput {...control} name="slug" autoComplete="off" value={data.slug} onChange={(event) => onChange('slug', event.target.value)} />}
             </Field>
             {text('name', labels.name, 'text', 'organization')}
