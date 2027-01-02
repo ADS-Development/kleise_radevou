@@ -17,7 +17,6 @@ use App\OwnDomain\OwnDomainStatus;
 use App\Tenancy\CurrentTenant;
 use App\Tenancy\Slug;
 use App\Tenancy\TenantUrls;
-use Illuminate\Container\Attributes\Config;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,7 +42,6 @@ final readonly class OwnDomainController
         private CurrentTenant $current,
         private OwnDomains $domains,
         private TenantUrls $urls,
-        #[Config('own_domains.target')] private string $target,
     ) {}
 
     public function show(Request $request): Response
@@ -64,7 +62,7 @@ final readonly class OwnDomainController
                 'status' => $domain->status->value,
                 'problem' => $domain->problem?->value,
                 'checked' => $domain->checkedAt === null ? null : BookingPayload::instant($domain->checkedAt),
-                'record' => ['name' => $domain->host->label(), 'target' => $this->target],
+                'record' => ['name' => $domain->host->label(), 'target' => $this->domains->target($domain)],
             ],
         ]);
     }

@@ -9,6 +9,7 @@ use App\Infrastructure\Db\SqlText;
 use App\Notifications\DomainNotice;
 use App\Platform\AccountOwners;
 use App\Tenancy\Tenant;
+use App\Tenancy\TenantUrls;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -18,8 +19,9 @@ use stdClass;
 /**
  * The businesses' own domains: connecting one, letting it go and, every few minutes, checking it.
  *
- * A new domain waits until the provider has its certificate and it opens our page from outside;
- * only then does it serve. One that serves is opened again at every check, and after the third miss
+ * A new domain waits until its DNS record names the value given to this business alone, then until
+ * the provider has its certificate and it opens our page from outside; only then does it serve. The
+ * record is the owner's word for which business the domain is for. One that serves is opened again at every check, and after the third miss
  * in a row, so one slow answer changes nothing, its visitors on the subdomain are kept there and
  * the owners are told. It keeps serving whoever does reach it, and is live again at the first
  * answer. No call to the provider is made inside a transaction, and each change of state is one
@@ -39,7 +41,9 @@ final readonly class OwnDomains
         private DatabaseManager $db,
         private Clock $clock,
         private HostnameProvider $provider,
+        private DomainRecord $record,
         private DomainProof $proof,
+        private TenantUrls $urls,
         private DomainNotice $notice,
         private LoggerInterface $log,
     ) {}
@@ -62,6 +66,12 @@ final readonly class OwnDomains
         $domain = $this->one("t.slug = ? and d.removed_at is null and d.status = 'live'", [$slug]);
 
         return $domain !== null && $domain->official() ? $domain : null;
+    }
+
+    /** What the business writes as the value of its CNAME record, a name under the platform's wildcard. */
+    public function target(OwnDomain $domain): string
+    {
+        return 'connect-'.$domain->key.'.'.$this->urls->centralHost();
     }
 
     /** Whether a domain can be connected on this deployment at all. */
@@ -158,6 +168,14 @@ final readonly class OwnDomains
         // A domain that serves is asked nothing of the provider while it answers.
         if ($domain->status !== OwnDomainStatus::Pending && $this->answers($domain)) {
             return $this->answered($domain);
+        }
+
+        if ($domain->status === OwnDomainStatus::Pending && $this->provider->probed()) {
+            $named = $this->record->names($domain->host, $this->target($domain));
+
+            if ($named !== true) {
+                return $this->waits($domain, $named === null ? DomainProblem::Unknown : DomainProblem::Record);
+            }
         }
 
         $state = $this->stateOf($domain, $again);

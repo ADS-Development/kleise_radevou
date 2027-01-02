@@ -18,7 +18,7 @@ use UnexpectedValueException;
 final readonly class OwnDomain
 {
     /** The columns of() reads, for a statement over own_domains d joined to tenants t. */
-    public const string COLUMNS = 'd.id, d.tenant_id, d.host, d.status, d.provider_ref, d.problem, d.failed_checks, d.checked_at, d.live_since, d.removed_at, t.slug, t.own_domain_since is not null as bought, t.subscription_state';
+    public const string COLUMNS = 'd.id, d.tenant_id, d.host, d.status, d.provider_ref, d.problem, d.failed_checks, d.checked_at, d.live_since, d.removed_at, t.slug, t.own_domain_since is not null as bought, t.own_domain_key, t.subscription_state';
 
     public function __construct(
         public int $id,
@@ -33,11 +33,13 @@ final readonly class OwnDomain
         public ?DateTimeImmutable $liveSince,
         public bool $removed,
         public bool $paid,
+        /** What tells the business's DNS record from every other's; it is the business's for good. */
+        public string $key,
     ) {}
 
     public static function of(mixed $row): self
     {
-        if (! $row instanceof stdClass || ! is_int($row->id) || ! is_int($row->tenant_id) || ! is_string($row->host) || ! is_string($row->status) || ! is_int($row->failed_checks) || ! is_bool($row->bought) || ! is_string($row->subscription_state)) {
+        if (! $row instanceof stdClass || ! is_int($row->id) || ! is_int($row->tenant_id) || ! is_string($row->host) || ! is_string($row->status) || ! is_int($row->failed_checks) || ! is_bool($row->bought) || ! is_string($row->own_domain_key) || ! is_string($row->subscription_state)) {
             throw new UnexpectedValueException('An own domain row is not of the shape its columns have.');
         }
 
@@ -54,7 +56,17 @@ final readonly class OwnDomain
             liveSince: is_string($row->live_since) ? new DateTimeImmutable($row->live_since, new DateTimeZone('UTC')) : null,
             removed: $row->removed_at !== null,
             paid: $row->bought && SubscriptionState::tryFrom($row->subscription_state)?->isActive() === true,
+            key: $row->own_domain_key,
         );
+    }
+
+    /**
+     * Whether the domain's DNS record was seen to name this business: the provider is asked for a
+     * host only after that.
+     */
+    public function proven(): bool
+    {
+        return $this->status !== OwnDomainStatus::Pending || $this->providerRef !== null;
     }
 
     /** Whether the domain shows the booking page: it has answered a check, a failing one included, and is paid for. */

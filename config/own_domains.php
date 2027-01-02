@@ -16,10 +16,6 @@ return [
 
     'provider' => env('OWN_DOMAINS_PROVIDER', ''),
 
-    // What a business writes as the value of its CNAME record. It is on many businesses' DNS once
-    // written, so it is never changed.
-    'target' => env('OWN_DOMAINS_TARGET', 'connect.kleiseradevou.gr'),
-
     'cloudflare' => [
         'zone' => env('CLOUDFLARE_ZONE_ID'),
         // A token for this zone alone with SSL and Certificates: Edit, and nothing more.

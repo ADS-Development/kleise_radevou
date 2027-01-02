@@ -10,6 +10,7 @@ use App\Http\Middleware\ServeOwnDomain;
 use App\OwnDomain\CloudflareHostnames;
 use App\OwnDomain\DomainProblem;
 use App\OwnDomain\DomainProof;
+use App\OwnDomain\DomainRecord;
 use App\OwnDomain\DomainRefused;
 use App\OwnDomain\HostName;
 use App\OwnDomain\OwnDomain;
@@ -72,12 +73,22 @@ function spiedPlatformMails(Tenant $tenant): Closure
     return fn (): array => array_map(fn (PlatformMessage $message): string => $message->kind->value, $sent->sent);
 }
 
-/** Cloudflare and the domain as the fake answers them: the hostname's two statuses, and whether the domain opens our page. */
-function outside(string $status = 'active', string $certificate = 'active', bool $opens = true): void
+/**
+ * Cloudflare and the domain as the fake answers them: the hostname's two statuses, whether the
+ * domain opens our page, and the business its DNS record names, where it has one.
+ */
+function outside(string $status = 'active', string $certificate = 'active', bool $opens = true, ?string $names = 'oldowl'): void
 {
     Http::swap(new Factory);
     Http::preventStrayRequests();
-    Http::fake(function (Asked $asked) use ($status, $certificate, $opens) {
+    Http::fake(function (Asked $asked) use ($status, $certificate, $opens, $names) {
+        if (str_starts_with($asked->url(), DomainRecord::RESOLVER)) {
+            parse_str((string) parse_url($asked->url(), PHP_URL_QUERY), $query);
+            $answer = ['name' => $query['name'], 'type' => 5, 'data' => $names === null ? '' : recordOf($names).'.'];
+
+            return Http::response($names === null ? ['Status' => 3] : ['Status' => 0, 'Answer' => [$answer]]);
+        }
+
         if (! str_starts_with($asked->url(), CloudflareHostnames::API)) {
             $host = (string) parse_url($asked->url(), PHP_URL_HOST);
 
@@ -90,6 +101,14 @@ function outside(string $status = 'active', string $certificate = 'active', bool
             default => Http::response(['result' => ['id' => 'ref-1', 'status' => $status, 'ssl' => ['status' => $certificate]]]),
         };
     });
+}
+
+/** The value a business is given for its DNS record. */
+function recordOf(string $slug): string
+{
+    $key = DB::table('tenants')->where('slug', $slug)->value('own_domain_key');
+
+    return 'connect-'.(is_string($key) ? $key : throw new LogicException('The tenant has no key.')).'.'.app(TenantUrls::class)->centralHost();
 }
 
 function domains(): OwnDomains
@@ -174,7 +193,10 @@ it('stops after three misses in a row, tells the owners once, and comes back by 
 
 it('registers again a hostname the provider has forgotten', function () {
     ownDomain($this->tenant, 'pending');
-    Http::fake([CloudflareHostnames::API.'/*' => Http::response([], 404)]);
+    Http::fake([
+        DomainRecord::RESOLVER.'*' => Http::response(['Status' => 0, 'Answer' => [['name' => 'www.oldowl.gr', 'type' => 5, 'data' => recordOf('oldowl')]]]),
+        CloudflareHostnames::API.'/*' => Http::response([], 404),
+    ]);
     expect(domains()->check(heldDomain($this->tenant))->problem)->toBe(DomainProblem::Unknown)->and(heldDomain($this->tenant)->providerRef)->toBeNull();
 
     outside();
@@ -212,15 +234,56 @@ it('refuses a domain it cannot connect', function () {
 });
 
 it('lets a domain nobody opened in a week, or a removed one, be connected by another business', function () {
-    outside();
     $other = provisionTenant('pier')->tenant;
     DB::update('update tenants set own_domain_since = now() where id = ?', [$other->id]);
     ownDomain($this->tenant, 'pending');
     DB::update("update own_domains set created_at = '2026-10-01 09:00+00'");
+    outside(names: 'pier');
     expect(domains()->connect($other, HostName::stored('www.oldowl.gr'))->tenantId)->toBe($other->id);
     domains()->remove($other);
+    outside();
     expect(domains()->connect($this->tenant, HostName::stored('www.oldowl.gr'))->tenantId)->toBe($this->tenant->id);
 });
+
+it('connects a domain to the business its record names', function () {
+    $other = provisionTenant('pier')->tenant;
+    DB::update('update tenants set own_domain_since = now() where id = ?', [$other->id]);
+    ownDomain($this->tenant);
+    domains()->remove($this->tenant);
+    expect(recordOf('pier'))->not->toBe(recordOf('oldowl'));
+
+    outside();
+    $claim = domains()->connect($other, HostName::stored('www.oldowl.gr'));
+    expect($claim->status)->toBe(OwnDomainStatus::Pending)->and($claim->problem)->toBe(DomainProblem::Record)->and($claim->providerRef)->toBeNull();
+    Http::assertNotSent(fn (Asked $asked) => str_starts_with($asked->url(), CloudflareHostnames::API));
+    $this->get('http://www.oldowl.gr:8000/')->assertNotFound();
+    $this->get('http://www.oldowl.gr:8000'.DomainProof::PATH)->assertNotFound();
+    expect(domains()->check($claim, again: true)->status)->toBe(OwnDomainStatus::Pending);
+
+    outside(names: 'pier');
+    expect(domains()->check($claim)->status)->toBe(OwnDomainStatus::Live);
+    $this->get(tenantUrl('pier', '/'))->assertRedirect('http://www.oldowl.gr:8000/');
+});
+
+it('connects the same business again over the record it already has', function () {
+    ownDomain($this->tenant);
+    domains()->remove($this->tenant);
+    outside();
+    expect(domains()->connect($this->tenant, HostName::stored('www.oldowl.gr'))->status)->toBe(OwnDomainStatus::Live);
+});
+
+it('takes no answer of the resolver but the host\'s own record for it', function (array $answer, int $status, DomainProblem $problem) {
+    ownDomain($this->tenant, 'pending');
+    Http::preventStrayRequests();
+    Http::fake([DomainRecord::RESOLVER.'*' => Http::response($answer, $status)]);
+    expect(domains()->check(heldDomain($this->tenant))->problem)->toBe($problem);
+})->with([
+    'no such name' => [['Status' => 3], 200, DomainProblem::Record],
+    'a name without a record' => [['Status' => 0], 200, DomainProblem::Record],
+    'the platform\'s shared name' => [['Status' => 0, 'Answer' => [['name' => 'www.oldowl.gr.', 'type' => 5, 'data' => 'connect.kleise.test.']]], 200, DomainProblem::Record],
+    'the resolver failing' => [['Status' => 2], 200, DomainProblem::Unknown],
+    'the resolver away' => [[], 503, DomainProblem::Unknown],
+]);
 
 it('lets a removed domain go at the provider and then forgets it', function () {
     ownDomain($this->tenant);

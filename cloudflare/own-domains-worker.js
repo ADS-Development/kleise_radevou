@@ -1,7 +1,7 @@
 /*
  * Brings the visitors of the businesses' own domains to the platform.
  *
- * A business points its domain at connect.kleiseradevou.gr and Cloudflare for SaaS answers it with
+ * A business points its domain at its own connect-... name of the platform and Cloudflare for SaaS answers it with
  * a certificate of its own. This Worker then asks the platform's own host for the page, so the
  * server needs no certificate and no setting per domain, and names in two headers the domain and
  * the visitor's address. The server believes them only beside the secret, so nobody else can speak

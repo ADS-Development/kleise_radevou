@@ -89,7 +89,8 @@ final readonly class ServeOwnDomain
     {
         $domain = $this->domains->byHost($host);
 
-        if ($domain === null || $domain->slug === null) {
+        // A domain is the business's once its DNS record has named it.
+        if ($domain === null || $domain->slug === null || ! $domain->proven()) {
             return $next($request);
         }
 

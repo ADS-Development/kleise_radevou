@@ -5,7 +5,8 @@ use Illuminate\Support\Facades\DB;
 
 /*
  * A business's own domain on its booking page, a paid add-on: the instant the console switched the
- * add-on on, null while it is off, and one row per connected host. A host is stored as DNS spells
+ * add-on on, null while it is off, the key that makes its DNS record its own, never changed once
+ * given, and one row per connected host. A host is stored as DNS spells
  * it, lower case and punycode, and belongs to one business. A business holds one host at a time; a
  * removed one keeps its row, out of use, until the provider has let the host go.
  *
@@ -25,6 +26,7 @@ return new class extends Migration
     public function up(): void
     {
         DB::statement('alter table tenants add column if not exists own_domain_since timestamptz');
+        DB::statement('alter table tenants add column if not exists own_domain_key text not null default substr(md5(gen_random_uuid()::text), 1, 12) unique');
 
         DB::unprepared(<<<'SQL'
             create table if not exists own_domains (
@@ -58,6 +60,6 @@ return new class extends Migration
             drop constraint platform_audit_log_action_check,
             add constraint platform_audit_log_action_check check (action in ('.self::BEFORE.'))');
         DB::unprepared('drop table own_domains');
-        DB::statement('alter table tenants drop column own_domain_since');
+        DB::statement('alter table tenants drop column own_domain_since, drop column own_domain_key');
     }
 };

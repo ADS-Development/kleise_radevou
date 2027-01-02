@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Tenancy\TenantUrls;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -32,10 +33,11 @@ function onOwnDomain(TestCase $test, string $method, string $path = '', array $b
 }
 
 it('connects, shows, checks and disconnects a domain', function () {
+    $target = DB::scalar("select 'connect-' || own_domain_key || '.' || ? from tenants where slug = 'luna'", [app(TenantUrls::class)->centralHost()]);
     onOwnDomain($this, 'POST', body: ['host' => ' https://LunaHair.gr/ '])->assertRedirect(tenantUrl('luna', '/admin/settings/domain'));
     $this->get(tenantUrl('luna', '/admin/settings/domain'))->assertInertia(fn (AssertableInertia $page) => $page->component('OwnDomain')
         ->where('bought', true)->where('open', true)->where('domain.host', 'www.lunahair.gr')->where('domain.domain', 'lunahair.gr')
-        ->where('domain.status', 'live')->where('domain.record', ['name' => 'www', 'target' => 'connect.kleiseradevou.gr'])->etc());
+        ->where('domain.status', 'live')->where('domain.record', ['name' => 'www', 'target' => $target])->etc());
     onOwnDomain($this, 'POST', '/check')->assertRedirect()->assertSessionHas('flash.message', __('admin/domain.flashes.live'));
     onOwnDomain($this, 'DELETE')->assertRedirect()->assertSessionHas('flash.message', __('admin/domain.flashes.removed'));
     $this->get(tenantUrl('luna', '/admin/settings/domain'))->assertInertia(fn (AssertableInertia $page) => $page->where('domain', null)->etc());

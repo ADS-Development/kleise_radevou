@@ -21,7 +21,7 @@ vi.mock('@inertiajs/react', () => ({
     router: { post: inertia.post, delete: inertia.remove, on: () => () => undefined },
 }));
 
-const DOMAIN: ConnectedDomain = { host: 'www.oldowl.gr', domain: 'oldowl.gr', url: 'https://www.oldowl.gr', paid: true, status: 'pending', problem: 'record', checked: '2026-10-15T09:00:00Z', record: { name: 'www', target: 'connect.kleise.test' } };
+const DOMAIN: ConnectedDomain = { host: 'www.oldowl.gr', domain: 'oldowl.gr', url: 'https://www.oldowl.gr', paid: true, status: 'pending', problem: 'record', checked: '2026-10-15T09:00:00Z', record: { name: 'www', target: 'connect-3fa9c1b20d7e.kleise.test' } };
 
 const text = () => document.querySelector('.admin-domain-page')?.textContent ?? '';
 
@@ -84,7 +84,7 @@ describe('the Own domain screen', () => {
 
     it('shows the one record, why it waits, and how the bare domain follows', () => {
         open({ domain: DOMAIN });
-        expect([...document.querySelectorAll('.admin-domain-record dd')].map((value) => value.textContent)).toEqual(['CNAME', 'www', 'connect.kleise.test']);
+        expect([...document.querySelectorAll('.admin-domain-record dd')].map((value) => value.textContent)).toEqual(['CNAME', 'www', 'connect-3fa9c1b20d7e.kleise.test']);
         expect(text()).toContain(ADMIN_LINES_EN.domain.problems.record);
         expect(text()).toContain('https://www.oldowl.gr');
         press(document.querySelector('.admin-domain__check'));
