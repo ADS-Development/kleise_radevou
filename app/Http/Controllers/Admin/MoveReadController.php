@@ -46,7 +46,9 @@ use Illuminate\Http\JsonResponse;
  * Two shapes, by the parameter named. With `date`, the day's candidate starts on the tenant's
  * grid, each with its crossings, none where the chain fits the members' hours and no closure: a
  * candidate is a start the planner would take that no other booking of the members concerned is
- * in the way of, the booking's own items left out. With `start`, the verdict on that one start:
+ * in the way of, the booking's own items left out. A day with no start that fits names beside them
+ * the next one that does (QueryBusinessMove::nextFree), where there is one within two weeks, so a
+ * member's day off is not a dead end. With `start`, the verdict on that one start:
  * placeable with its crossings, or the refusal the write would answer for the same request at
  * that moment, its code, status and sentence, the write's own envelope (MoveRefusal), asked in
  * the write's order: the booking, the plan, the status rule, another booking, the crossings. A
@@ -97,6 +99,8 @@ final class MoveReadController extends Controller
         if ($day !== null) {
             try {
                 $candidates = $query->candidates($uuid, $day, $staff);
+                $free = array_filter($candidates, fn (MoveCandidate $candidate): bool => $candidate->crossings === []) !== [];
+                $next = $free ? null : $query->nextFree($uuid, $day, $staff);
             } catch (BookingUnknown|ChainUnavailable|StaffNotEligible|NoSuchSegment $refused) {
                 if ($refused instanceof ChainUnavailable && $refused->rule === ChainUnavailable::STAFF_GONE && self::reassignable($segments)) {
                     return self::noStore(new JsonResponse(['date' => $day, 'segments' => $segments, 'starts' => []]));
@@ -112,6 +116,7 @@ final class MoveReadController extends Controller
                     'start' => BookingPayload::instant($candidate->start),
                     'crossings' => $crossings,
                 ], $candidates, $reasons->ofEach($tenant, array_map(fn (MoveCandidate $candidate): array => $candidate->crossings, $candidates))),
+                ...($next === null ? [] : ['next' => BookingPayload::instant($next)]),
             ]));
         }
 

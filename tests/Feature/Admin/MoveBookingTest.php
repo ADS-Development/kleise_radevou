@@ -2,7 +2,9 @@
 
 use App\Application\ChainUnavailable;
 use App\Application\Clock;
+use App\Application\QueryBusinessMove;
 use App\Domain\Audit\Actor;
+use App\Domain\Availability\CalendarDay;
 use App\Http\AdminSession;
 use App\Http\Controllers\Admin\BookingActionController;
 use App\Infrastructure\BookingTransitionFactory;
@@ -219,6 +221,26 @@ it('gives a segment to another member by its position at the same time, and move
 
     expect(adminMoveItems($single))->toBe(['Nikos Georgiou Haircut 10:00-10:45'])
         ->and(adminMoveItems($chain))->toBe(['Elena Papadaki Haircut 11:00-11:45', 'Nikos Georgiou Colour 11:45-12:45']);
+});
+
+it('tells the customer and the business that the member changed and the time did not, naming the member it has now, where a booking is given to another at its own time', function () {
+    $uuid = adminMoveConfirmed();
+    $nikos = LunaFixture::id('staff', 'Nikos Georgiou');
+
+    adminMovePress($this, adminMoveOwner(), $uuid, ['start' => adminMoveAt('2026-11-03 10:00'), 'staff' => [0 => $nikos]])->assertRedirect();
+
+    $at = lunaInstant(LunaFixture::at('2026-11-03 10:00'));
+    $words = ['business' => 'Luna Hair Studio', 'from' => $at, 'to' => $at];
+    $customer = seamAt(LunaFixture::CUSTOMER_EMAIL);
+    $body = (string) $customer->getTextBody();
+
+    expect($customer->getSubject())->toBe(customerMailLine('customer-mail.moved.booking.staff_subject', $words))
+        ->and($body)->toContain(customerMailLine('customer-mail.moved.booking.staff_changed', $words))
+        ->and($body)->toContain('Nikos Georgiou')
+        ->and($body)->not->toContain('Elena Papadaki')
+        ->and($body)->not->toContain(customerMailLine('customer-mail.moved.booking.by_business', $words))
+        ->and(seamTextAt('owner@luna.example'))->toContain('Nikos Georgiou')
+        ->and(seamTextAt('owner@luna.example'))->toContain(__('business-mail.move_notice.booking.staff_opening', $words, 'en'));
 });
 
 it('passes the choice to tell the customer to the engine: told by default, nothing sent when the tick is off', function () {
@@ -445,6 +467,30 @@ it('marks a closure as a closure and reads the day for another member with the o
         ->and($nikoss['16:00'])->toBe(['closure'])
         ->and($nikoss['18:15'])->toBe([])
         ->and($nikoss['09:00'])->toBe(['hours']);
+});
+
+it('names the next free start where a day has none, nearest the booking\'s own time of day on the first day that has one, and names none where the day has one or the two weeks after it do not', function () {
+    $uuid = adminMoveConfirmed();
+    $nikos = LunaFixture::id('staff', 'Nikos Georgiou');
+    $read = fn (string $date): TestResponse => adminMoveRead($this, adminMoveOwner(), $uuid, ['date' => $date, 'staff' => [0 => $nikos]]);
+    $away = fn (string $date): bool => DB::table('tenant_luna.blackouts')->insert(['staff_id' => $nikos, 'date' => $date, 'start_time' => null, 'end_time' => null, 'reason' => null]);
+
+    expect($read('2026-11-03')->assertOk()->json())->not->toHaveKey('next');
+
+    $away('2026-11-03');
+    DB::table('tenant_luna.blackouts')->insert(['staff_id' => $nikos, 'date' => '2026-11-04', 'start_time' => '09:00', 'end_time' => '12:00', 'reason' => null]);
+
+    // The morning after is closed until noon, so noon is the nearest he has to ten.
+    expect($read('2026-11-03')->json('next'))->toBe(adminMoveAt('2026-11-04 12:00'))
+        ->and(adminMoveCandidates($read('2026-11-03')))->not->toBeEmpty()->each->not->toBe([]);
+
+    for ($ahead = 1; $ahead <= QueryBusinessMove::DAYS_AHEAD; $ahead++) {
+        $date = CalendarDay::plusDays('2026-11-03', $ahead);
+        DB::table('tenant_luna.blackouts')->where('date', $date)->delete();
+        $away($date);
+    }
+
+    expect($read('2026-11-03')->assertOk()->json())->not->toHaveKey('next');
 });
 
 it('names what is in the way of each crossing: a closure\'s whole run, its window and reason, the hours that day, or why there are none', function () {
