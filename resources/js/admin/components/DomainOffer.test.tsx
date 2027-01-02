@@ -37,7 +37,7 @@ describe('DomainOffer', () => {
         page = mount();
         page.render(<DomainOffer price={price} strings={strings} size={size} />);
 
-        expect(page.host.textContent).toContain(sentence.replace(':amount', '€25.00'));
+        expect(page.host.textContent).toContain(sentence.replace(':amount', '\u{20AC}25.00'));
         expect(page.host.querySelector('a')?.getAttribute('href')).toBe('/admin/settings/domain');
 
         press(page.host.querySelector('.admin-domain-offer__close') as HTMLElement);
