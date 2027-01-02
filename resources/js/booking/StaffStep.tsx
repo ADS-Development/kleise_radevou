@@ -1,7 +1,7 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { classifyRead, type Notice } from './api';
 import { serviceById, type Catalog, type CatalogStaff } from './catalog';
-import type { Segment } from './flow';
+import type { Segment } from './flow-state';
 import { CheckIcon, ShuffleIcon } from './icons';
 import { initialsOf } from './initials';
 import { NoticeRegion } from './NoticeRegion';

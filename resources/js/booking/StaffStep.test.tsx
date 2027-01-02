@@ -5,7 +5,7 @@ import { ENGLISH_WORDS, keyed, said } from '../bookingWords';
 import { ApiError, TRANSPORT_SENTENCE } from './api';
 import { CONTINUE_LABEL } from './Estimate';
 import type { Catalog } from './catalog';
-import type { Segment } from './flow';
+import type { Segment } from './flow-state';
 import { BOOKING_LINES_EN } from './lines.generated';
 import { LOADING_SERVICES_SENTENCE, type CatalogState } from './ServiceStep';
 import type { Words } from './words';

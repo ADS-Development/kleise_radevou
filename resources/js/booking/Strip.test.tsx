@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { ENGLISH_WORDS, keyed, said } from '../bookingWords';
 import type { Catalog } from './catalog';
-import { backTargetOf, type FlowState, type Segment, type Step, stripOf } from './flow';
+import { backTargetOf, type FlowState, type Segment, type Step, stripOf } from './flow-state';
 import { EMPTY_DRAFT } from './hold';
 import { BOOKING_LINES_EN } from './lines.generated';
 import { BACK_LABEL, Strip, STRIP_AHEAD, STRIP_CONFIRM, STRIP_CURRENT, STRIP_LABEL, STRIP_NAMES } from './Strip';

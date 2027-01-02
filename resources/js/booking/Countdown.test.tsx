@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { keyed, said } from '../bookingWords';
 import { Countdown, COUNTDOWN_LABEL } from './Countdown';
-import { EXPIRED_MILESTONE, NEAR_MILESTONE } from './countdown';
+import { EXPIRED_MILESTONE, NEAR_MILESTONE } from './countdown-time';
 
 /*
  * The countdown under fake timers, which is where its zero is proven: a real browser would have

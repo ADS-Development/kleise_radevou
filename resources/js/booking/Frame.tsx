@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import type { Mode } from './attributes';
-import type { Step } from './flow';
+import type { Step } from './flow-state';
 
 /*
  * The flow container: one element carrying the mode, the shell's state and, once the flow is up,
