@@ -46,7 +46,8 @@ it('makes no offer where there is nothing to sell or nobody to buy', function (C
     offerOn($this, '/admin')->assertInertia(fn (AssertableInertia $page) => $page->missing('domain_offer')->etc());
     offerOn($this, '/admin/settings/page')->assertInertia(fn (AssertableInertia $page) => $page->missing('domain_offer')->etc());
 })->with([
-    'the add-on bought' => [fn () => DB::update('update tenants set own_domain_since = now()')],
+    'the add-on given free' => [fn () => DB::update('update tenants set own_domain_since = now()')],
+    'the add-on bought and paid' => [fn () => DB::insert("insert into own_domain_subscriptions (tenant_id, entitled) select id, true from tenants where slug = 'luna'")],
     'no provider' => [fn () => config(['own_domains.provider' => ''])],
     'a manager' => [fn () => DB::table('users')->where('email', 'owner@luna.example')->update(['role' => 'manager'])],
 ]);
