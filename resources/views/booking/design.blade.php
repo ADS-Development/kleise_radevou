@@ -59,24 +59,27 @@
 @elseif ($business['design'] === 'booking')
     <style>
         .hosted-business .hosted-main { gap: 48px; padding-top: 24px; }
-        .hosted-top { display: flex; align-items: center; gap: 20px; }
+        .hosted-top { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 20px; }
+        .hosted-top:not(:has(> img)) { grid-template-columns: minmax(0, 1fr) auto; }
+        .hosted-top .hosted-sharing { display: contents; }
+        /* What the button says stands on a row of its own, so it never takes the name's width. */
+        .hosted-top .hosted-share-said { grid-column: 1 / -1; }
+        .hosted-top .hosted-share-said:empty { position: absolute; }
         .hosted-top + .hosted-flow { margin-top: -20px; }
-        .hosted-top > img { flex-shrink: 0; width: 144px; height: 96px; object-fit: cover; border-radius: 14px; }
-        .hosted-top .hosted-title { flex: 1; gap: 6px; min-width: 0; }
+        .hosted-top > img { width: 144px; height: 96px; object-fit: cover; border-radius: 14px; }
+        .hosted-top .hosted-title { gap: 6px; min-width: 0; }
         .hosted-top h1 { overflow-wrap: anywhere; font-size: 32px; }
         .hosted-top .hosted-tagline { font-size: 16px; }
         .hosted-gallery { grid-template-columns: repeat(3, 1fr); }
         .hosted-gallery img { height: 220px; }
         @media (max-width: 640px) {
             .hosted-business .hosted-main { gap: 40px; padding-top: 12px; }
-            .hosted-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; }
-            .hosted-top:not(:has(> img)) { grid-template-columns: minmax(0, 1fr) auto; }
-            .hosted-top :is(.hosted-title, .hosted-sharing) { display: contents; }
+            .hosted-top { gap: 8px 12px; }
+            .hosted-top .hosted-title { display: contents; }
             .hosted-top > img { grid-row: 1; width: 64px; height: 56px; border-radius: 12px; }
             .hosted-top h1, .hosted-top .hosted-share { grid-row: 1; }
-            .hosted-top :is(.hosted-tagline, .hosted-meta, .hosted-share-said) { grid-column: 1 / -1; }
+            .hosted-top :is(.hosted-tagline, .hosted-meta) { grid-column: 1 / -1; }
             .hosted-top .hosted-share { justify-content: center; gap: 0; width: 44px; padding: 0; font-size: 0; }
-            .hosted-top .hosted-share-said:empty { display: none; }
             .hosted-top + .hosted-flow { margin-top: -24px; }
             .hosted-top h1 { font-size: 22px; }
             .hosted-top .hosted-tagline { font-size: 15px; }

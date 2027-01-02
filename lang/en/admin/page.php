@@ -18,7 +18,7 @@ return [
         'title' => 'Layout',
         'label' => 'Page layout',
         'help' => 'The content is the same in all of them. You can change layout whenever you like.',
-        'google' => 'For a booking button on Google Maps, Google asks that your services show as soon as the page opens. We do not offer that button yet, but under each layout you can see whether it fits.',
+        'google' => 'For a booking button on Google Maps, Google asks that your services show as soon as the page opens. We do not offer that button yet, but under each layout you can see whether a page with photos meets that rule.',
         'google_always' => 'Meets Google\'s rule',
         'google_computer' => 'Meets Google\'s rule on a computer, not on a phone',
         'google_never' => 'Does not meet Google\'s rule',
